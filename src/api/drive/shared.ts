@@ -28,7 +28,7 @@ export async function driveUploadForm(filePath: string): Promise<FormData> {
 }
 
 export class DriveDuplicateError extends DoorayCliError {
-  constructor() { super("서버가 같은 이름의 업로드를 거절했습니다.", EXIT_PARAM_ERROR); }
+  constructor() { super("같은 이름의 항목이 있어 서버가 요청을 거절했습니다.", EXIT_PARAM_ERROR); }
 }
 
 export function driveNotFound(message = "드라이브에서 대상을 찾을 수 없습니다."): DoorayCliError {
