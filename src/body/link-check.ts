@@ -146,11 +146,12 @@ function classifyTaskUrl(
 }
 
 /**
- * `closeIdx` 의 `]` 와 짝인 `[` 를 같은 줄 안에서 찾는다.
+ * `closeIdx` 의 `]` 와 짝인 `[` 를 같은 문단 안에서 찾는다.
+ * 마크다운의 표시 글은 줄을 넘을 수 있고 빈 줄은 넘지 못해서다.
  * 짝이 맞지 않으면(표시 글에 `]` 만 더 있으면) 앞 링크가 끝난 뒤의 첫 `[` 를 쓴다.
  */
 function findOpenBracket(body: string, closeIdx: number): number {
-  const lineStart = body.lastIndexOf("\n", closeIdx - 1) + 1;
+  const lineStart = paragraphStart(body, closeIdx);
   let depth = 0;
   for (let i = closeIdx; i >= lineStart; i--) {
     const ch = body[i];
@@ -163,6 +164,17 @@ function findOpenBracket(body: string, closeIdx: number): number {
   const segmentStart = Math.max(lineStart, body.lastIndexOf(")", closeIdx) + 1);
   const first = body.indexOf("[", segmentStart);
   return first >= 0 && first < closeIdx ? first : -1;
+}
+
+/** `idx` 가 든 문단의 시작 위치. 공백만 있는 줄이 문단을 나눈다. */
+function paragraphStart(body: string, idx: number): number {
+  let nl = body.lastIndexOf("\n", idx - 1);
+  while (nl >= 0) {
+    const prevNl = body.lastIndexOf("\n", nl - 1);
+    if (body.slice(prevNl + 1, nl).trim() === "") return nl + 1;
+    nl = prevNl;
+  }
+  return 0;
 }
 
 // 역슬래시가 짝수 개(0개 포함) 앞에 붙은 대괄호. 홀수 개면 이스케이프한 것이다.

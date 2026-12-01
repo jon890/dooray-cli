@@ -38,6 +38,18 @@ describe("findTaskLinks", () => {
     expect(links[0].text).toBe("my-project/2 MOD] 한도");
   });
 
+  it("줄을 넘는 표시 글도 링크로 찾는다", () => {
+    const body = `앞 문단\n\n[my-project/99 제목\n이어진 줄](dooray://${ORG}/tasks/${POST})`;
+    const [link] = findTaskLinks(body);
+    expect(link.text).toBe("my-project/99 제목\n이어진 줄");
+    expect(body.slice(link.start, link.end)).toBe(link.raw);
+  });
+
+  it("빈 줄을 넘어 앞 문단의 대괄호를 링크 시작으로 잡지 않는다", () => {
+    const body = `[앞 문단\n\n뒤 문단](dooray://${ORG}/tasks/${POST})`;
+    expect(findTaskLinks(body)).toEqual([]);
+  });
+
   it("같은 테넌트의 업무 웹 주소 두 꼴을 찾는다", () => {
     const body = [
       `[my-project/1 a](https://x.dooray.com/project/tasks/${POST})`,
