@@ -31,31 +31,103 @@ const DOORAY_TASK_URL_RE = /^dooray:\/\/\d+\/tasks\/(\d+)$/;
 /**
  * `tenantName` 이 있으면 그 테넌트의 웹 주소만 업무 링크로 본다.
  * 다른 테넌트의 업무는 내 orgId 로 바꿀 수 없어서다. 없으면 `*.dooray.com` 을 모두 본다.
+ *
+ * 코드 블록과 인라인 코드 안의 링크는 예시라서 보지 않는다.
+ * 역슬래시로 이스케이프한 대괄호는 링크의 시작과 끝으로 세지 않는다.
  */
 export function findTaskLinks(body: string, tenantName?: string): FoundTaskLink[] {
   const links: FoundTaskLink[] = [];
-  for (const m of body.matchAll(LINK_TAIL_RE)) {
+  const masked = maskNonLinkRegions(body);
+  for (const m of masked.matchAll(LINK_TAIL_RE)) {
     const closeIdx = m.index;
-    const url = m[1];
+    const end = closeIdx + m[0].length;
+    // 위치는 가린 사본에서 찾고, 값은 원문에서 읽는다.
+    const tail = new RegExp(LINK_TAIL_RE.source).exec(body.slice(closeIdx, end));
+    if (!tail) continue;
+    const url = tail[1];
     const target = classifyTaskUrl(url, tenantName);
     if (!target) continue;
-    const openIdx = findOpenBracket(body, closeIdx);
+    const openIdx = findOpenBracket(masked, closeIdx);
     if (openIdx < 0) continue;
     // 이미지 링크(`![..](..)`)는 업무 링크가 아니다.
     if (openIdx > 0 && body[openIdx - 1] === "!") continue;
-    const end = closeIdx + m[0].length;
     links.push({
       start: openIdx,
       end,
       raw: body.slice(openIdx, end),
       text: body.slice(openIdx + 1, closeIdx),
       url,
-      ...(m[2] !== undefined && { title: m[2] }),
+      ...(tail[2] !== undefined && { title: tail[2] }),
       postId: target.postId,
       kind: target.kind,
     });
   }
   return links;
+}
+
+/**
+ * 링크 검색에서 뺄 곳을 공백으로 가린 사본을 만든다. 길이와 줄바꿈은 원문과 같다.
+ * 가리는 곳은 펜스 코드 블록, 인라인 코드, 역슬래시로 이스케이프한 대괄호다.
+ */
+function maskNonLinkRegions(body: string): string {
+  const chars = body.split("");
+  const blank = (from: number, to: number): void => {
+    for (let i = from; i < to; i++) if (chars[i] !== "\n") chars[i] = " ";
+  };
+
+  // 펜스 코드 블록. 닫는 펜스가 없으면 본문 끝까지 코드다.
+  const FENCE_RE = /^ {0,3}(`{3,}|~{3,})/;
+  let lineStart = 0;
+  let fence: { ch: string; len: number; start: number } | null = null;
+  while (lineStart <= body.length) {
+    const nl = body.indexOf("\n", lineStart);
+    const lineEnd = nl < 0 ? body.length : nl;
+    const line = body.slice(lineStart, lineEnd);
+    if (fence) {
+      const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(line);
+      if (close && close[1][0] === fence.ch && close[1].length >= fence.len) {
+        blank(fence.start, lineEnd);
+        fence = null;
+      }
+    } else {
+      const open = FENCE_RE.exec(line);
+      if (open) fence = { ch: open[1][0], len: open[1].length, start: lineStart };
+    }
+    if (nl < 0) break;
+    lineStart = nl + 1;
+  }
+  if (fence) blank(fence.start, body.length);
+
+  // 인라인 코드. 여는 백틱 묶음은 뒤에서 처음 만나는 같은 길이의 묶음과 짝을 짓는다.
+  // 짝이 없으면 그 묶음은 글자로 두고 다음 묶음부터 다시 찾는다.
+  let text = chars.join("");
+  const runs = [...text.matchAll(/`+/g)].map((t) => ({ at: t.index, len: t[0].length }));
+  for (let i = 0; i < runs.length; ) {
+    const opener = runs[i];
+    const j = isEscaped(text, opener.at)
+      ? -1
+      : runs.findIndex((r, k) => k > i && r.len === opener.len);
+    if (j < 0) {
+      i++;
+      continue;
+    }
+    blank(opener.at, runs[j].at + runs[j].len);
+    i = j + 1;
+  }
+
+  // 역슬래시로 이스케이프한 대괄호.
+  text = chars.join("");
+  for (let i = 0; i < text.length; i++) {
+    if ((text[i] === "[" || text[i] === "]") && isEscaped(text, i)) chars[i] = " ";
+  }
+  return chars.join("");
+}
+
+/** `idx` 의 글자 앞에 역슬래시가 홀수 개 있는지. */
+function isEscaped(text: string, idx: number): boolean {
+  let n = 0;
+  for (let i = idx - 1; i >= 0 && text[i] === "\\"; i--) n++;
+  return n % 2 === 1;
 }
 
 function classifyTaskUrl(
@@ -93,14 +165,28 @@ function findOpenBracket(body: string, closeIdx: number): number {
   return first >= 0 && first < closeIdx ? first : -1;
 }
 
-/** 표시 글에 이스케이프하지 않은 대괄호가 있는지. */
+// 역슬래시가 짝수 개(0개 포함) 앞에 붙은 대괄호. 홀수 개면 이스케이프한 것이다.
+const UNESCAPED_BRACKET_RE = /(^|[^\\])((?:\\\\)*)([[\]])/g;
+
+/** 표시 글에 이스케이프하지 않은 대괄호가 있는지. `\\[` 처럼 이스케이프한 것은 세지 않는다. */
 export function hasUnescapedBrackets(text: string): boolean {
-  return /[[\]]/.test(text);
+  return new RegExp(UNESCAPED_BRACKET_RE.source).test(text);
 }
 
-/** 대괄호만 엔티티로 바꾼다. 이미 쓴 `&#91;` 같은 엔티티를 다시 바꾸지 않으려고 `&` 는 두지 않는다. */
+/**
+ * 이스케이프하지 않은 대괄호만 엔티티로 바꾼다.
+ * 이미 쓴 `&#91;` 같은 엔티티를 다시 바꾸지 않으려고 `&` 는 두지 않는다.
+ */
 export function escapeBrackets(text: string): string {
-  return text.replace(/\[/g, "&#91;").replace(/\]/g, "&#93;");
+  // 이웃한 대괄호(`]]`)는 앞 치환이 앞 글자를 먹으므로 바뀌지 않을 때까지 되풀이한다.
+  let prev: string;
+  let out = text;
+  do {
+    prev = out;
+    out = out.replace(UNESCAPED_BRACKET_RE, (_all, before: string, slashes: string, br: string) =>
+      before + slashes + (br === "[" ? "&#91;" : "&#93;"));
+  } while (out !== prev);
+  return out;
 }
 
 /** 표시 글 앞의 「프로젝트/번호」. 그 꼴로 시작하지 않으면 null 이다. */

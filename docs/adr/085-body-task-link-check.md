@@ -5,7 +5,8 @@
 - **areas**: `post`
 - **현재 규칙의 원본**: `src/body/link-check.ts`(문자열 판정), `src/resolvers/link-check.ts`(조회와 고치기), `src/commands/post/link-check.ts`(옵션과 출력)
 - **결정**: `post create`, `post edit`, `post comment add`, `post comment edit` 는 사용자가 쓴 본문(`--body`, `--body-file`, 댓글의 `$EDITOR`)을 보내기 전에 업무 링크를 검사한다.
-  - 표시 글에 이스케이프하지 않은 `[` `]` 가 있으면 멈춘다. `--fix-links` 면 `&#91;` `&#93;` 로 바꿔 보낸다.
+  - 펜스 코드 블록과 인라인 코드 안의 링크는 예시로 보고 검사하지 않는다. 보내는 본문에서도 바꾸지 않는다.
+  - 표시 글에 이스케이프하지 않은 `[` `]` 가 있으면 멈춘다. `--fix-links` 면 `&#91;` `&#93;` 로 바꿔 보낸다. `\[` `\]` 처럼 역슬래시로 이스케이프한 대괄호는 문제로 보지 않는다.
   - 같은 테넌트의 업무 웹 주소(`/project/tasks/<postId>`, `/task/<projectId>/<postId>`, `/task/to/<postId>`)를 링크로 쓰면 멈춘다. `--fix-links` 면 업무를 조회해 `dooray://<orgId>/tasks/<postId> "<workflow>"` 로 바꾼다. 조회하지 못한 웹 주소는 고치지 않는다.
   - 링크마다 postId 로 업무를 조회해 표시 글 앞의 「프로젝트/번호」 가 실제와 다르면 멈춘다. `--fix-links` 로도 고치지 않는다. 조회가 실패하면 경고만 한다.
   - 멈출 때는 고친 꼴 한 줄을 보여 주고 종료 코드 7(`EXIT_LINK_CHECK_ERROR`)로 끝낸다. `--no-link-check` 로 검사를 끈다.

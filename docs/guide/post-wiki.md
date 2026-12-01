@@ -212,6 +212,8 @@ dooray post comment edit <project> 42 --comment-id <comment-id> --body "확인 �
 | 업무 웹 주소로 링크했어요 | `[<project>/505 제목](https://<tenant>.dooray.com/project/tasks/<postId>)`, `/task/<projectId>/<postId>` | 업무를 조회해 `dooray://<orgId>/tasks/<postId> "<workflow>"` 로 바꿔서 보내요 |
 | 표시 글의 번호와 postId 의 실제 번호가 달라요 | `[<project>/520 …](dooray://<orgId>/tasks/<518 의 postId>)` | 고치지 않고 멈춰요. postId 를 직접 확인해요 |
 
+- 코드 블록과 인라인 코드 안의 링크는 예시로 보고 검사하지도 고치지도 않아요.
+- 표시 글의 대괄호를 `\[` `\]` 처럼 역슬래시로 이스케이프했으면 문제로 보지 않아요.
 - 링크마다 postId 로 업무를 조회해요. 조회가 실패하면 번호를 확인하지 않고 경고만 해요.
 - 웹 주소는 설정한 `tenant-name` 의 주소만 봐요. 설정하지 않았으면 `*.dooray.com` 주소를 모두 봐요.
 - 검사를 끄려면 `--no-link-check` 를 줘요.

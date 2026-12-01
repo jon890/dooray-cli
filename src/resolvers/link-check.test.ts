@@ -47,6 +47,19 @@ describe("checkTaskLinks", () => {
     });
   });
 
+  it("코드 블록 속 예시와 이스케이프한 대괄호는 전송도 자동 수정도 막지 않는다", async () => {
+    const body = [
+      "```",
+      `[제목 [예시]](dooray://${ORG}/tasks/${POST})`,
+      "```",
+      `[my-project/505 \\[MOD\\] 한도](dooray://${ORG}/tasks/${POST} "working")`,
+    ].join("\n");
+    for (const fix of [false, true]) {
+      const r = await checkTaskLinks(client, body, { orgId: ORG, fix });
+      expect(r).toEqual({ body, errors: [], fixed: [], warnings: [] });
+    }
+  });
+
   it("--fix-links 면 대괄호를 엔티티로 바꾼 본문을 돌려준다", async () => {
     const body = `앞\n[my-project/505 [MOD] 한도](dooray://${ORG}/tasks/${POST} "working")\n뒤`;
     const r = await checkTaskLinks(client, body, { orgId: ORG, fix: true });

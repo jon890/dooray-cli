@@ -58,6 +58,41 @@ describe("findTaskLinks", () => {
     expect(findTaskLinks(body, "x")).toEqual([]);
   });
 
+  it("펜스 코드 블록과 인라인 코드 안의 링크는 보지 않는다", () => {
+    const example = `[제목 [예시]](dooray://${ORG}/tasks/${POST})`;
+    const body = [
+      "```",
+      example,
+      "```",
+      "~~~md",
+      example,
+      "~~~",
+      `인라인 \`${example}\` 와 \`\`${example}\`\``,
+      "```",
+      `닫지 않은 펜스 ${example}`,
+    ].join("\n");
+    expect(findTaskLinks(body)).toEqual([]);
+  });
+
+  it("코드 밖의 링크는 코드 블록이 앞에 있어도 찾는다", () => {
+    const body = ["```", "[x](dooray://1/tasks/2)", "```", `[my-project/1 a](dooray://${ORG}/tasks/${POST})`].join("\n");
+    const links = findTaskLinks(body);
+    expect(links.map((l) => l.text)).toEqual(["my-project/1 a"]);
+    expect(body.slice(links[0].start, links[0].end)).toBe(links[0].raw);
+  });
+
+  it("짝이 없는 백틱은 글자로 보고 뒤 링크를 찾는다", () => {
+    const body = `\` 하나 [my-project/1 a](dooray://${ORG}/tasks/${POST})`;
+    expect(findTaskLinks(body)).toHaveLength(1);
+  });
+
+  it("역슬래시로 이스케이프한 대괄호는 링크의 시작과 끝으로 세지 않는다", () => {
+    const body = `[my-project/505 \\[MOD\\] 한도](dooray://${ORG}/tasks/${POST})`;
+    const [link] = findTaskLinks(body);
+    expect(link.start).toBe(0);
+    expect(link.text).toBe("my-project/505 \\[MOD\\] 한도");
+  });
+
   it("테넌트 이름이 없으면 *.dooray.com 을 모두 본다", () => {
     expect(findTaskLinks(`[a](https://example.dooray.com/project/tasks/${POST})`)).toHaveLength(1);
   });
@@ -67,10 +102,13 @@ describe("표시 글 판정", () => {
   it("이스케이프하지 않은 대괄호를 찾는다", () => {
     expect(hasUnescapedBrackets("my-project/1 [MOD] 제목")).toBe(true);
     expect(hasUnescapedBrackets("my-project/1 &#91;MOD&#93; 제목")).toBe(false);
+    expect(hasUnescapedBrackets("my-project/1 \\[MOD\\] 제목")).toBe(false);
+    expect(hasUnescapedBrackets("my-project/1 \\\\[MOD] 제목")).toBe(true);
   });
 
   it("대괄호만 엔티티로 바꾸고 기존 엔티티는 두 번 바꾸지 않는다", () => {
     expect(escapeBrackets("[MOD] &#91;x&#93; & y")).toBe("&#91;MOD&#93; &#91;x&#93; & y");
+    expect(escapeBrackets("[[a]] \\[b\\]")).toBe("&#91;&#91;a&#93;&#93; \\[b\\]");
   });
 
   it("「프로젝트/번호」 를 읽는다", () => {
