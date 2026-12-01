@@ -113,15 +113,16 @@ function maskNonLinkRegions(body: string): string {
   }
   if (fence) blank(fence.start, body.length);
 
-  // 인라인 코드. 여는 백틱 묶음은 뒤에서 처음 만나는 같은 길이의 묶음과 짝을 짓는다.
-  // 짝이 없으면 그 묶음은 글자로 두고 다음 묶음부터 다시 찾는다.
+  // 인라인 코드. 여는 백틱 묶음은 같은 문단 안에서 처음 만나는 같은 길이의 묶음과 짝을 짓는다.
+  // 인라인 코드는 빈 줄을 넘지 못한다. 짝이 없으면 그 묶음은 글자로 두고 다음 묶음부터 다시 찾는다.
   let text = chars.join("");
   const runs = [...text.matchAll(/`+/g)].map((t) => ({ at: t.index, len: t[0].length }));
   for (let i = 0; i < runs.length; ) {
     const opener = runs[i];
+    const paraEnd = paragraphEnd(text, opener.at);
     const j = isEscaped(text, opener.at)
       ? -1
-      : runs.findIndex((r, k) => k > i && r.len === opener.len);
+      : runs.findIndex((r, k) => k > i && r.len === opener.len && r.at < paraEnd);
     if (j < 0) {
       i++;
       continue;
@@ -179,6 +180,12 @@ function findOpenBracket(body: string, closeIdx: number): number {
   const segmentStart = Math.max(lineStart, body.lastIndexOf(")", closeIdx) + 1);
   const first = body.indexOf("[", segmentStart);
   return first >= 0 && first < closeIdx ? first : -1;
+}
+
+/** `idx` 가 든 문단이 끝나는 위치. 다음 빈 줄의 시작이고, 없으면 본문 끝이다. */
+function paragraphEnd(body: string, idx: number): number {
+  const m = /\n[ \t]*(?:\n|$)/.exec(body.slice(idx));
+  return m ? idx + m.index : body.length;
 }
 
 /** `idx` 가 든 문단의 시작 위치. 공백만 있는 줄이 문단을 나눈다. */
