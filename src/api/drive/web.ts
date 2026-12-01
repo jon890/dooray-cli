@@ -1,0 +1,114 @@
+/** 웹 세션으로 드라이브를 다루고 파일 응답을 공개 API 모양으로 맞춘다. */
+import { apiPath } from "@/api/api-path.js";
+import type { WebContext } from "@/api/web/context.js";
+import { count, identifier, invalidResponse, row, rows, text } from "@/api/web/convert.js";
+import { WebApiResultError } from "@/api/web/http.js";
+import { DoorayCliError } from "@/utils/errors.js";
+import { EXIT_AUTH_ERROR, EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
+import { collectDriveFiles, DriveDuplicateError, driveNotFound, driveUploadForm } from "./shared.js";
+import type { DriveClient, DriveFile } from "./types.js";
+
+function toPublicDate(value: unknown): string | null {
+  if (value === null) return null;
+  const time = Date.parse(text(value));
+  if (!Number.isFinite(time)) return invalidResponse();
+  return new Date(time).toISOString();
+}
+
+function toDriveFile(value: unknown): DriveFile {
+  const source = row(value);
+  const type = source.type;
+  if (type !== "file" && type !== "folder") return invalidResponse();
+  const fields = ["version", "revision", "subType", "mimeType", "size", "hasFolders", "annotations"];
+  const file: DriveFile = {
+    ...Object.fromEntries(fields.filter((key) => key in source).map((key) => [key, source[key]])),
+    id: identifier(source.id),
+    name: text(source.name),
+    type,
+  };
+  if (source.driveId != null) file.driveId = identifier(source.driveId);
+  if ("createdAt" in source) file.createdAt = toPublicDate(source.createdAt);
+  if ("updatedAt" in source) file.updatedAt = toPublicDate(source.updatedAt);
+  if (source.createOrganizationMemberId != null) {
+    file.creator = { organizationMemberId: identifier(source.createOrganizationMemberId) };
+  }
+  if (source.lastUpdateOrganizationMemberId != null) {
+    file.lastUpdater = { organizationMemberId: identifier(source.lastUpdateOrganizationMemberId) };
+  }
+  if ("parentFile" in source) {
+    file.parentFile = source.parentFile === null ? null : { ...row(source.parentFile) };
+    if (file.parentFile?.id != null) file.parentFile.id = identifier(file.parentFile.id);
+  }
+  return file;
+}
+
+async function driveRequest<T>(request: Promise<T>): Promise<T> {
+  try {
+    return await request;
+  } catch (error) {
+    if (error instanceof WebApiResultError) {
+      if (error.resultCode === -700100) throw new DoorayCliError(error.message, EXIT_AUTH_ERROR);
+      if (error.status === 404 || error.resultCode === -100201) throw driveNotFound();
+      if (error.resultCode === -15100202) throw new DriveDuplicateError();
+    }
+    throw error;
+  }
+}
+
+export function createDriveWeb({ http }: WebContext): DriveClient {
+  return {
+    async getDriveByProject(projectId) {
+      const { result } = await driveRequest(http.request(apiPath`v2/wapi/drives/${projectId}`));
+      const drive = row(result).content;
+      if (drive == null) throw driveNotFound("프로젝트의 드라이브를 찾을 수 없습니다.");
+      return identifier(row(drive).id);
+    },
+    async getPrivateDrive() {
+      const { result } = await driveRequest(http.request("v2/wapi/drives"));
+      const drives = rows(Array.isArray(result) ? result : row(result).contents);
+      const drive = drives.find(({ type }) => type === "private");
+      if (!drive) throw driveNotFound("개인 드라이브를 찾을 수 없습니다.");
+      return identifier(drive.id);
+    },
+    async getRootFolder(driveId) {
+      const { result } = await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files`, {
+        searchParams: { type: "folder", subTypes: "root" },
+      }));
+      const root = rows(row(result).contents).find(({ subType }) => subType === "root");
+      if (!root) throw driveNotFound("드라이브의 최상위 폴더를 찾을 수 없습니다.");
+      return identifier(root.id);
+    },
+    async getDriveFileMeta(fileId, driveId) {
+      if (!driveId) {
+        throw new DoorayCliError("웹 방식에서는 프로젝트, 드라이브 링크 또는 --private 로 드라이브를 지정하세요.", EXIT_PARAM_ERROR);
+      }
+      const { result } = await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files/${fileId}`));
+      return toDriveFile(row(result).content);
+    },
+    async listDriveFiles(driveId, parentId) {
+      return collectDriveFiles(async (page, size) => {
+        const { result } = await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files`, {
+          searchParams: { parentId, page, size },
+        }));
+        const { contents, totalCount } = row(result);
+        return { files: rows(contents).map(toDriveFile), totalCount: count(totalCount) };
+      });
+    },
+    async uploadDriveFile(driveId, parentId, filePath) {
+      const form = await driveUploadForm(filePath);
+      const { result } = await driveRequest(http.upload(apiPath`drive/v1/uploads/${driveId}`, form, {
+        searchParams: { parentId },
+      }));
+      return toDriveFile(row(result).content);
+    },
+    async uploadDriveFileVersion(driveId, fileId, filePath) {
+      const form = await driveUploadForm(filePath);
+      const { result } = await driveRequest(http.upload(apiPath`drive/v1/uploads/${driveId}/${fileId}/update`, form));
+      const { id, version } = row(row(result).content);
+      return { id: identifier(id), version: count(version) };
+    },
+    downloadDriveFile(driveId, fileId) {
+      return driveRequest(http.requestBytes(apiPath`drive/v1/downloads/${driveId}/${fileId}`));
+    },
+  };
+}
