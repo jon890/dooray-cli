@@ -10,8 +10,9 @@ import {
   applyReplacements,
   buildDoorayTaskLink,
   escapeBrackets,
+  escapeLabelBrackets,
   findTaskLinks,
-  hasUnescapedBrackets,
+  labelHasBrackets,
   parseLinkTextRef,
   type BodyReplacement,
 } from "@/body/link-check.js";
@@ -76,7 +77,7 @@ export async function checkTaskLinks(
     const reasons: string[] = [];
     const post = posts.get(link.postId);
 
-    if (hasUnescapedBrackets(link.text)) {
+    if (labelHasBrackets(link)) {
       kinds.push("bracket");
       reasons.push("표시 글의 대괄호를 &#91; &#93; 로 바꾸지 않았습니다");
     }
@@ -100,7 +101,7 @@ export async function checkTaskLinks(
     if (kinds.length === 0) continue;
 
     const orgId = link.orgId ?? (await opts.getOrgId());
-    const fixedText = escapeBrackets(link.text);
+    const fixedText = escapeLabelBrackets(link);
     const fixedLink =
       link.kind === "web"
         ? buildDoorayTaskLink(fixedText, orgId, link.postId, post?.workflowClass)

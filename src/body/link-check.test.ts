@@ -3,7 +3,8 @@ import {
   applyReplacements,
   escapeBrackets,
   findTaskLinks,
-  hasUnescapedBrackets,
+  escapeLabelBrackets,
+  labelHasBrackets,
   parseLinkTextRef,
 } from "./link-check.js";
 
@@ -129,10 +130,13 @@ describe("findTaskLinks", () => {
 
 describe("표시 글 판정", () => {
   it("이스케이프하지 않은 대괄호를 찾는다", () => {
-    expect(hasUnescapedBrackets("my-project/1 [MOD] 제목")).toBe(true);
-    expect(hasUnescapedBrackets("my-project/1 &#91;MOD&#93; 제목")).toBe(false);
-    expect(hasUnescapedBrackets("my-project/1 \\[MOD\\] 제목")).toBe(false);
-    expect(hasUnescapedBrackets("my-project/1 \\\\[MOD] 제목")).toBe(true);
+    const label = (text: string) => findTaskLinks(`[${text}](dooray://${ORG}/tasks/${POST})`)[0];
+    expect(labelHasBrackets(label("my-project/1 [MOD] 제목"))).toBe(true);
+    expect(labelHasBrackets(label("my-project/1 &#91;MOD&#93; 제목"))).toBe(false);
+    expect(labelHasBrackets(label("my-project/1 \\[MOD\\] 제목"))).toBe(false);
+    expect(labelHasBrackets(label("my-project/1 \\\\[MOD] 제목"))).toBe(true);
+    expect(labelHasBrackets(label("my-project/1 `[MOD]` 제목"))).toBe(false);
+    expect(escapeLabelBrackets(label("my-project/1 [a] `[b]` \\[c\\]"))).toBe("my-project/1 &#91;a&#93; `[b]` \\[c\\]");
   });
 
   it("대괄호만 엔티티로 바꾸고 기존 엔티티는 두 번 바꾸지 않는다", () => {

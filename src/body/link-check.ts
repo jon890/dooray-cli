@@ -19,6 +19,11 @@ export interface FoundTaskLink {
   text: string;
   url: string;
   title?: string;
+  /**
+   * 표시 글에서 인라인 코드와 이스케이프한 대괄호를 공백으로 가린 사본. `text` 와 길이가 같다.
+   * 여기 남은 대괄호만 고쳐야 할 대괄호다. 코드 속 대괄호는 그대로 보여야 해서다.
+   */
+  labelMask: string;
   /** 표시 글 뒤 `](..)` 부분 그대로. 표시 글만 고칠 때 주소와 제목의 원래 표기를 지킨다. */
   tail: string;
   postId: string;
@@ -63,6 +68,7 @@ export function findTaskLinks(body: string, tenantName?: string): FoundTaskLink[
       end,
       raw: body.slice(openIdx, end),
       text: body.slice(openIdx + 1, closeIdx),
+      labelMask: masked.slice(openIdx + 1, closeIdx),
       tail: body.slice(closeIdx, end),
       url,
       ...(title !== undefined && { title }),
@@ -189,9 +195,19 @@ function paragraphStart(body: string, idx: number): number {
 // 역슬래시가 짝수 개(0개 포함) 앞에 붙은 대괄호. 홀수 개면 이스케이프한 것이다.
 const UNESCAPED_BRACKET_RE = /(^|[^\\])((?:\\\\)*)([[\]])/g;
 
-/** 표시 글에 이스케이프하지 않은 대괄호가 있는지. `\\[` 처럼 이스케이프한 것은 세지 않는다. */
-export function hasUnescapedBrackets(text: string): boolean {
-  return new RegExp(UNESCAPED_BRACKET_RE.source).test(text);
+/** 표시 글에 고쳐야 할 대괄호가 있는지. 인라인 코드 속과 이스케이프한 대괄호는 세지 않는다. */
+export function labelHasBrackets(link: Pick<FoundTaskLink, "labelMask">): boolean {
+  return /[[\]]/.test(link.labelMask);
+}
+
+/** 표시 글에서 고쳐야 할 대괄호만 엔티티로 바꾼다. 인라인 코드 속 대괄호는 그대로 둔다. */
+export function escapeLabelBrackets(link: Pick<FoundTaskLink, "text" | "labelMask">): string {
+  let out = "";
+  for (let i = 0; i < link.text.length; i++) {
+    const m = link.labelMask[i];
+    out += m === "[" ? "&#91;" : m === "]" ? "&#93;" : link.text[i];
+  }
+  return out;
 }
 
 /**

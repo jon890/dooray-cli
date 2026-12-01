@@ -71,6 +71,14 @@ describe("checkTaskLinks", () => {
     expect(r2.body).toBe(`[my-project/505 &#91;MOD&#93; 한도](<dooray://${ORG}/tasks/${POST}> 'working')`);
   });
 
+  it("표시 글 안 인라인 코드의 대괄호는 문제로 보지 않고 고치지도 않는다", async () => {
+    const ok = `[my-project/505 \`[MOD]\` 한도](dooray://${ORG}/tasks/${POST} "working")`;
+    expect(await checkTaskLinks(client, ok, { getOrgId, fix: false })).toEqual({ body: ok, errors: [], fixed: [], warnings: [] });
+    const mixed = `[my-project/505 [MOD] \`[x]\` 한도](dooray://${ORG}/tasks/${POST} "working")`;
+    const r = await checkTaskLinks(client, mixed, { getOrgId, fix: true });
+    expect(r.body).toBe(`[my-project/505 &#91;MOD&#93; \`[x]\` 한도](dooray://${ORG}/tasks/${POST} "working")`);
+  });
+
   it("--fix-links 면 대괄호를 엔티티로 바꾼 본문을 돌려준다", async () => {
     const body = `앞\n[my-project/505 [MOD] 한도](dooray://${ORG}/tasks/${POST} "working")\n뒤`;
     const r = await checkTaskLinks(client, body, { getOrgId, fix: true });
