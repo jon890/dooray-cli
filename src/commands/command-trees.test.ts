@@ -44,6 +44,6 @@ describe("영역별 명령 나무", () => {
 
   it("drive", () => {
     expect(driveCommand.name()).toBe("drive");
-    expect(names(driveCommand)).toEqual(["list", "upload", "download"]);
+    expect(names(driveCommand)).toEqual(["list", "upload", "download", "mkdir", "move", "delete"]);
   });
 });

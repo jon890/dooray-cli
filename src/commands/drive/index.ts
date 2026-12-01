@@ -3,9 +3,15 @@ import { Command } from "commander";
 import { driveListCommand } from "./list.js";
 import { driveUploadCommand } from "./upload.js";
 import { driveDownloadCommand } from "./download.js";
+import { driveMkdirCommand } from "./mkdir.js";
+import { driveMoveCommand } from "./move.js";
+import { driveDeleteCommand } from "./delete.js";
 
 export const driveCommand = new Command("drive")
-  .description("프로젝트·개인 드라이브 파일 조회 및 전송")
+  .description("프로젝트·개인 드라이브 파일 조회, 전송 및 정리")
   .addCommand(driveListCommand)
   .addCommand(driveUploadCommand)
-  .addCommand(driveDownloadCommand);
+  .addCommand(driveDownloadCommand)
+  .addCommand(driveMkdirCommand)
+  .addCommand(driveMoveCommand)
+  .addCommand(driveDeleteCommand);

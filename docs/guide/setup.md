@@ -457,8 +457,11 @@ dooray post comment add --id "$POST_ID" --body "시작합니다"
 | `drive list` | 없음 |
 | `drive upload` | 없음 |
 | `drive download` | 없음 |
+| `drive mkdir` | 없음 |
+| `drive move` | 없음 |
+| `drive delete` | 없음 |
 
-웹 방식으로 내려받을 때는 프로젝트 코드, 드라이브 링크, `--private` 중 하나를 함께 지정해요.
+웹 방식으로 내려받거나 옮기거나 삭제할 때는 프로젝트 코드, 드라이브 링크, `--private` 중 하나를 함께 지정해요.
 
 ## 문제 해결
 
