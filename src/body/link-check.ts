@@ -21,12 +21,14 @@ export interface FoundTaskLink {
   title?: string;
   postId: string;
   kind: TaskLinkKind;
+  /** `dooray://` 링크에 든 조직 ID. 웹 주소 링크에는 없다. */
+  orgId?: string;
 }
 
 // `](url)` 또는 `](url "title")`. 표시 글의 시작 `[` 는 뒤에서 앞으로 짝을 맞춰 찾는다.
 // 표시 글에 대괄호가 섞이면 정규식 하나로는 시작을 정할 수 없어서다.
 const LINK_TAIL_RE = /\]\(\s*([^\s)"]+)(?:\s+"([^"]*)")?\s*\)/g;
-const DOORAY_TASK_URL_RE = /^dooray:\/\/\d+\/tasks\/(\d+)$/;
+const DOORAY_TASK_URL_RE = /^dooray:\/\/(\d+)\/tasks\/(\d+)$/;
 
 /**
  * `tenantName` 이 있으면 그 테넌트의 웹 주소만 업무 링크로 본다.
@@ -60,6 +62,7 @@ export function findTaskLinks(body: string, tenantName?: string): FoundTaskLink[
       ...(tail[2] !== undefined && { title: tail[2] }),
       postId: target.postId,
       kind: target.kind,
+      ...(target.orgId !== undefined && { orgId: target.orgId }),
     });
   }
   return links;
@@ -133,9 +136,9 @@ function isEscaped(text: string, idx: number): boolean {
 function classifyTaskUrl(
   url: string,
   tenantName?: string,
-): { postId: string; kind: TaskLinkKind } | null {
+): { postId: string; kind: TaskLinkKind; orgId?: string } | null {
   const dooray = DOORAY_TASK_URL_RE.exec(url);
-  if (dooray) return { postId: dooray[1], kind: "dooray" };
+  if (dooray) return { postId: dooray[2], kind: "dooray", orgId: dooray[1] };
   const postId = parseDoorayTaskUrl(url);
   if (!postId) return null;
   if (tenantName) {

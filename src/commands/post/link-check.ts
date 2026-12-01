@@ -43,9 +43,11 @@ export async function runLinkCheck(
   const tenantName = config.tenantName || undefined;
   if (!hasTaskLinks(body, tenantName)) return body;
 
-  const me = await ensureMe(client);
+  // 내 조직 ID 는 웹 주소를 바꿀 때만 필요하다. 정상 링크만 있는 본문이 계정 조회 실패로 막히지 않게 미룬다.
+  let orgId: Promise<string> | undefined;
+  const getOrgId = (): Promise<string> => (orgId ??= ensureMe(client).then((me) => me.orgId));
   const result = await checkTaskLinks(client, body, {
-    orgId: me.orgId,
+    getOrgId,
     tenantName,
     fix: !!opts.fixLinks,
   });

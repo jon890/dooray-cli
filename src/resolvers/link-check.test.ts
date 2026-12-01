@@ -23,6 +23,8 @@ function clientWith(posts: Record<string, { code: string; number: number; subjec
   };
 }
 
+const getOrgId = async (): Promise<string> => ORG;
+
 const client = clientWith({
   [POST]: { code: "my-project", number: 505, subject: "[MOD] 한도", workflowClass: "working" },
   [OTHER]: { code: "my-project", number: 518, subject: "다른 업무", workflowClass: "closed" },
@@ -31,13 +33,13 @@ const client = clientWith({
 describe("checkTaskLinks", () => {
   it("문제가 없으면 본문 그대로 오류 없이 돌려준다", async () => {
     const body = `[my-project/505 &#91;MOD&#93; 한도](dooray://${ORG}/tasks/${POST} "working")`;
-    const r = await checkTaskLinks(client, body, { orgId: ORG, tenantName: "x", fix: false });
+    const r = await checkTaskLinks(client, body, { getOrgId, tenantName: "x", fix: false });
     expect(r).toEqual({ body, errors: [], fixed: [], warnings: [] });
   });
 
   it("표시 글의 대괄호를 멈추고 고친 꼴을 보여 준다", async () => {
     const body = `[my-project/505 [MOD] 한도](dooray://${ORG}/tasks/${POST} "working")`;
-    const r = await checkTaskLinks(client, body, { orgId: ORG, fix: false });
+    const r = await checkTaskLinks(client, body, { getOrgId, fix: false });
     expect(r.body).toBe(body);
     expect(r.errors).toHaveLength(1);
     expect(r.errors[0]).toMatchObject({
@@ -55,14 +57,14 @@ describe("checkTaskLinks", () => {
       `[my-project/505 \\[MOD\\] 한도](dooray://${ORG}/tasks/${POST} "working")`,
     ].join("\n");
     for (const fix of [false, true]) {
-      const r = await checkTaskLinks(client, body, { orgId: ORG, fix });
+      const r = await checkTaskLinks(client, body, { getOrgId, fix });
       expect(r).toEqual({ body, errors: [], fixed: [], warnings: [] });
     }
   });
 
   it("--fix-links 면 대괄호를 엔티티로 바꾼 본문을 돌려준다", async () => {
     const body = `앞\n[my-project/505 [MOD] 한도](dooray://${ORG}/tasks/${POST} "working")\n뒤`;
-    const r = await checkTaskLinks(client, body, { orgId: ORG, fix: true });
+    const r = await checkTaskLinks(client, body, { getOrgId, fix: true });
     expect(r.errors).toEqual([]);
     expect(r.fixed).toHaveLength(1);
     expect(r.body).toBe(`앞\n[my-project/505 &#91;MOD&#93; 한도](dooray://${ORG}/tasks/${POST} "working")\n뒤`);
@@ -75,17 +77,17 @@ describe("checkTaskLinks", () => {
     const body = `[my-project/505 [MOD] 한도](${url})`;
     const expected = `[my-project/505 &#91;MOD&#93; 한도](dooray://${ORG}/tasks/${POST} "working")`;
 
-    const stop = await checkTaskLinks(client, body, { orgId: ORG, tenantName: "x", fix: false });
+    const stop = await checkTaskLinks(client, body, { getOrgId, tenantName: "x", fix: false });
     expect(stop.errors[0]).toMatchObject({ kinds: ["bracket", "web-url"], suggestion: expected });
 
-    const fix = await checkTaskLinks(client, body, { orgId: ORG, tenantName: "x", fix: true });
+    const fix = await checkTaskLinks(client, body, { getOrgId, tenantName: "x", fix: true });
     expect(fix.errors).toEqual([]);
     expect(fix.body).toBe(expected);
   });
 
   it("표시 글 번호와 postId 의 실제 번호가 다르면 --fix-links 여도 멈춘다", async () => {
     const body = `[my-project/520 새 업무](dooray://${ORG}/tasks/${OTHER} "working")`;
-    const r = await checkTaskLinks(client, body, { orgId: ORG, fix: true });
+    const r = await checkTaskLinks(client, body, { getOrgId, fix: true });
     expect(r.body).toBe(body);
     expect(r.errors).toHaveLength(1);
     expect(r.errors[0]).toMatchObject({
@@ -96,10 +98,21 @@ describe("checkTaskLinks", () => {
     expect(r.errors[0].message).toContain("my-project/518");
   });
 
+  it("dooray:// 링크의 고친 꼴은 링크에 든 조직 ID 로 만들고 내 조직 ID 를 묻지 않는다", async () => {
+    const linkOrg = "3333444455556666777";
+    const body = `[my-project/520 새 업무](dooray://${linkOrg}/tasks/${OTHER})`;
+    const noOrg = vi.fn(async (): Promise<string> => {
+      throw new Error("API 호출 실패 (403)");
+    });
+    const r = await checkTaskLinks(client, body, { getOrgId: noOrg, fix: false });
+    expect(r.errors[0].suggestion).toBe(`[my-project/518 다른 업무](dooray://${linkOrg}/tasks/${OTHER} "closed")`);
+    expect(noOrg).not.toHaveBeenCalled();
+  });
+
   it("조회가 실패하면 번호 대조를 건너뛰고 경고만 한다", async () => {
     const missing = "2222333344445555666";
     const body = `[my-project/1 제목](dooray://${ORG}/tasks/${missing})`;
-    const r = await checkTaskLinks(client, body, { orgId: ORG, fix: false });
+    const r = await checkTaskLinks(client, body, { getOrgId, fix: false });
     expect(r.errors).toEqual([]);
     expect(r.warnings).toHaveLength(1);
     expect(r.warnings[0]).toContain(missing);
@@ -108,7 +121,7 @@ describe("checkTaskLinks", () => {
   it("조회하지 못한 웹 주소는 --fix-links 여도 고치지 않고 멈춘다", async () => {
     const missing = "2222333344445555666";
     const body = `[my-project/1 제목](https://x.dooray.com/project/tasks/${missing})`;
-    const r = await checkTaskLinks(client, body, { orgId: ORG, tenantName: "x", fix: true });
+    const r = await checkTaskLinks(client, body, { getOrgId, tenantName: "x", fix: true });
     expect(r.body).toBe(body);
     expect(r.errors[0]).toMatchObject({ kinds: ["web-url"], fixable: false });
   });
@@ -116,7 +129,7 @@ describe("checkTaskLinks", () => {
   it("같은 postId 는 한 번만 조회한다", async () => {
     const c = clientWith({ [POST]: { code: "my-project", number: 505, subject: "s", workflowClass: "working" } });
     const link = `[my-project/505 s](dooray://${ORG}/tasks/${POST})`;
-    await checkTaskLinks(c, `${link}\n${link}`, { orgId: ORG, fix: false });
+    await checkTaskLinks(c, `${link}\n${link}`, { getOrgId, fix: false });
     expect(c.getPostStandalone).toHaveBeenCalledTimes(1);
   });
 });

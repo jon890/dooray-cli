@@ -54,6 +54,21 @@ describe("runLinkCheck", () => {
     expect(out).toBe(`[my-project/505 &#91;MOD&#93; 한도](dooray://${ORG}/tasks/${POST} "working")`);
   });
 
+  it("dooray:// 링크만 있으면 내 계정 조회가 실패해도 검사하고 보낸다", async () => {
+    mocks.ensureMe.mockRejectedValue(new Error("API 호출 실패 (403)"));
+    const ok = `[my-project/505 &#91;MOD&#93; 한도](dooray://${ORG}/tasks/${POST} "working")`;
+    expect(await runLinkCheck(client, {}, ok, {})).toBe(ok);
+    expect(await runLinkCheck(client, {}, BROKEN, { fixLinks: true })).toBe(ok);
+    expect(mocks.ensureMe).not.toHaveBeenCalled();
+  });
+
+  it("웹 주소를 바꿀 때만 내 계정을 한 번 조회한다", async () => {
+    const web = `[my-project/505 a](https://x.dooray.com/project/tasks/${POST})`;
+    const out = await runLinkCheck(client, {}, `${web}\n${web}`, { fixLinks: true });
+    expect(out).toBe(`[my-project/505 a](dooray://${ORG}/tasks/${POST} "working")\n`.repeat(2).trimEnd());
+    expect(mocks.ensureMe).toHaveBeenCalledTimes(1);
+  });
+
   it("--no-link-check 면 조회 없이 본문 그대로 돌려준다", async () => {
     const out = await runLinkCheck(client, {}, BROKEN, { linkCheck: false });
     expect(out).toBe(BROKEN);

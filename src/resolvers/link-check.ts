@@ -39,7 +39,11 @@ export interface LinkCheckResult {
 }
 
 export interface LinkCheckOptions {
-  orgId: string;
+  /**
+   * 내 조직 ID. 업무 웹 주소를 `dooray://` 로 바꿀 때만 부른다.
+   * `dooray://` 링크는 링크에 든 조직 ID 를 쓰므로, 정상 링크만 있는 본문은 내 계정을 조회하지 않는다.
+   */
+  getOrgId: () => Promise<string>;
   tenantName?: string;
   fix: boolean;
 }
@@ -90,17 +94,18 @@ export async function checkTaskLinks(
 
     if (kinds.length === 0) continue;
 
+    const orgId = link.orgId ?? (await opts.getOrgId());
     const fixedText = escapeBrackets(link.text);
     const fixedLink =
       link.kind === "web"
-        ? buildDoorayTaskLink(fixedText, opts.orgId, link.postId, post?.workflowClass)
+        ? buildDoorayTaskLink(fixedText, orgId, link.postId, post?.workflowClass)
         : link.title !== undefined
           ? `[${fixedText}](${link.url} "${link.title}")`
           : `[${fixedText}](${link.url})`;
     const suggestion = mismatch && post
       ? buildDoorayTaskLink(
           `${post.project.code}/${post.number} ${escapeBrackets(post.subject)}`,
-          opts.orgId,
+          orgId,
           post.id,
           post.workflowClass,
         )
