@@ -46,7 +46,7 @@ src/
   commands/       # 영역마다 index.ts 가 명령 나무를 내보낸다. 위 계층을 조합한다
     <영역>/index.ts   # 그 영역의 명령 나무
     <영역>/*.ts       # 명령 파일과, 명령 파일에서 뺀 그 영역의 로직
-    messenger/  project/  member/  post/  wiki/  mail/  calendar/  stream/  feedback/
+    messenger/  project/  member/  post/  wiki/  mail/  calendar/  stream/  drive/  feedback/
     web-support/    # 웹 방식이 지원하는 명령·옵션 목록. web-support.ts 가 영역별 파일을 모은다 (ADR-081)
 ```
 
