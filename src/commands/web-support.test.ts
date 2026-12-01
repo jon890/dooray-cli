@@ -45,9 +45,15 @@ describe("preAction 의 명령 연결", () => {
     const list = root.command("project").command("tags").command("list");
     const read = vi.fn(async () => "web" as const);
     await expect(guardWebCommand(list, read)).resolves.toBeUndefined();
-    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).not.toHaveBeenCalled();
     const get = root.command("member").command("get").option("--with-org"); get.setOptionValueWithSource("withOrg", true, "cli");
     if (WEB_SUPPORTED_COMMANDS["member get"].includes("withOrg")) await expect(guardWebCommand(get, read)).rejects.toMatchObject({ exitCode: 3 });
+  });
+  it("두 인증 방식이 모든 옵션을 지원하는 drive delete는 설정을 미리 읽지 않는다", async () => {
+    const action = new Command("dooray").command("drive").command("delete");
+    const read = vi.fn(async () => "web" as const);
+    await expect(guardWebCommand(action, read)).resolves.toBeUndefined();
+    expect(read).not.toHaveBeenCalled();
   });
   it("미지원 옵션의 기본값은 통과하고 명시한 값만 막는다", async () => {
     const root = new Command("dooray");

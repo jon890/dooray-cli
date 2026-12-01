@@ -36,6 +36,58 @@ afterEach(async () => {
   await rm(fixtureDir, { recursive: true, force: true });
 });
 
+describe.each([
+  { mode: "공개", client: publicClient, base: `${api}/drive/v1`, webMode: false },
+  { mode: "웹", client: webClient, base: `${web}/v2/wapi`, webMode: true },
+])("$mode 드라이브 쓰기", ({ client, base, webMode }) => {
+  it("폴더 생성, 이동, 휴지통 이동, 영구 삭제 요청과 항목 수 조회", async () => {
+    const requests: Request[] = [];
+    const responses = [
+      ok(webMode ? { contents: [sample], totalCount: 9 } : [sample], { totalCount: 9 }),
+      ok(webMode ? { content: { id: 14 } } : { id: "14" }),
+    ];
+    fetchMock.mockImplementation(async (input, init) => {
+      requests.push(input instanceof Request ? input.clone() : new Request(input, init));
+      return responses.shift() ?? ok(null);
+    });
+    const drive = client();
+    expect(await drive.countDriveChildren("20", "22")).toBe(9);
+    expect(await drive.createDriveFolder("20", "22", "새 폴더")).toEqual({ id: "14" });
+    await drive.moveDriveFile("20", "12", "14");
+    await drive.moveDriveFile("20", "12", "trash");
+    await drive.deleteDriveFile("20", "12");
+
+    const filesPath = `${base}/drives/20/files`;
+    expect(requests).toHaveLength(5);
+    const [list, mkdir, move, trash, remove] = requests as [Request, Request, Request, Request, Request];
+    expect(list.url).toBe(`${filesPath}?parentId=22&page=0&size=1`);
+    expect([mkdir.method, mkdir.url, await mkdir.json()])
+      .toEqual(["POST", `${filesPath}/22/create-folder`, { name: "새 폴더" }]);
+    expect([move.method, move.url, await move.json()])
+      .toEqual(["POST", `${filesPath}/12/move`, { destinationFileId: "14" }]);
+    expect(await trash.json()).toEqual({ destinationFileId: "trash" });
+    expect([remove.method, remove.url]).toEqual(["DELETE", `${filesPath}/12`]);
+  });
+
+  it("쓰기 실패를 성공으로 처리하지 않고 충돌, 권한, 누락을 구분한다", async () => {
+    fetchMock.mockResolvedValueOnce(webMode ? fail(-100202, "Duplicate request.") : new Response(null, { status: 409 }))
+      .mockResolvedValueOnce(fail(-15900700, "MOVE_POLICY_ERROR_MOVE_TARGET_ERROR"))
+      .mockResolvedValueOnce(fail(webMode ? -700100 : -15700100, "No access authority."))
+      .mockResolvedValueOnce(webMode ? fail(-100201, "요청한 내용을 찾을 수 없습니다.") : new Response(null, { status: 404 }));
+    const drive = client();
+    await expect(drive.createDriveFolder("20", "22", "새 폴더")).rejects.toBeInstanceOf(DriveDuplicateError);
+    await expect(drive.moveDriveFile("20", "12", "14")).rejects.toMatchObject({
+      exitCode: 1, message: expect.stringContaining("MOVE_POLICY_ERROR_MOVE_TARGET_ERROR"),
+    });
+    await expect(drive.deleteDriveFile("20", "12")).rejects.toMatchObject({
+      exitCode: 2, message: expect.stringContaining("No access authority."),
+    });
+    await expect(drive.createDriveFolder("20", "99", "새 폴더")).rejects.toMatchObject({
+      exitCode: 1, message: expect.stringContaining("찾을 수 없습니다"),
+    });
+  });
+});
+
 describe("공개 드라이브 API", () => {
   it("프로젝트와 개인 드라이브, root 하위 유형, 모든 페이지를 읽는다", async () => {
     fetchMock.mockResolvedValueOnce(ok({ drive: { id: "20" } }))

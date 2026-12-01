@@ -79,6 +79,9 @@ export async function runWebOnlyCommand<T>(
 export async function guardWebCommand(actionCommand: Command, readMode: () => Promise<"api-key" | "web">): Promise<void> {
   const commandPath = getCommandPath(actionCommand);
   if (isWebSupportExempt(commandPath)) return;
+  // 두 방식에서 옵션까지 모두 지원하면 인증 방식을 읽을 이유가 없다.
+  // drive delete의 non-TTY 확인은 이 덕분에 설정 파일을 열기 전에 실행된다.
+  if (Object.hasOwn(WEB_SUPPORTED_COMMANDS, commandPath) && WEB_SUPPORTED_COMMANDS[commandPath]!.length === 0) return;
   let mode: "api-key" | "web";
   try { mode = await readMode(); }
   catch (error) {

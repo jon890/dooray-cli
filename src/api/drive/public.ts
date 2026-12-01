@@ -57,6 +57,15 @@ async function uploadResult<T extends DriveUploadResult>(
   return { ...result, id: String(result.id) };
 }
 
+async function listPage(http: PublicHttp, driveId: string, parentId: string, page: number, size: number) {
+  const response = await http.api.get(apiPath`drive/v1/drives/${driveId}/files`, {
+    searchParams: { parentId, page, size }, throwHttpErrors: false,
+  });
+  await rejectBadStatus(response, "드라이브 목록 조회");
+  const { result, totalCount } = await readEnvelope<FileList>(response);
+  return { files: result, totalCount };
+}
+
 export function createDrivePublic(http: PublicHttp): DriveClient {
   return {
     async getDriveByProject(projectId) {
@@ -92,15 +101,31 @@ export function createDrivePublic(http: PublicHttp): DriveClient {
         });
       return readResult<DriveFile>(response, "파일 정보 조회", true);
     },
-    async listDriveFiles(driveId, parentId) {
-      return collectDriveFiles(async (page, size) => {
-        const response = await http.api.get(apiPath`drive/v1/drives/${driveId}/files`, {
-          searchParams: { parentId, page, size }, throwHttpErrors: false,
-        });
-        await rejectBadStatus(response, "드라이브 목록 조회");
-        const { result, totalCount } = await readEnvelope<FileList>(response);
-        return { files: result, totalCount };
+    listDriveFiles(driveId, parentId) {
+      return collectDriveFiles((page, size) => listPage(http, driveId, parentId, page, size));
+    },
+    async countDriveChildren(driveId, parentId) {
+      return (await listPage(http, driveId, parentId, 0, 1)).totalCount;
+    },
+    async createDriveFolder(driveId, parentId, name) {
+      const response = await http.api.post(apiPath`drive/v1/drives/${driveId}/files/${parentId}/create-folder`, {
+        json: { name }, throwHttpErrors: false,
       });
+      if (response.status === 409) throw new DriveDuplicateError();
+      const { id } = await readResult<{ id: string }>(response, "폴더 생성");
+      return { id: String(id) };
+    },
+    async moveDriveFile(driveId, fileId, destinationFileId) {
+      const response = await http.api.post(apiPath`drive/v1/drives/${driveId}/files/${fileId}/move`, {
+        json: { destinationFileId }, throwHttpErrors: false,
+      });
+      await readResult(response, "파일 이동");
+    },
+    async deleteDriveFile(driveId, fileId) {
+      const response = await http.api.delete(apiPath`drive/v1/drives/${driveId}/files/${fileId}`, {
+        retry: 0, throwHttpErrors: false,
+      });
+      await readResult(response, "영구 삭제");
     },
     async uploadDriveFile(driveId, parentId, filePath) {
       const form = await driveUploadForm(filePath);

@@ -49,10 +49,17 @@ async function driveRequest<T>(request: Promise<T>): Promise<T> {
     if (error instanceof WebApiResultError) {
       if (error.resultCode === -700100) throw new DoorayCliError(error.message, EXIT_AUTH_ERROR);
       if (error.status === 404 || error.resultCode === -100201) throw driveNotFound();
-      if (error.resultCode === -15100202) throw new DriveDuplicateError();
+      if (error.resultCode === -15100202 || error.resultCode === -100202) throw new DriveDuplicateError();
     }
     throw error;
   }
+}
+
+async function listPage(http: WebContext["http"], driveId: string, parentId: string, page: number, size: number) {
+  const { result } = await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files`, {
+    searchParams: { parentId, page, size },
+  }));
+  return row(result);
 }
 
 export function createDriveWeb({ http }: WebContext): DriveClient {
@@ -87,12 +94,28 @@ export function createDriveWeb({ http }: WebContext): DriveClient {
     },
     async listDriveFiles(driveId, parentId) {
       return collectDriveFiles(async (page, size) => {
-        const { result } = await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files`, {
-          searchParams: { parentId, page, size },
-        }));
-        const { contents, totalCount } = row(result);
+        const { contents, totalCount } = await listPage(http, driveId, parentId, page, size);
         return { files: rows(contents).map(toDriveFile), totalCount: count(totalCount) };
       });
+    },
+    async countDriveChildren(driveId, parentId) {
+      return count((await listPage(http, driveId, parentId, 0, 1)).totalCount);
+    },
+    async createDriveFolder(driveId, parentId, name) {
+      const { result } = await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files/${parentId}/create-folder`, {
+        method: "POST", json: { name },
+      }));
+      return { id: identifier(row(row(result).content).id) };
+    },
+    async moveDriveFile(driveId, fileId, destinationFileId) {
+      await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files/${fileId}/move`, {
+        method: "POST", json: { destinationFileId },
+      }));
+    },
+    async deleteDriveFile(driveId, fileId) {
+      await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files/${fileId}`, {
+        method: "DELETE", retry: 0,
+      }));
     },
     async uploadDriveFile(driveId, parentId, filePath) {
       const form = await driveUploadForm(filePath);

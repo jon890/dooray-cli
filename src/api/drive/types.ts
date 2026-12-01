@@ -33,6 +33,10 @@ export interface DriveClient {
   getRootFolder(driveId: string): Promise<string>;
   getDriveFileMeta(fileId: string, driveId?: string): Promise<DriveFile>;
   listDriveFiles(driveId: string, parentId: string): Promise<DriveFile[]>;
+  countDriveChildren(driveId: string, parentId: string): Promise<number>;
+  createDriveFolder(driveId: string, parentId: string, name: string): Promise<{ id: string }>;
+  moveDriveFile(driveId: string, fileId: string, destinationFileId: string): Promise<void>;
+  deleteDriveFile(driveId: string, fileId: string): Promise<void>;
   uploadDriveFile(driveId: string, parentId: string, filePath: string): Promise<DriveUploadResult>;
   uploadDriveFileVersion(driveId: string, fileId: string, filePath: string): Promise<DriveVersionResult>;
   downloadDriveFile(driveId: string, fileId: string): Promise<Response>;
