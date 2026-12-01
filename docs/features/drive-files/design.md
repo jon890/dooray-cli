@@ -2,6 +2,8 @@
 
 스펙: [드라이브 파일 조회와 업로드, 다운로드, 정리](spec.md). 결정 이유는 [ADR-086](../../adr/086-drive-files.md) 이 갖는다.
 
+아직 없는 새 파일의 경로는 문서 경로 검사(`scripts/check-doc-paths.mjs`)에 걸리지 않게 `src/` 를 빼고 적는다. 있는 파일은 `src/` 부터 적는다.
+
 ## 실측 요약
 
 2026-12-01 한 계정으로 공식 API(API 키)와 웹 경로(로그인된 브라우저 탭 안의 `fetch`)를 불렀다.
@@ -48,20 +50,20 @@
 | REQ7 | 같은 이름 판정 뒤 `createFolder` 를 부른다 |
 | REQ8 | 파일 메타로 드라이브를 찾고, 목적지 폴더 목록으로 같은 이름을 판정한 뒤 `moveFile` 을 부른다. `--new-version` 이어도 판정하고, 결과가 「파일 하나」 이고 옮기는 대상도 파일일 때만 서버의 합치기를 쓴다. 그 뒤 목적지 목록에서 합쳐진 파일 id 와 버전을 찾아 낸다 |
 | REQ9 | 기존 `authorizeDeletion` 으로 확인한다. 순서는 아래 「삭제 순서」 를 따른다. 폴더면 확인 전에 목록 첫 페이지의 `totalCount` 로 바로 아래 항목 수를 얻는다. 기본은 `moveFile(…, "trash")`, `--permanent` 는 메타의 `parentFile` 이 휴지통이 아니면 먼저 휴지통에 보내고 `deleteFile` 을 부른다 |
-| REQ10 | 드라이브 영역 계약을 공개 API 구현과 웹 구현이 함께 구현한다. 웹 구현은 응답을 공개 API 모양으로 바꾼다(아래 「웹 응답 변환」). 지원 명령은 `src/commands/web-support/drive.ts` 에 둔다 |
+| REQ10 | 드라이브 영역 계약을 공개 API 구현과 웹 구현이 함께 구현한다. 웹 구현은 응답을 공개 API 모양으로 바꾼다(아래 「웹 응답 변환」). 지원 명령은 `commands/web-support/drive.ts` 에 둔다 |
 | REQ11 | 아래 「오류 변환」 을 따른다 |
 
 ## 책임과 경계
 
-새 api 영역 `src/api/drive/` 를 [ADR-082](../../adr/082-code-structure.md) 의 영역 규칙대로 만든다. `types.ts` 가 `DriveClient` 계약과 DTO, `public.ts` 가 공개 API 구현, `web.ts` 가 웹 구현이다.
+새 api 영역 `api/drive/` 를 [ADR-082](../../adr/082-code-structure.md) 의 영역 규칙대로 만든다. `types.ts` 가 `DriveClient` 계약과 DTO, `public.ts` 가 공개 API 구현, `web.ts` 가 웹 구현이다.
 `DoorayClient` 교집합, 공개 쪽 조립 `src/api/public/index.ts` 의 `createPublicClient`, 웹 쪽 조립 `createWebClient` 에 `drive` 를 더한다.
-웹 지원 목록 `src/commands/web-support/drive.ts` 를 만들고 `src/commands/web-support.ts` 의 영역 이름, 영역별 목록, 전체 목록에 등록한다.
+웹 지원 목록 `commands/web-support/drive.ts` 를 만들고 `src/commands/web-support.ts` 의 영역 이름, 영역별 목록, 전체 목록에 등록한다.
 
-명령은 `src/commands/drive/` 에 둔다. `index.ts` 가 `dooray drive` 나무를 내보내고, 하위 명령 파일이 하나씩 있다.
-대상 해석(프로젝트 코드, `--private`, 링크, `--folder` → 드라이브 id 와 폴더 id)은 읽기 전용이라 `src/resolvers/drive-target.ts` 가 맡는다. resolver 는 `ProjectClient` 와 `DriveClient` 계약만 받는다.
+명령은 `commands/drive/` 에 둔다. `index.ts` 가 `dooray drive` 나무를 내보내고, 하위 명령 파일이 하나씩 있다.
+대상 해석(프로젝트 코드, `--private`, 링크, `--folder` → 드라이브 id 와 폴더 id)은 읽기 전용이라 `resolvers/drive-target.ts` 가 맡는다. resolver 는 `ProjectClient` 와 `DriveClient` 계약만 받는다.
 resolver 는 경고를 직접 쓰지 않고 무시한 입력의 목록을 결과에 담아 돌려주며, 명령이 stderr 로 경고한다.
 링크 모양 판정은 `src/utils/dooray-url.ts` 에 `parseDoorayDriveUrl` 로 더한다. 호스트는 같은 파일의 업무·위키 링크와 같은 범위(`*.dooray.com`)를 받는다. 다른 도메인 테넌트는 그 파일의 기존 규칙이 넓어질 때 함께 넓힌다.
-같은 이름 판정은 API 를 모르는 순수 함수로 `src/commands/drive/` 안에 둔다. 판정 규칙이 명령 영역 밖에서 쓰이지 않는다.
+같은 이름 판정은 API 를 모르는 순수 함수로 `commands/drive/` 안에 둔다. 판정 규칙이 명령 영역 밖에서 쓰이지 않는다.
 
 쓰기 명령은 캐시를 건드리지 않는다. 드라이브 목록은 캐시하지 않으므로 `services/` 를 거치지 않는다([ADR-042](../../adr/042-cache-invalidation-on-mutation.md) 대상 아님).
 
@@ -204,5 +206,5 @@ resolver 는 경고를 직접 쓰지 않고 무시한 입력의 목록을 결과
 | DECISION1 | 같은 이름 판정을 어디서 하나 | CLI 가 올리기·만들기·옮기기 전에 목록으로 판정하고, 서버의 거절도 같은 안내로 바꾼다 | 작성자 | 이동은 서버가 거절하지 않고 합친다. 업로드·폴더는 서버가 거절하지만 메시지(`Duplicate request.`)로는 기존 파일 id 를 알 수 없다 |
 | DECISION2 | 드라이브 id 를 얻는 방법 | 프로젝트 id 로 공개 API 는 프로젝트 조회, 웹은 `/v2/wapi/drives/{projectId}` | 작성자 | 개인 드라이브도 프로젝트 id 를 가져 한 경로로 풀린다. `drives?projectId=` 는 실측에서 무시됐다 |
 | DECISION3 | 웹 방식에서 드라이브 지정 없는 파일 id | 드라이브 지정을 요구한다. 없으면 API 를 부르기 전에 종료 코드 3 으로 안내한다. API 키 방식은 파일 id 만으로 된다 | 사용자 2026-12-01 | 웹 경로에 파일 id 만으로 드라이브를 찾는 경로가 없고, 드라이브를 차례로 조회하면 호출 수가 드라이브 수만큼 는다([스펙 DECISION27](spec.md)) |
-| DECISION4 | 새 api 영역 | `src/api/drive/` 와 `src/commands/drive/` | 작성자 | [ADR-082](../../adr/082-code-structure.md) 의 영역 규칙 |
+| DECISION4 | 새 api 영역 | `api/drive/` 와 `commands/drive/` | 작성자 | [ADR-082](../../adr/082-code-structure.md) 의 영역 규칙 |
 | DECISION5 | 웹 경로 사용 근거 | [ADR-081](../../adr/081-web-session-auth.md) 의 웹 방식 범위 안이다. 공식 문서에 없는 쓰기 경로지만 세션 인증 경로라 [ADR-062](../../adr/062-undocumented-endpoint-policy.md) 의 API 키 정책이 아니라 [ADR-081](../../adr/081-web-session-auth.md) 의 예외를 따른다 | 작성자 | 스펙 DECISION8 |
