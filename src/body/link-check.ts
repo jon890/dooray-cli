@@ -106,7 +106,9 @@ function maskNonLinkRegions(body: string): string {
       }
     } else {
       const open = FENCE_RE.exec(line);
-      if (open) fence = { ch: open[1][0], len: open[1].length, start: lineStart };
+      // 백틱 펜스의 info 문자열에는 백틱이 올 수 없다. 있으면 펜스가 아니라 인라인 코드다.
+      const isFence = open != null && !(open[1][0] === "`" && line.slice(open[0].length).includes("`"));
+      if (open && isFence) fence = { ch: open[1][0], len: open[1].length, start: lineStart };
     }
     if (nl < 0) break;
     lineStart = nl + 1;

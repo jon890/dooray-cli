@@ -116,6 +116,11 @@ describe("findTaskLinks", () => {
     expect(findTaskLinks(body)).toHaveLength(1);
   });
 
+  it("한 줄에서 닫히는 세 백틱 코드를 펜스로 보지 않는다", () => {
+    const body = `\`\`\`example\`\`\`\n\n[my-project/99 a](dooray://${ORG}/tasks/${POST})`;
+    expect(findTaskLinks(body).map((l) => l.text)).toEqual(["my-project/99 a"]);
+  });
+
   it("짝 없는 백틱을 빈 줄 너머의 백틱과 짝짓지 않는다", () => {
     const body = `\`짝 없음\n\n[my-project/99 a](dooray://${ORG}/tasks/${POST})\n\n\`또 짝 없음`;
     expect(findTaskLinks(body).map((l) => l.text)).toEqual(["my-project/99 a"]);
