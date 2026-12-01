@@ -4,7 +4,7 @@
 - **decision-type**: `behavior`
 - **areas**: `post`, `messenger`
 - **현재 규칙의 원본**: `src/utils/bulk-budget.ts`, `src/utils/retry-delay.ts`, `src/api/rate-limit-retry.ts`, `src/commands/messenger/my-messages.ts`, `src/commands/post/all-projects.ts`
-- **결정**: `messenger my-messages` 와 `post list --all-projects` 는 GET 만 부른다. 프로젝트 횡단 업무 목록은 프로젝트마다 `GET /project/v1/projects/{project-id}/posts` 를 부른다. 호출은 기본 간격 250ms, 동시 1개(최대 3), 실행당 상한(메시지 40, 업무 80)을 지나고, 429 는 Retry-After 가 있으면 그 시간(최대 15초)을, 없으면 지수 백오프와 지터로 재시도한다. 상한에 닿으면 모은 결과만 내고 종료 코드 6으로 끝낸다.
+- **결정**: `messenger my-messages` 와 `post list --all-projects` 는 GET 만 부른다. 프로젝트 횡단 업무 목록은 프로젝트마다 `GET /project/v1/projects/{project-id}/posts` 를 부른다. 호출은 기본 간격 250ms, 동시 1개(최대 3), 실행당 상한(메시지 40, 업무 80)을 지난다. 이 구간에서는 ky 재시도를 끄고, HTTP 한 번이 상한 한 번이다. 429 는 Retry-After 가 있으면 그 시간(최대 15초)을, 없으면 지수 백오프(최대 8초)와 지터로 최대 2번 더 시도한다. 상한에 닿으면 모은 결과만 내고 종료 코드 6으로 끝낸다. 요청한 페이지가 `totalCount` 밖이면 빈 목록은 호출 한도가 아니라 그 페이지의 끝으로 본다.
 - **맥락**: 한 사람이 보낸 메시지와 담당 업무를 대화방·프로젝트마다 손으로 조회하면 호출이 버스트를 한 번에 쓴다. [ADR-039](039-rate-limit-token-bucket.md) 의 버킷은 프로세스 안 모든 요청에 적용되지만 다른 프로세스와 토큰을 나누지 못한다. 빈 결과로 한도가 숨는 경우도 있어([ADR-037](037-bulk-post-collection-pitfalls.md)) 상한이 필요하다.
 
 공식 문서(Dooray API 가이드, 요청 제한 절)는 토큰 버킷이라고 적는다. 응답 헤더는 `X-RateLimit-Remaining`, `X-RateLimit-Requested-Tokens`, `X-RateLimit-Burst-Capacity`, `X-RateLimit-Replenish-Rate` 이고, 토큰은 1초마다 보충량만큼 채워지며 버스트를 넘지 않는다. 숫자는 예고 없이 바뀔 수 있으니 헤더를 쓰라고 한다. 토큰이 없으면 HTTP 429 이고, 잠시 뒤 다시 요청하라고만 한다. Retry-After 와 기본 버스트·보충량의 숫자는 그 절에 없다. 이 환경에서는 그 페이지가 React 라 본문을 열지 못했고, 같은 가이드를 옮긴 공개 문서와 [ADR-039](039-rate-limit-token-bucket.md) 의 실측(버스트 20, 초당 5)을 함께 봤다. 기본 간격 250ms 는 그 실측 보충량보다 느린 초당 4회다. 헤더가 다른 값을 주면 버킷이 그 값을 따른다.

@@ -84,6 +84,8 @@ function createApi(authHeader: string, baseUrl: string): KyInstance {
       afterResponse: [
         ({ response }) => {
           bucket.sync(parseRateLimitHeaders(response.headers));
+          // 재시도를 하지 않는 대량 조회도 429 뒤 다음 요청이 남은 토큰을 쓰지 않게 비운다.
+          if (response.status === 429) bucket.drain();
         },
       ],
     },

@@ -42,7 +42,10 @@ export class WebHttp {
           if (error instanceof HTTPError && error.response.status === 429) bucket.drain();
           await bucket.acquire();
         }],
-        afterResponse: [({ response }) => { bucket.sync(parseRateLimitHeaders(response.headers)); }],
+        afterResponse: [({ response }) => {
+          bucket.sync(parseRateLimitHeaders(response.headers));
+          if (response.status === 429) bucket.drain();
+        }],
       },
     });
   }

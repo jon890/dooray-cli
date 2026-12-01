@@ -19,7 +19,8 @@ describe("computeRetryDelay", () => {
     expect(computeRetryDelay({ attempt: 1, retryAfterMs: 0, random: () => 0 })).toBe(0);
     expect(computeRetryDelay({ attempt: 1, retryAfterMs: 1000, random: () => 0 })).toBe(1000);
     expect(computeRetryDelay({ attempt: 1, retryAfterMs: 1000, random: () => 1 })).toBe(1100);
-    expect(computeRetryDelay({ attempt: 1, retryAfterMs: 20_000, random: () => 0, capMs: 8000 })).toBe(8000);
+    expect(computeRetryDelay({ attempt: 1, retryAfterMs: 12_000, random: () => 0, capMs: 8000 })).toBe(12_000);
+    expect(computeRetryDelay({ attempt: 1, retryAfterMs: 20_000, random: () => 0 })).toBe(15_000);
   });
 
   it("헤더가 없으면 400ms 부터 두 배씩 늘리고 가운데 난수면 지터가 0이다", () => {

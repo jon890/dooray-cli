@@ -814,6 +814,35 @@ describe("post list --all-projects", () => {
     expect(mocks.client.getPosts).toHaveBeenCalledWith(ALPHA_ID, expect.any(Object));
   });
 
+  it("전체 건수 밖의 --page 가 빈 배열이면 호출 한도로 다시 받지 않는다", async () => {
+    warmMemberProjects();
+    mocks.cache.getProjects.mockResolvedValue(freshCache([{ id: ALPHA_ID, code: "alpha" }]));
+    mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([]));
+    mocks.client.getPosts.mockResolvedValue({ result: [], totalCount: 3 });
+
+    const stdout = await run(["--all-projects", "--page", "1", "--size", "20", "--delay", "0", "--json"]);
+
+    expect(mocks.client.getPosts).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(stdout)).toEqual([]);
+  });
+
+  it("첫 페이지가 비었는데 totalCount 가 있으면 한 번 더 받는다", async () => {
+    warmMemberProjects();
+    mocks.cache.getProjects.mockResolvedValue(freshCache([{ id: ALPHA_ID, code: "alpha" }]));
+    mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([]));
+    let calls = 0;
+    mocks.client.getPosts.mockImplementation(async () => {
+      calls += 1;
+      if (calls === 1) return { result: [], totalCount: 3 };
+      return { result: [makePost(1, { subject: "다시 받은 업무" })], totalCount: 3 };
+    });
+
+    const stdout = await run(["--all-projects", "--delay", "0", "--json"]);
+
+    expect(calls).toBe(2);
+    expect(JSON.parse(stdout)[0].subject).toBe("다시 받은 업무");
+  });
+
   it("한 프로젝트의 --exclude-closed 도 서버 필터와 응답 필터를 같이 쓴다", async () => {
     mocks.client.getPosts.mockResolvedValue({
       result: [

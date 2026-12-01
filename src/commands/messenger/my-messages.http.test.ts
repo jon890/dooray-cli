@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EXIT_RATE_LIMITED } from "../../utils/exit-codes.js";
 import { Command } from "commander";
 
 const ME_ID = "1111222233334444555";
@@ -159,5 +160,28 @@ describe("messenger my-messages HTTP", () => {
     const stdout = await run(["--channels", "1", "--delay", "0", "--json"]);
     expect(logs).toBe(2);
     expect(JSON.parse(stdout)[0].text).toBe("재시도");
+  });
+
+  it("429 한 번은 호출 상한 한 번이고 ky 가 같은 요청을 더 보내지 않는다", async () => {
+    let calls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: Request | string) => {
+        calls += 1;
+        const url = new URL((input instanceof Request ? input : new Request(input)).url);
+        if (url.pathname === "/messenger/v1/channels") {
+          return new Response(
+            envelope([{ id: CHANNEL_ID, title: "배포", type: "direct", status: "normal", displayed: true, updatedAt: "2026-09-20T00:00:00+09:00" }]),
+            { status: 200 },
+          );
+        }
+        return new Response("{}", { status: 429, headers: { "Retry-After": "0" } });
+      }),
+    );
+
+    await expect(run(["--channels", "1", "--max-calls", "2", "--delay", "0", "--json"])).rejects.toMatchObject({
+      exitCode: EXIT_RATE_LIMITED,
+    });
+    expect(calls).toBe(2);
   });
 });

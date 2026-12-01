@@ -4,6 +4,7 @@
  * 공식 문서는 대기 시간을 적지 않고, 헤더가 있으면 그 값을 15초까지 따른다.
  */
 import type { Options } from "ky";
+import { clientRetrySuppressed } from "@/utils/bulk-retry-scope.js";
 import { computeRetryDelay } from "@/utils/retry-delay.js";
 
 export const RATE_LIMIT_RETRY: Options["retry"] = {
@@ -13,4 +14,6 @@ export const RATE_LIMIT_RETRY: Options["retry"] = {
   maxRetryAfter: 15_000,
   jitter: false,
   delay: (attemptCount: number) => computeRetryDelay({ attempt: attemptCount, capMs: 8000 }),
+  // 대량 조회는 예산이 HTTP 한 번마다 간격과 상한을 적용한다. ky 재시도를 두면 그 횟수가 빠진다.
+  shouldRetry: () => (clientRetrySuppressed() ? false : undefined),
 };

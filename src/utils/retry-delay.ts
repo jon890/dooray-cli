@@ -13,8 +13,10 @@ export interface RetryDelayInput {
   retryAfterMs?: number;
   /** 0 이상 1 미만. 지터에 쓴다. */
   random?: () => number;
-  /** 대기 상한(ms). */
+  /** 지수 백오프 상한(ms). Retry-After 에는 적용하지 않는다. */
   capMs?: number;
+  /** Retry-After 상한(ms). 기본 15초. */
+  retryAfterCapMs?: number;
 }
 
 export function parseRetryAfter(headers: Headers, now = Date.now()): number | undefined {
@@ -34,14 +36,15 @@ export function parseRetryAfter(headers: Headers, now = Date.now()): number | un
 /** Retry-After 가 있으면 그 값에 0~10% 를 더하고, 없으면 400ms 부터 두 배씩 늘리며 ±25% 를 섞는다. */
 export function computeRetryDelay(input: RetryDelayInput): number {
   const random = input.random ?? Math.random;
-  const cap = input.capMs ?? 8000;
+  const backoffCap = input.capMs ?? 8000;
+  const retryAfterCap = input.retryAfterCapMs ?? 15_000;
   const retryAfter = input.retryAfterMs;
   if (retryAfter != null && Number.isFinite(retryAfter) && retryAfter >= 0) {
     const extra = retryAfter * 0.1 * random();
-    return Math.min(cap, Math.max(0, Math.round(retryAfter + extra)));
+    return Math.min(retryAfterCap, Math.max(0, Math.round(retryAfter + extra)));
   }
   const exponent = Math.max(0, input.attempt - 1);
   const base = 400 * 2 ** exponent;
   const jittered = base + base * 0.25 * (random() * 2 - 1);
-  return Math.min(cap, Math.max(0, Math.round(jittered)));
+  return Math.min(backoffCap, Math.max(0, Math.round(jittered)));
 }

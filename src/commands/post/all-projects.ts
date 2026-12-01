@@ -78,7 +78,7 @@ async function fetchProjectPosts(
     for (;;) {
       const response = await request.budget.run(async () => {
         const pageResult = await client.getPosts(projectId, { ...request.params, page, size });
-        assertListNotHidden(pageResult.totalCount, pageResult.result?.length ?? 0, "업무 목록");
+        assertListNotHidden(pageResult.totalCount, pageResult.result?.length ?? 0, "업무 목록", { page, size });
         return pageResult;
       });
       const batch = response.result ?? [];

@@ -3,12 +3,13 @@
  *
  * 모든 요청은 클라이언트의 토큰 버킷도 지난다. 이 예산은 그 위에
  * 대량 조회가 버스트를 한 번에 쓰지 않게 하고, 상한에 닿으면 더 부르지 않게 한다.
- * 429 는 클라이언트가 재시도를 소진한 뒤에 여기로 올라온다. Retry-After 가 있으면 그 시간을 지키고,
+ * 이 구간에서는 ky 재시도를 끈다. 429 한 번이 호출 한 번이고, Retry-After 가 있으면 그 시간을 지키며,
  * 없으면 지수 백오프와 지터로 몇 번 더 시도한다.
  */
 
 import { DoorayCliError } from "./errors.js";
 import { EXIT_PARAM_ERROR, EXIT_RATE_LIMITED } from "./exit-codes.js";
+import { suppressClientRetry } from "./bulk-retry-scope.js";
 import { computeRetryDelay } from "./retry-delay.js";
 
 export const DEFAULT_BULK_DELAY_MS = 250;
@@ -133,7 +134,7 @@ export class BulkBudget {
   async run<T>(fn: () => Promise<T>): Promise<T> {
     await this.acquire();
     try {
-      return await this.attempt(fn);
+      return await suppressClientRetry(() => this.attempt(fn));
     } finally {
       this.release();
     }
@@ -198,14 +199,20 @@ export class BulkBudget {
 }
 
 /**
- * totalCount 가 있는데 이번 페이지가 비면 성공이 아니라 호출 한도로 본다.
- * 빈 배열은 오류가 아니므로 재시도가 스스로 돌지 않는다.
+ * 이번 페이지에 항목이 있어야 하는데 비면 성공이 아니라 호출 한도로 본다.
+ * 요청한 페이지가 totalCount 밖이면 빈 결과는 정상이다. 빈 배열은 오류가 아니므로 재시도가 스스로 돌지 않는다.
  */
-export function assertListNotHidden(totalCount: number | undefined, received: number, what: string): void {
-  if ((totalCount ?? 0) > 0 && received === 0) {
-    throw new DoorayCliError(
-      `${what} 응답이 비어 있는데 totalCount 가 0이 아닙니다. 호출 한도로 결과가 가려진 것으로 보고 멈췄습니다.`,
-      EXIT_RATE_LIMITED,
-    );
-  }
+export function assertListNotHidden(
+  totalCount: number | undefined,
+  received: number,
+  what: string,
+  page?: { page: number; size: number },
+): void {
+  const total = totalCount ?? 0;
+  if (total <= 0 || received > 0) return;
+  if (page && page.size > 0 && page.page * page.size >= total) return;
+  throw new DoorayCliError(
+    `${what} 응답이 비어 있는데 totalCount 가 0이 아닙니다. 호출 한도로 결과가 가려진 것으로 보고 멈췄습니다.`,
+    EXIT_RATE_LIMITED,
+  );
 }
