@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   client: {
     getPosts: vi.fn(),
     getProjects: vi.fn(),
+    rememberProjects: vi.fn(),
     getMe: vi.fn(),
     getMemberDetail: vi.fn(),
     searchMembers: vi.fn(),

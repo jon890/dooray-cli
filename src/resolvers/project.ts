@@ -23,8 +23,9 @@ async function fetchAllProjects(
     const res = await run(async () => {
       const pageResult = await client.getProjects({ page, size, type: options?.type });
       const rows = pageResult.result ?? [];
-      // 첫 페이지가 비었는데 전체 건수가 있으면 호출 한도로 가려진 것이다. 이후 페이지의 빈 응답은 끝으로 본다.
-      if ((pageResult.totalCount ?? 0) > 0 && rows.length === 0 && all.length === 0) {
+      const total = pageResult.totalCount ?? 0;
+      // 이 페이지에 항목이 있어야 하는데 비면 호출 한도로 가려진 것이다. 그 목록은 캐시하지 않는다.
+      if (total > 0 && rows.length === 0 && page * size < total) {
         throw new DoorayCliError(
           "프로젝트 목록이 비어 있는데 totalCount 가 0이 아닙니다. 호출 한도로 결과가 가려진 것으로 보고 멈췄습니다.",
           EXIT_RATE_LIMITED,

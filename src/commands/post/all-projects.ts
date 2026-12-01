@@ -134,6 +134,7 @@ export async function collectPostsAcrossProjects(
     await ensureProjects(client, (run) => request.budget.run(run)),
     await ensurePrivateProjects(client, (run) => request.budget.run(run)),
   );
+  client.rememberProjects(projects);
 
   const collected: Post[] = [];
   let capped = false;

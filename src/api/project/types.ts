@@ -159,6 +159,8 @@ export type TemplateDetailResponse = DoorayApiResponse<TemplateDetail>;
 
 export interface ProjectClient {
   getProjects(params?: GetProjectsParams): Promise<ProjectListResponse>;
+  /** 웹 업무 목록이 프로젝트 코드를 빠뜨릴 때 단건 조회를 하지 않게, 이미 아는 id·code 를 기억한다. 공개 API 는 그 조회가 없다. */
+  rememberProjects(projects: Array<{ id: string; code: string }>): void;
   getProjectWorkflows(projectId: string): Promise<ProjectWorkflowListResponse>;
   getProjectTags(projectId: string, params?: { page?: number; size?: number }): Promise<TagListResponse>;
   createProjectTag(projectId: string, body: CreateTagRequest): Promise<CreateTagApiResponse>;

@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { resolveProject } from "./project.js";
+import { ensureProjects, resolveProject } from "./project.js";
 import { getPrivateProjects, getProjects, setProjects, setPrivateProjects } from "../cache/store.js";
 import type { DoorayApiClient } from "../api/client.js";
 import { DoorayCliError } from "../utils/errors.js";
-import { EXIT_PARAM_ERROR } from "../utils/exit-codes.js";
+import { EXIT_PARAM_ERROR, EXIT_RATE_LIMITED } from "../utils/exit-codes.js";
 
 // cache store mock — ensureProjects 내부에서 호출하는 함수들을 mock
 // self-mock (vi.mock("./project.js")) 는 동일 파일 내부 함수 참조를 교체 못함 → 사용 금지
@@ -101,5 +101,26 @@ describe("resolveProject", () => {
 
     expect(result).toBe("3333444455556666777");
     expect(client.getProjects).not.toHaveBeenCalled();
+  });
+});
+
+describe("ensureProjects 페이지", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("뒤 페이지가 비었는데 totalCount 가 그 페이지를 포함하면 일부만 캐시하지 않는다", async () => {
+    vi.mocked(getProjects).mockResolvedValueOnce(null);
+    const client = mockClient();
+    const header = { isSuccessful: true, resultCode: 0, resultMessage: "" };
+    vi.mocked(client.getProjects)
+      .mockResolvedValueOnce({
+        header,
+        result: Array.from({ length: 100 }, (_, index) => ({ id: `p-${index}`, code: `code-${index}` })),
+        totalCount: 150,
+      })
+      .mockResolvedValueOnce({ header, result: [], totalCount: 150 });
+
+    await expect(ensureProjects(client)).rejects.toMatchObject({ exitCode: EXIT_RATE_LIMITED });
+    expect(client.getProjects).toHaveBeenCalledTimes(2);
+    expect(setProjects).not.toHaveBeenCalled();
   });
 });

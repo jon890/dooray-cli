@@ -115,7 +115,8 @@ export function createPostWeb(context: WebContext): PostClient {
   }
   async function post(source: Row, refs: unknown): Promise<Post> {
     const projectId = identifier(source.projectId), projectMap = referenceMap(refs, "projectMap");
-    const p = projectMap[projectId] ? row(projectMap[projectId]) : await context.project(projectId);
+    const knownCode = context.projectCodes.get(projectId);
+    const p = projectMap[projectId] ? row(projectMap[projectId]) : knownCode !== undefined ? { code: knownCode } : await context.project(projectId);
     const number = count(source.number), users = row(source.users);
     const workflowValue = source.workflow ?? referenceMap(refs, "workflowMap")[identifier(source.workflowId)];
     const result: Post = {

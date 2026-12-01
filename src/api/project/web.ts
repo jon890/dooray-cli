@@ -74,6 +74,7 @@ async function template(source: Row, refs: unknown, context: WebContext, project
 export function createProjectWeb(context: WebContext): ProjectClient {
   const http = context.http;
   return {
+    rememberProjects(projects) { context.rememberProjects(projects); },
     async getProjects(params) {
       const response = await http.request("wapi/project/v1/projects", { searchParams: { member: "me", ...params } });
       const result = rows(response.result).map(project);
