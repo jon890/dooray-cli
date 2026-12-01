@@ -104,9 +104,7 @@ export async function checkTaskLinks(
     const fixedLink =
       link.kind === "web"
         ? buildDoorayTaskLink(fixedText, orgId, link.postId, post?.workflowClass)
-        : link.title !== undefined
-          ? `[${fixedText}](${link.url} "${link.title}")`
-          : `[${fixedText}](${link.url})`;
+        : `[${fixedText}${link.tail}`;
     const suggestion = mismatch && post
       ? buildDoorayTaskLink(
           `${post.projectCode}/${post.number} ${escapeBrackets(post.subject)}`,

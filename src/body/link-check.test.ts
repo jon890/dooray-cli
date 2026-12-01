@@ -38,6 +38,23 @@ describe("findTaskLinks", () => {
     expect(links[0].text).toBe("my-project/2 MOD] 한도");
   });
 
+  it("작은따옴표·괄호 제목과 꺾쇠로 감싼 주소도 링크로 찾는다", () => {
+    const body = [
+      `[my-project/1 a](dooray://${ORG}/tasks/${POST} 'working')`,
+      `[my-project/2 b](dooray://${ORG}/tasks/${POST} (closed))`,
+      `[my-project/3 c](<dooray://${ORG}/tasks/${POST}>)`,
+      `[my-project/4 d](<https://x.dooray.com/project/tasks/${POST}> "registered")`,
+    ].join("\n");
+    const links = findTaskLinks(body, "x");
+    expect(links.map((l) => [l.text, l.kind, l.title])).toEqual([
+      ["my-project/1 a", "dooray", "working"],
+      ["my-project/2 b", "dooray", "closed"],
+      ["my-project/3 c", "dooray", undefined],
+      ["my-project/4 d", "web", "registered"],
+    ]);
+    expect(links.every((l) => l.postId === POST)).toBe(true);
+  });
+
   it("줄을 넘는 표시 글도 링크로 찾는다", () => {
     const body = `앞 문단\n\n[my-project/99 제목\n이어진 줄](dooray://${ORG}/tasks/${POST})`;
     const [link] = findTaskLinks(body);

@@ -19,6 +19,8 @@ export interface FoundTaskLink {
   text: string;
   url: string;
   title?: string;
+  /** 표시 글 뒤 `](..)` 부분 그대로. 표시 글만 고칠 때 주소와 제목의 원래 표기를 지킨다. */
+  tail: string;
   postId: string;
   kind: TaskLinkKind;
   /** `dooray://` 링크에 든 조직 ID. 웹 주소 링크에는 없다. */
@@ -27,7 +29,9 @@ export interface FoundTaskLink {
 
 // `](url)` 또는 `](url "title")`. 표시 글의 시작 `[` 는 뒤에서 앞으로 짝을 맞춰 찾는다.
 // 표시 글에 대괄호가 섞이면 정규식 하나로는 시작을 정할 수 없어서다.
-const LINK_TAIL_RE = /\]\(\s*([^\s)"]+)(?:\s+"([^"]*)")?\s*\)/g;
+// 주소는 그대로 쓰거나 `<..>` 로 감싸고, 제목은 `".."`, `'..'`, `(..)` 셋 중 하나로 감싼다.
+const LINK_TAIL_RE =
+  /\]\(\s*(?:<([^<>\n]+)>|([^\s()<>"']+))(?:\s+(?:"([^"]*)"|'([^']*)'|\(([^()]*)\)))?\s*\)/g;
 const DOORAY_TASK_URL_RE = /^dooray:\/\/(\d+)\/tasks\/(\d+)$/;
 
 /**
@@ -46,7 +50,8 @@ export function findTaskLinks(body: string, tenantName?: string): FoundTaskLink[
     // 위치는 가린 사본에서 찾고, 값은 원문에서 읽는다.
     const tail = new RegExp(LINK_TAIL_RE.source).exec(body.slice(closeIdx, end));
     if (!tail) continue;
-    const url = tail[1];
+    const url = tail[1] ?? tail[2];
+    const title = tail[3] ?? tail[4] ?? tail[5];
     const target = classifyTaskUrl(url, tenantName);
     if (!target) continue;
     const openIdx = findOpenBracket(masked, closeIdx);
@@ -58,8 +63,9 @@ export function findTaskLinks(body: string, tenantName?: string): FoundTaskLink[
       end,
       raw: body.slice(openIdx, end),
       text: body.slice(openIdx + 1, closeIdx),
+      tail: body.slice(closeIdx, end),
       url,
-      ...(tail[2] !== undefined && { title: tail[2] }),
+      ...(title !== undefined && { title }),
       postId: target.postId,
       kind: target.kind,
       ...(target.orgId !== undefined && { orgId: target.orgId }),

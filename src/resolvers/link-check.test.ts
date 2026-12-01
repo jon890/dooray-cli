@@ -62,6 +62,15 @@ describe("checkTaskLinks", () => {
     }
   });
 
+  it("작은따옴표 제목이나 꺾쇠 주소여도 번호 불일치를 잡고, 대괄호만 고칠 때 원래 표기를 지킨다", async () => {
+    const mismatch = `[my-project/520 새 업무](<dooray://${ORG}/tasks/${OTHER}> 'working')`;
+    const r1 = await checkTaskLinks(client, mismatch, { getOrgId, fix: true });
+    expect(r1.errors[0].kinds).toEqual(["number-mismatch"]);
+    const bracket = `[my-project/505 [MOD] 한도](<dooray://${ORG}/tasks/${POST}> 'working')`;
+    const r2 = await checkTaskLinks(client, bracket, { getOrgId, fix: true });
+    expect(r2.body).toBe(`[my-project/505 &#91;MOD&#93; 한도](<dooray://${ORG}/tasks/${POST}> 'working')`);
+  });
+
   it("--fix-links 면 대괄호를 엔티티로 바꾼 본문을 돌려준다", async () => {
     const body = `앞\n[my-project/505 [MOD] 한도](dooray://${ORG}/tasks/${POST} "working")\n뒤`;
     const r = await checkTaskLinks(client, body, { getOrgId, fix: true });
