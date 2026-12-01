@@ -9,6 +9,7 @@ import type { Config } from "@/config/types.js";
 import type { PostClient } from "@/api/post/types.js";
 import type { MemberClient } from "@/api/member/types.js";
 import { MARKDOWN_MIME } from "@/body/body-input.js";
+import type { TaskLinkInput } from "@/body/task-link.js";
 import { checkTaskLinks, hasTaskLinks, type LinkIssue } from "@/resolvers/link-check.js";
 import { ensureMe } from "@/resolvers/me.js";
 import { stopSpinner } from "@/utils/spinner.js";
@@ -30,6 +31,7 @@ export function addLinkCheckOptions(cmd: Command): Command {
 /**
  * 본문의 업무 링크를 검사하고 보낼 본문을 돌려준다.
  * 고치지 못한 문제가 있으면 종료 코드 7 로 멈춘다. 조회 실패는 경고만 한다.
+ * `knownPosts` 는 `--link-task` 로 링크를 만들며 이미 조회한 업무다. 그 업무는 다시 조회하지 않는다.
  */
 export async function runLinkCheck(
   client: PostClient & MemberClient,
@@ -37,6 +39,7 @@ export async function runLinkCheck(
   body: string,
   opts: LinkCheckCliOptions,
   mimeType: string = MARKDOWN_MIME,
+  knownPosts: readonly TaskLinkInput[] = [],
 ): Promise<string> {
   // text/html 본문은 마크다운 링크를 쓰지 않는다 (ADR-055).
   if (opts.linkCheck === false || mimeType !== MARKDOWN_MIME) return body;
@@ -49,6 +52,7 @@ export async function runLinkCheck(
   const result = await checkTaskLinks(client, body, {
     getOrgId,
     tenantName,
+    knownPosts,
     fix: !!opts.fixLinks,
   });
 

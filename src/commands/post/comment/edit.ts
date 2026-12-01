@@ -13,7 +13,7 @@ import { resolveMember, buildMemberNameMap } from "../../../resolvers/member.js"
 import { resolveMemberGroup } from "../../../resolvers/member-group.js";
 import { ensureMe } from "../../../resolvers/me.js";
 import { prependMentions } from "@/body/mention.js";
-import { appendTaskLinks } from "@/body/task-link.js";
+import { appendTaskLinks, type TaskLinkInput } from "@/body/task-link.js";
 import { resolveTaskLinks } from "../../../resolvers/task-link.js";
 import { checkAndGuardDropped } from "@/body/attachment-check.js";
 import { checkMarkupSupport, type BodyMarkupKind } from "@/body/body-markup.js";
@@ -187,14 +187,15 @@ export const commentEditCommand = new Command("edit")
       edited = mentionPrefix + " " + edited;
     }
 
+    let linkedPosts: TaskLinkInput[] = [];
     if (linkInputs.length > 0) {
       const me = await ensureMe(client);
-      const links = await resolveTaskLinks(client, linkInputs);
-      edited = appendTaskLinks(edited, links, me, bodyMimeType);
+      linkedPosts = await resolveTaskLinks(client, linkInputs);
+      edited = appendTaskLinks(edited, linkedPosts, me, bodyMimeType);
     }
 
     if (bodyWritten) {
-      edited = await runLinkCheck(client, config, edited, opts, bodyMimeType);
+      edited = await runLinkCheck(client, config, edited, opts, bodyMimeType, linkedPosts);
     }
 
     if (opts.dryRun) {

@@ -6,7 +6,7 @@ import { resolveMember, ensureMembers, buildMemberNameMap } from "../../resolver
 import { resolveMemberGroup } from "../../resolvers/member-group.js";
 import { ensureMe } from "../../resolvers/me.js";
 import { prependMentions } from "@/body/mention.js";
-import { appendTaskLinks } from "@/body/task-link.js";
+import { appendTaskLinks, type TaskLinkInput } from "@/body/task-link.js";
 import { resolveTaskLinks } from "../../resolvers/task-link.js";
 import { resolveUserAdditions, mergeUsers } from "../../resolvers/post-users.js";
 import { lookupTagIds, validateMandatoryCoverage } from "../../resolvers/tag.js";
@@ -167,15 +167,16 @@ export const postEditCommand = new Command("edit")
         newBody = prependMentions(effectiveBody, members, groups, me, bodyMimeType);
       }
 
+      let linkedPosts: TaskLinkInput[] = [];
       if (linkInputs.length > 0) {
         const effectiveBody = newBody ?? post.body.content;
         const me = await ensureMe(client);
-        const links = await resolveTaskLinks(client, linkInputs);
-        newBody = appendTaskLinks(effectiveBody, links, me, bodyMimeType);
+        linkedPosts = await resolveTaskLinks(client, linkInputs);
+        newBody = appendTaskLinks(effectiveBody, linkedPosts, me, bodyMimeType);
       }
 
       if (bodyWritten && newBody != null) {
-        newBody = await runLinkCheck(client, config, newBody, opts, bodyMimeType);
+        newBody = await runLinkCheck(client, config, newBody, opts, bodyMimeType, linkedPosts);
       }
 
       let toUsers: CreatePostUser[] = post.users.to.map((u) => ({

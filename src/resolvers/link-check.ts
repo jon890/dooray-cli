@@ -4,7 +4,8 @@
  * 문자열 판정은 `body/link-check.ts` 가 맡는다. 이 파일은 조회만 더한다. 쓰기는 하지 않는다.
  */
 
-import type { PostClient, PostDetail } from "@/api/post/types.js";
+import type { PostClient } from "@/api/post/types.js";
+import type { TaskLinkInput } from "@/body/task-link.js";
 import {
   applyReplacements,
   buildDoorayTaskLink,
@@ -45,6 +46,8 @@ export interface LinkCheckOptions {
    */
   getOrgId: () => Promise<string>;
   tenantName?: string;
+  /** 이미 조회한 업무. `--link-task` 로 링크를 만들며 가져온 업무를 다시 조회하지 않으려고 받는다. */
+  knownPosts?: readonly TaskLinkInput[];
   fix: boolean;
 }
 
@@ -60,7 +63,9 @@ export async function checkTaskLinks(
 ): Promise<LinkCheckResult> {
   const links = findTaskLinks(body, opts.tenantName);
   const warnings: string[] = [];
-  const posts = await lookupPosts(client, [...new Set(links.map((l) => l.postId))], warnings);
+  const posts = new Map((opts.knownPosts ?? []).map((p) => [p.postId, p] as const));
+  const toLookup = [...new Set(links.map((l) => l.postId))].filter((id) => !posts.has(id));
+  for (const [id, p] of await lookupPosts(client, toLookup, warnings)) posts.set(id, p);
 
   const errors: LinkIssue[] = [];
   const fixed: LinkIssue[] = [];
@@ -83,12 +88,12 @@ export async function checkTaskLinks(
     const textRef = parseLinkTextRef(link.text);
     const mismatch =
       post != null && textRef != null &&
-      (textRef.projectCode !== post.project.code || textRef.number !== post.number);
+      (textRef.projectCode !== post.projectCode || textRef.number !== post.number);
     if (mismatch) {
       kinds.push("number-mismatch");
       reasons.push(
         `표시 글은 ${textRef.projectCode}/${textRef.number} 인데 postId ${link.postId} 는 ` +
-          `${post.project.code}/${post.number} 업무입니다. postId 를 확인합니다`,
+          `${post.projectCode}/${post.number} 업무입니다. postId 를 확인합니다`,
       );
     }
 
@@ -104,9 +109,9 @@ export async function checkTaskLinks(
           : `[${fixedText}](${link.url})`;
     const suggestion = mismatch && post
       ? buildDoorayTaskLink(
-          `${post.project.code}/${post.number} ${escapeBrackets(post.subject)}`,
+          `${post.projectCode}/${post.number} ${escapeBrackets(post.subject)}`,
           orgId,
-          post.id,
+          post.postId,
           post.workflowClass,
         )
       : fixedLink;
@@ -137,12 +142,19 @@ async function lookupPosts(
   client: Pick<PostClient, "getPostStandalone">,
   postIds: string[],
   warnings: string[],
-): Promise<Map<string, PostDetail>> {
+): Promise<Map<string, TaskLinkInput>> {
   const entries = await Promise.all(
     postIds.map(async (postId) => {
       try {
-        const res = await client.getPostStandalone(postId);
-        return [postId, res.result] as const;
+        const { result } = await client.getPostStandalone(postId);
+        const post: TaskLinkInput = {
+          projectCode: result.project.code,
+          number: result.number,
+          postId: result.id,
+          subject: result.subject,
+          workflowClass: result.workflowClass,
+        };
+        return [postId, post] as const;
       } catch (err) {
         const reason = err instanceof Error ? err.message : String(err);
         warnings.push(`업무 링크의 postId ${postId} 를 조회하지 못해 번호를 확인하지 않았습니다: ${reason}`);
@@ -150,5 +162,5 @@ async function lookupPosts(
       }
     }),
   );
-  return new Map(entries.filter((e): e is readonly [string, PostDetail] => e != null));
+  return new Map(entries.filter((e): e is readonly [string, TaskLinkInput] => e != null));
 }

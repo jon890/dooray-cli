@@ -19,5 +19,5 @@
   - **기존 종료 코드 3 을 쓴다** — 본문만 고쳐 다시 보내면 되는 경우를 다른 입력 오류와 나눠야 호출하는 쪽이 대응할 수 있다.
 - **결과**:
   - 얻는 것: 깨진 링크와 잘못된 postId 가 등록되기 전에 막힌다.
-  - 감당할 것: 업무 링크가 든 본문은 링크마다 조회 한 번이 늘어난다(같은 postId 는 한 번). 조회 실패는 막지 않으므로 권한 없는 업무의 잘못된 번호는 지나간다.
+  - 감당할 것: 업무 링크가 든 본문은 링크마다 조회 한 번이 늘어난다(같은 postId 는 한 번, `--link-task` 로 링크를 만들며 조회한 업무는 다시 조회하지 않는다). 조회 실패는 막지 않으므로 권한 없는 업무의 잘못된 번호는 지나간다.
 - **확인 방법**: `src/body/link-check.test.ts`, `src/resolvers/link-check.test.ts`, `src/commands/post/link-check.test.ts`, `src/commands/post/comment/add.test.ts`, `src/commands/post/edit.test.ts`

@@ -15,7 +15,7 @@ import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
 import { readBodyInput } from "@/body/body-input.js";
 import { prependMentions } from "@/body/mention.js";
-import { appendTaskLinks } from "@/body/task-link.js";
+import { appendTaskLinks, type TaskLinkInput } from "@/body/task-link.js";
 import { resolveTaskLinks } from "../../resolvers/task-link.js";
 import { resolveUserAdditions } from "../../resolvers/post-users.js";
 import { resolveTemplate } from "../../resolvers/template.js";
@@ -153,14 +153,15 @@ export const postCreateCommand = new Command("create")
       bodyContent = prependMentions(bodyContent, members, groups, me);
     }
 
+    let linkedPosts: TaskLinkInput[] = [];
     if (linkInputs.length > 0) {
       const me = await ensureMe(client);
-      const links = await resolveTaskLinks(client, linkInputs);
-      bodyContent = appendTaskLinks(bodyContent, links, me);
+      linkedPosts = await resolveTaskLinks(client, linkInputs);
+      bodyContent = appendTaskLinks(bodyContent, linkedPosts, me);
     }
 
     if (userBodyGiven) {
-      bodyContent = await runLinkCheck(client, config, bodyContent, opts);
+      bodyContent = await runLinkCheck(client, config, bodyContent, opts, undefined, linkedPosts);
     }
 
     if (opts.dryRun) {

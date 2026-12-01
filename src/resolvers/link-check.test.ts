@@ -126,6 +126,19 @@ describe("checkTaskLinks", () => {
     expect(r.errors[0]).toMatchObject({ kinds: ["web-url"], fixable: false });
   });
 
+  it("이미 조회한 업무는 다시 조회하지 않고 번호 대조에 쓴다", async () => {
+    const c = clientWith({});
+    const body = `[my-project/520 새 업무](dooray://${ORG}/tasks/${OTHER})`;
+    const r = await checkTaskLinks(c, body, {
+      getOrgId,
+      fix: false,
+      knownPosts: [{ projectCode: "my-project", number: 518, postId: OTHER, subject: "다른 업무", workflowClass: "closed" }],
+    });
+    expect(c.getPostStandalone).not.toHaveBeenCalled();
+    expect(r.warnings).toEqual([]);
+    expect(r.errors[0].kinds).toEqual(["number-mismatch"]);
+  });
+
   it("같은 postId 는 한 번만 조회한다", async () => {
     const c = clientWith({ [POST]: { code: "my-project", number: 505, subject: "s", workflowClass: "working" } });
     const link = `[my-project/505 s](dooray://${ORG}/tasks/${POST})`;

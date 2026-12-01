@@ -185,4 +185,19 @@ describe("post comment add 업무 링크 검사", () => {
       body: { mimeType: "text/x-markdown", content: broken },
     });
   });
+  it("--link-task 로 만든 링크의 업무는 검사에서 다시 조회하지 않는다", async () => {
+    mocks.resolveTaskLinks.mockResolvedValue([
+      { projectCode: "my-project", number: 505, postId: POST, subject: "[MOD] 한도", workflowClass: "working" },
+    ]);
+    mocks.readBodyInputOrNull.mockResolvedValue("본문");
+    await run(...base, "--body", "본문", "--link-task", POST);
+    const getPost = (mocks.client as unknown as { getPostStandalone: ReturnType<typeof vi.fn> }).getPostStandalone;
+    expect(getPost).not.toHaveBeenCalled();
+    expect(mocks.client.createPostComment).toHaveBeenCalledWith("project-1", "post-1", {
+      body: {
+        mimeType: "text/x-markdown",
+        content: `본문\n\n[my-project/505 &#91;MOD&#93; 한도](dooray://${ORG}/tasks/${POST} "working")`,
+      },
+    });
+  });
 });
