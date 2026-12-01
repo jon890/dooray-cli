@@ -53,6 +53,26 @@ dooray post list <project> --to user@example.com --all
 `--parent` 의 짧은 숫자는 이 프로젝트의 업무 번호로 본다. `post create --parent` 와 달리 postId 를 쓰려면 15자리 이상 숫자여야 한다.
 숫자도 `<project>/<number>` 도 아닌 값은 조회 전에 종료 코드 3 으로 끝난다.
 
+## 속한 프로젝트 전체
+
+`post list --all-projects` 는 프로젝트 인자 없이 속한 공용 프로젝트와 개인 프로젝트를 같은 필터로 본다.
+프로젝트마다 `GET /project/v1/projects/{id}/posts` 를 한 페이지(기본 20건) 부른다. `--all` 이면 100건씩 이어 받는다.
+프로젝트를 가로지르는 목록 API 는 없다.
+
+```bash
+dooray post list --to me --all-projects
+dooray post list --from me --exclude-closed --order -postDueAt --all-projects
+```
+
+- `--to`·`--from`·`--cc` 는 `me`, 멤버 id, 이메일만 받는다. 이름은 프로젝트마다 달라 조회 전에 종료 코드 3 으로 끝난다.
+- `--tag` 와 `--parent` 도 함께 주면 종료 코드 3 이다. 프로젝트 인자와 `--all-projects` 를 같이 줘도 같다.
+- `--exclude-closed` 는 `postWorkflowClasses=backlog,registered,working` 을 보내고 응답의 완료 업무를 한 번 더 뺀다. 한 프로젝트 목록에도 쓴다.
+- 표에 프로젝트 코드가 붙고 `--quiet` 은 `taskNumber` 를 낸다. `--json` 은 업무 배열이다.
+- 프로젝트 목록과 내 정보는 캐시를 쓴다. 캐시가 따뜻하면 호출 수는 프로젝트 수와 같다. 캐시가 없으면 공용 목록 페이지, 개인 목록 페이지, 내 정보가 더해진다.
+- `--delay` 기본 250(ms), `--concurrency` 기본 1(최대 3), `--max-calls` 기본 80 이다. 기본 간격이면 초당 4회를 넘지 않는다.
+- 상한에 닿으면 그때까지 모은 업무만 출력하고 종료 코드 6 으로 끝난다. 429 는 `Retry-After` 가 있으면 그 시간(최대 15초)을, 없으면 지수 백오프와 지터로 재시도한다.
+- 이 옵션을 `--all-projects` 없이 주면 무시하고 stderr 로 알린다.
+
 기간 형태는 다음과 같다.
 
 | 형태 | 뜻 |

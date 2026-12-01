@@ -103,6 +103,7 @@ CLI 를 새 버전으로 올린 뒤에는 `dooray skill update` 를 한 번 실�
 
 ```bash
 dooray post list <project> --to me                  # 내가 담당인 업무
+dooray post list --to me --all-projects             # 속한 프로젝트 전체. 캐시가 따뜻하면 프로젝트 수만큼 호출
 dooray post get <project> 42                        # 42번 업무 상세
 dooray post create <project> --title "제목"         # 업무 생성
 dooray post comment add <project> 42 --body "댓글"  # 댓글 달기
@@ -113,6 +114,7 @@ dooray mail list --unread                           # 안 읽은 메일
 dooray mail attachment <uid> -o ./files             # 메일 첨부 파일 저장
 dooray messenger channel-send --channel "배포알림" --body "배포 완료"
 dooray messenger logs <스레드 channelId>           # 스레드 답글 읽기
+dooray messenger my-messages                        # 최근 대화방 5곳, 방마다 30건. 호출 6~7회
 dooray calendar event list                          # 오늘 일정
 dooray stream list --since prev-1d                  # 하루 동안의 활동 알림
 dooray stream list --since prev-1d --with-changes   # 상태 변경까지 포함한 하루 활동

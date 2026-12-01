@@ -9,6 +9,8 @@ import { normalizeDoorayMessage } from "@/utils/dooray-message.js";
 import { EXIT_API_ERROR, EXIT_AUTH_ERROR, EXIT_RATE_LIMITED } from "@/utils/exit-codes.js";
 import { describeOrigin, fetchWithResponseTimeout, isTrustedFileHost } from "@/api/file-redirect.js";
 import { createTokenBucket, parseRateLimitHeaders } from "@/api/rate-limiter.js";
+import { RATE_LIMIT_RETRY } from "@/api/rate-limit-retry.js";
+import { parseRetryAfter } from "@/utils/retry-delay.js";
 import { parseJsonPreservingLargeIntegers } from "@/api/json-large-integer.js";
 import type { DoorayErrorResponse } from "@/api/common/types.js";
 
@@ -22,9 +24,11 @@ export async function toDoorayCliError(error: unknown): Promise<never> {
     const status = error.response.status;
     if (status === 429) {
       // ky 가 재시도를 다 쓴 뒤다. 본문 메시지보다 「잠시 뒤 다시」 가 부르는 쪽에 필요한 정보다.
+      // Retry-After 가 있으면 대량 조회가 한 번 더 기다릴 수 있게 실어 보낸다.
       throw new DoorayCliError(
         "API 호출 한도를 넘었습니다 (429). 잠시 뒤 다시 실행하세요.",
         EXIT_RATE_LIMITED,
+        { retryAfterMs: parseRetryAfter(error.response.headers) },
       );
     }
     const exitCode = status === 401 || status === 403 ? EXIT_AUTH_ERROR : EXIT_API_ERROR;
@@ -57,14 +61,9 @@ function createApi(authHeader: string, baseUrl: string): KyInstance {
     },
     // 19자리 식별자를 Number 로 읽으면 정밀도가 깨진다. 손실 나는 리터럴만 문자열로 보존한다 (ADR-051).
     parseJson: (text) => parseJsonPreservingLargeIntegers(text),
-    // 429 는 재시도할 가치가 있지만, 동시 요청이 한꺼번에 재시도하면 같은 결과가 반복된다.
-    // jitter 로 재시도 시점을 흩고, 아래 훅이 재시도분도 버킷을 거치게 한다.
-    retry: {
-      limit: 3,
-      statusCodes: [408, 413, 429, 500, 502, 503, 504],
-      backoffLimit: 8000,
-      jitter: true,
-    },
+    // 429 의 Retry-After 는 지터 없이 그대로 기다리고, 헤더가 없을 때만 지수 백오프와 지터를 쓴다.
+    // 재시도도 아래 훅에서 버킷을 지난다.
+    retry: RATE_LIMIT_RETRY,
     hooks: {
       // 훅 순서는 실측했다 — beforeRequest → afterResponse → beforeRetry → afterResponse.
       // beforeRequest 는 첫 요청에만 돌고 재시도에는 돌지 않으므로,

@@ -74,7 +74,10 @@ describe("웹 요청의 비밀값 경계", () => {
   it("429 는 호출 한도 오류로 나눈다", async () => {
     const mock = vi.fn(async () => new Response("", { status: 429, headers: { "Retry-After": "0" } }));
     vi.stubGlobal("fetch", mock);
-    await expect(new WebHttp(origin, cookie, "https://api.dooray.com").request("bad")).rejects.toMatchObject({ exitCode: 6 });
+    await expect(new WebHttp(origin, cookie, "https://api.dooray.com").request("bad")).rejects.toMatchObject({
+      exitCode: 6,
+      retryAfterMs: 0,
+    });
     expect(mock).toHaveBeenCalledTimes(4);
   });
   it("타임아웃 안내에 요청 주소를 넣지 않는다", async () => {

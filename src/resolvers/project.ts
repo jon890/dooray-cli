@@ -3,7 +3,8 @@ import type { CachedProject } from "../cache/types.js";
 import { getProjects, setProjects, getPrivateProjects, setPrivateProjects, isExpired } from "../cache/store.js";
 import { PROJECTS_TTL_MS } from "../cache/types.js";
 import { DoorayCliError } from "../utils/errors.js";
-import { EXIT_PARAM_ERROR } from "../utils/exit-codes.js";
+import { EXIT_PARAM_ERROR, EXIT_RATE_LIMITED } from "../utils/exit-codes.js";
+import { type ApiPace } from "../utils/bulk-budget.js";
 
 // resolveMember 의 MEMBER_ID_RE 와 동일 패턴 — ADR-030
 export const PROJECT_ID_RE = /^\d{15,}$/;
@@ -11,14 +12,29 @@ export const PROJECT_ID_RE = /^\d{15,}$/;
 async function fetchAllProjects(
   client: ProjectClient,
   options?: { type?: string },
+  pace?: ApiPace,
 ): Promise<CachedProject[]> {
+  const run = pace ?? (<T>(fn: () => Promise<T>) => fn());
   const all: CachedProject[] = [];
   let page = 0;
   const size = 100;
 
   while (true) {
-    const res = await client.getProjects({ page, size, type: options?.type });
-    for (const p of res.result) {
+    const res = await run(async () => {
+      const pageResult = await client.getProjects({ page, size, type: options?.type });
+      const rows = pageResult.result ?? [];
+      // 첫 페이지가 비었는데 전체 건수가 있으면 호출 한도로 가려진 것이다. 이후 페이지의 빈 응답은 끝으로 본다.
+      if ((pageResult.totalCount ?? 0) > 0 && rows.length === 0 && all.length === 0) {
+        throw new DoorayCliError(
+          "프로젝트 목록이 비어 있는데 totalCount 가 0이 아닙니다. 호출 한도로 결과가 가려진 것으로 보고 멈췄습니다.",
+          EXIT_RATE_LIMITED,
+        );
+      }
+      return pageResult;
+    });
+    const rows = res.result ?? [];
+    if (rows.length === 0) break;
+    for (const p of rows) {
       all.push({
         id: p.id,
         code: p.code,
@@ -32,22 +48,22 @@ async function fetchAllProjects(
   return all;
 }
 
-export async function ensureProjects(client: ProjectClient): Promise<CachedProject[]> {
+export async function ensureProjects(client: ProjectClient, pace?: ApiPace): Promise<CachedProject[]> {
   const entry = await getProjects();
   if (entry && !isExpired(entry.updatedAt, PROJECTS_TTL_MS)) {
     return entry.data;
   }
-  const items = await fetchAllProjects(client);
+  const items = await fetchAllProjects(client, undefined, pace);
   await setProjects(items);
   return items;
 }
 
-export async function ensurePrivateProjects(client: ProjectClient): Promise<CachedProject[]> {
+export async function ensurePrivateProjects(client: ProjectClient, pace?: ApiPace): Promise<CachedProject[]> {
   const entry = await getPrivateProjects();
   if (entry && !isExpired(entry.updatedAt, PROJECTS_TTL_MS)) {
     return entry.data;
   }
-  const items = await fetchAllProjects(client, { type: "private" });
+  const items = await fetchAllProjects(client, { type: "private" }, pace);
   await setPrivateProjects(items);
   return items;
 }

@@ -24,6 +24,18 @@ import type { Post } from "@/api/post/types.js";
 import { startSpinner, stopSpinner } from "../../utils/spinner.js";
 import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
+import {
+  BULK_CONCURRENCY_HELP,
+  BULK_DELAY_HELP,
+  BulkBudget,
+  bulkMaxCallsHelp,
+  CallBudgetExceeded,
+  DEFAULT_POST_MAX_CALLS,
+  parseBulkLimit,
+  warnIgnoredBulkLimit,
+  type BulkLimitInput,
+} from "../../utils/bulk-budget.js";
+import { collectPostsAcrossProjects, OPEN_POST_WORKFLOW_CLASSES } from "./all-projects.js";
 
 /** 서버가 받는 정렬 값. 목록 밖의 값은 서버가 오류 없이 무시하고 기본 정렬로 돌려준다(실측). */
 export const POST_LIST_ORDERS = [
@@ -112,8 +124,8 @@ async function resolveParent(
 }
 
 export const postListCommand = new Command("list")
-  .description("업무 목록 조회")
-  .argument("<project>", "프로젝트 코드 또는 ID")
+  .description("업무 목록 조회. --all-projects 는 속한 프로젝트 전체를 같은 필터로 본다")
+  .argument("[project]", "프로젝트 코드 또는 ID. --all-projects 와는 함께 쓰지 않는다")
   .option("--subject <keyword>", "제목 키워드 필터링")
   .option("--all", "전체 페이지네이션 (모든 결과 조회)")
   .option("--page <number>", "페이지 번호", "0")
@@ -135,7 +147,19 @@ export const postListCommand = new Command("list")
       .choices(POST_LIST_ORDERS)
       .default("-createdAt"),
   )
-  .action(async (project, opts) => {
+  .option(
+    "--all-projects",
+    "속한 공용·개인 프로젝트 전체. 프로젝트 인자와 함께 쓸 수 없다. " +
+      "캐시가 따뜻하면 호출 수는 프로젝트 수와 같다(프로젝트마다 1페이지, 기본 20건). " +
+      "캐시가 없으면 공용 목록·개인 목록·내 정보가 더해진다. " +
+      `--max-calls 기본 ${DEFAULT_POST_MAX_CALLS}. 간격 기본 250ms, 동시 1개라 초당 4회를 넘지 않는다. ` +
+      "프로젝트 횡단 목록 API 는 없다",
+  )
+  .option("--exclude-closed", "완료(closed) 업무를 빼기. 서버에는 backlog,registered,working 을 보내고 응답에서도 한 번 더 뺀다")
+  .option("--delay <ms>", BULK_DELAY_HELP)
+  .option("--concurrency <n>", BULK_CONCURRENCY_HELP)
+  .option("--max-calls <n>", bulkMaxCallsHelp(DEFAULT_POST_MAX_CALLS))
+  .action(async (project: string | undefined, opts) => {
     const globalOpts = postListCommand.optsWithGlobals() as OutputOptions;
 
     // 기간·상위 업무 형식과 멤버 값은 설정·프로젝트 조회보다 먼저 검증한다. 잘못된 값으로 API 를 한 번도 부르지 않게 한다.
@@ -147,25 +171,80 @@ export const postListCommand = new Command("list")
       const input = normalizeMemberInput(option, (opts[option] ?? []) as string[]);
       return input == null ? [] : [{ option, key, input }];
     });
+    const tagNames: string[] = (opts.tag ?? []).filter((name: string) => name.length > 0);
+    const bulkInput: BulkLimitInput = {
+      delay: opts.delay,
+      concurrency: opts.concurrency,
+      maxCalls: opts.maxCalls,
+    };
+    if (opts.allProjects) {
+      if (project) {
+        throw new DoorayCliError("프로젝트와 --all-projects 는 함께 줄 수 없습니다.", EXIT_PARAM_ERROR);
+      }
+      if (tagNames.length > 0) {
+        throw new DoorayCliError(
+          "--tag 는 프로젝트 안에서만 해석됩니다. --all-projects 와 함께 쓸 수 없습니다.",
+          EXIT_PARAM_ERROR,
+        );
+      }
+      if (parent) {
+        throw new DoorayCliError(
+          "--parent 는 한 프로젝트의 업무 번호라 --all-projects 와 함께 쓸 수 없습니다.",
+          EXIT_PARAM_ERROR,
+        );
+      }
+      const named = memberInputs.find(({ input }) => !isMe(input) && needsMemberList(input));
+      if (named) {
+        throw new DoorayCliError(
+          `--${named.option} 은 --all-projects 에서 프로젝트 멤버 이름으로 해석하지 않습니다. me, 멤버 id, 이메일을 주세요.`,
+          EXIT_PARAM_ERROR,
+        );
+      }
+    } else if (!project) {
+      throw new DoorayCliError("프로젝트를 주거나 --all-projects 를 주세요.", EXIT_PARAM_ERROR);
+    } else {
+      warnIgnoredBulkLimit(bulkInput);
+    }
 
     const config = await getConfigOrThrow();
     const client = createClient(config);
 
     startSpinner("업무 목록 조회 중...");
+    const params: GetPostsParams = { order: opts.order };
+    if (opts.subject) params.subjects = opts.subject;
+    if (createdAt) params.createdAt = createdAt;
+    if (updatedAt) params.updatedAt = updatedAt;
+    if (opts.excludeClosed) params.postWorkflowClasses = [...OPEN_POST_WORKFLOW_CLASSES];
+
+    if (opts.allProjects) {
+      const limit = parseBulkLimit(bulkInput, { maxCalls: DEFAULT_POST_MAX_CALLS });
+      try {
+        const collected = await collectPostsAcrossProjects(
+          client,
+          {
+            params,
+            page: Number(opts.page),
+            size: Number(opts.size),
+            all: Boolean(opts.all),
+            excludeClosed: Boolean(opts.excludeClosed),
+            budget: new BulkBudget(limit),
+          },
+          memberInputs,
+        );
+        stopSpinner(true, collected.capped ? "일부만 조회" : "업무 목록 조회 완료");
+        formatPostList(collected.posts, globalOpts, { withProject: true });
+        if (collected.capped) throw new CallBudgetExceeded(limit.maxCalls);
+      } catch (err) {
+        stopSpinner(false);
+        throw err;
+      }
+      return;
+    }
+
     // 멤버·상위 업무·태그 해석도 실패할 수 있다. 어느 단계에서 끝나든 스피너를 내린다.
     let posts: Post[];
     try {
-      const projectId = await resolveProject(client, project);
-
-      const params: GetPostsParams = {
-        order: opts.order,
-      };
-      if (opts.subject) params.subjects = opts.subject;
-      if (createdAt) params.createdAt = createdAt;
-      if (updatedAt) params.updatedAt = updatedAt;
-
-      // 상위 업무·태그 필터도 주지 않았으면 키 자체를 넣지 않는다.
-      const tagNames: string[] = (opts.tag ?? []).filter((s: string) => s.length > 0);
+      const projectId = await resolveProject(client, project ?? "");
 
       // 이름 입력을 동시에 풀면 빈 캐시에서 이름마다 멤버 목록을 따로 받는다. 먼저 한 번 받아 둔다.
       if (memberInputs.some(({ input }) => !isMe(input) && needsMemberList(input))) {
@@ -213,5 +292,8 @@ export const postListCommand = new Command("list")
     }
 
     stopSpinner(true, "업무 목록 조회 완료");
+    if (opts.excludeClosed) {
+      posts = posts.filter((post) => post.closed !== true && post.workflowClass !== "closed");
+    }
     formatPostList(posts, globalOpts);
   });

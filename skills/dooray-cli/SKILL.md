@@ -117,7 +117,7 @@ web 방식의 설정, 쿠키 다루기, 지원 범위는 [common.md](references/
 
 | 의도 | 커맨드 |
 | --- | --- |
-| 업무 목록 | `dooray post list <project>` — `--all` 로 모든 페이지를 이어 받는다 |
+| 업무 목록 | `dooray post list <project>` — `--all` 로 모든 페이지를 이어 받는다. `--all-projects` 는 프로젝트 인자 없이 속한 공용·개인 프로젝트 전체를 같은 `--to`·`--from`·`--cc`·`--order` 로 본다. 멤버는 `me`·id·이메일만 받는다. `--exclude-closed` 는 완료를 뺀다. 캐시가 따뜻하면 호출 수는 프로젝트 수(기본 1페이지)다. 간격 기본 250ms, 동시 1, 상한 기본 80(`--max-calls`). 상한에 닿으면 모은 결과만 내고 종료 코드 6이다 |
 | 태그로 필터링 | `dooray post list <project> --tag "<이름>"` — 반복 가능하고, 여러 번 주면 그 태그를 모두 가진 업무만 온다 |
 | 사람으로 필터링 | `dooray post list <project> --from me` — 등록자 `--from`, 담당자 `--to`, 참조자 `--cc`. 옵션마다 한 명이고 `me`·id·이메일·이름을 받는다 |
 | 하위 업무만 | `dooray post list <project> --parent <number>` — 이 프로젝트의 업무 번호다. `<project>/<number>` 와 postId 도 받는다 |
@@ -273,6 +273,7 @@ dooray post get <project> <number> --json --with-tag-names
 | 대화방 스레드 열기 | `dooray messenger thread-send --channel "<channelId\|이름>" --body "..."` — `--thread-body` 나 `--thread-body-file` 로 첫 메시지를 함께 보내고, `--log <log-id>` 로 이미 올라간 메시지에 연다 |
 | 대화방 목록 | `dooray messenger channels [--type direct\|private\|me\|bot] [--search <이름>] [--since <날짜>] [--all]` — 수정 시각(updatedAt) 최신순, 보관·숨긴·`status` 가 `normal` 이 아닌 방은 `--all` 로 포함(빠진 방이 있으면 stderr 로 알림). `logs`·`channel-send` 에 넘길 channelId 를 여기서 찾는다 |
 | 대화방 메시지 읽기 | `dooray messenger logs "<channelId\|이름>" [-n\|--count <개수>]` — 최근 N건(기본 20, 최대 1000). 표는 오래된 것이 위, 최신이 아래. 마지막 참조 열에 `파일 <fileId>`·`스레드(<댓글 수>) <channelId>` 가 잘리지 않고 나온다. 스레드 channelId 를 다시 `logs` 에 넣으면 스레드 댓글을 읽는다. 공식 API 문서에 없는 endpoint 라 예고 없이 막힐 수 있다 |
+| 내가 보낸 메시지 | `dooray messenger my-messages [--channels <n>] [--per-channel <n>] [--since <날짜>] [--type direct\|private\|me\|bot]` — 최근 대화방(기본 5)에서 내가 보낸 메시지만 모은다. 방마다 최근 로그(기본 30, 최대 1000) 한 번. 기본 호출은 목록 1 + 로그 5, 내 정보 캐시가 없으면 +1 이라 6~7회다. 봇·웹훅은 뺀다. 간격 기본 250ms, 동시 1, 상한 기본 40. 로그 endpoint 는 공식 문서에 없다 |
 | 스레드 답글 읽기 | `dooray messenger logs "<스레드 channelId>"` — 따로 `thread` 명령은 없다. 스레드 channelId 는 부모 대화방 `logs` 표의 참조 열 `스레드(<댓글 수>) <channelId>` 에서 얻는다. 표에 스레드가 있으면 stderr 에 이 명령을 알려 준다 |
 | 메시지 리액션 | `dooray messenger react "<channel>" <messageId> --emoji +1` — `--remove` 로 내가 단 리액션을 뗀다. 저장한 웹 세션을 쓰며 공식 API 문서에 없는 경로라 예고 없이 막힐 수 있다 |
 | 대화방 파일 받기 | `dooray messenger file download "<channelId\|이름>" <fileId> [-o <dir>] [--output-file <path>]` — 파일이 올라온 대화방을 준다(스레드의 파일은 스레드 channelId 나 부모 대화방 어느 쪽이든 된다). 공식 API 문서에 없는 endpoint 라 예고 없이 막힐 수 있다 |
