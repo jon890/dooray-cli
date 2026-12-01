@@ -12,18 +12,20 @@ import { wikiWebSupport, wikiWebAreaName } from "./web-support/wiki.js";
 import { messengerWebSupport, messengerWebAreaName, messengerWebOnlySupport } from "./web-support/messenger.js";
 import { calendarWebSupport, calendarWebAreaName } from "./web-support/calendar.js";
 import { streamWebSupport, streamWebAreaName } from "./web-support/stream.js";
-export const WEB_AREA_NAMES = { project: projectWebAreaName, member: memberWebAreaName, post: postWebAreaName, wiki: wikiWebAreaName, messenger: messengerWebAreaName, calendar: calendarWebAreaName, stream: streamWebAreaName };
+import { driveWebSupport, driveWebAreaName } from "./web-support/drive.js";
+export const WEB_AREA_NAMES = { project: projectWebAreaName, member: memberWebAreaName, post: postWebAreaName, wiki: wikiWebAreaName, messenger: messengerWebAreaName, calendar: calendarWebAreaName, stream: streamWebAreaName, drive: driveWebAreaName };
 
 export const WEB_SUPPORT_BY_DOMAIN = {
   project: projectWebSupport, member: memberWebSupport,
   post: postWebSupport, wiki: wikiWebSupport, messenger: messengerWebSupport,
-  calendar: calendarWebSupport, stream: streamWebSupport,
+  calendar: calendarWebSupport, stream: streamWebSupport, drive: driveWebSupport,
 };
 
 export const WEB_SUPPORTED_COMMANDS: Readonly<Record<string, readonly string[]>> = {
   ...projectWebSupport,
   ...memberWebSupport,
   ...postWebSupport, ...wikiWebSupport, ...messengerWebSupport, ...calendarWebSupport, ...streamWebSupport,
+  ...driveWebSupport,
 };
 export const WEB_ONLY_COMMANDS = Object.keys({ ...postWebOnlySupport, ...messengerWebOnlySupport });
 const exempt = new Set(["setup", "config", "doctor", "cache", "skill", "feedback", "mail"]);

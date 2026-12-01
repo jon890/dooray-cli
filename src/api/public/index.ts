@@ -12,6 +12,7 @@ import { createWikiPublic } from "@/api/wiki/public.js";
 import { createMessengerPublic } from "@/api/messenger/public.js";
 import { createCalendarPublic } from "@/api/calendar/public.js";
 import { createStreamPublic } from "@/api/stream/public.js";
+import { createDrivePublic } from "@/api/drive/public.js";
 
 /**
  * 영역 구현을 하나로 합친다. DoorayClient 타입을 붙인 객체를 거쳐야
@@ -27,6 +28,7 @@ export function createPublicClient(http: PublicHttp): DoorayClient {
     ...createMessengerPublic(http),
     ...createCalendarPublic(http),
     ...createStreamPublic(http),
+    ...createDrivePublic(http),
   };
   return client;
 }

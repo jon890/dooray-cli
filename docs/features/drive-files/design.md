@@ -16,7 +16,7 @@
 | 개인 드라이브 찾기 | `GET /drive/v1/drives?type=private` (`projectId` 만 주면 무시하고 개인 드라이브를 준다) | `GET /v2/wapi/drives` 에서 `type: "private"` |
 | 최상위 폴더 찾기 | `GET /drive/v1/drives/{driveId}/files?type=folder&subTypes=root,trash` | `GET /v2/wapi/drives/{driveId}/files?type=folder&subTypes=root` |
 | 목록 | `GET /drive/v1/drives/{driveId}/files?parentId=&page=&size=`. `totalCount` 는 전체 수 | `GET /v2/wapi/drives/{driveId}/files?parentId=&page=&size=` → `result.{totalCount, contents}` |
-| 메타 | `GET /drive/v1/drives/{driveId}/files/{id}?media=meta`, 드라이브 없이 `GET /drive/v1/files/{id}?media=meta`(응답에 `driveId`, `parentFile` 없음) | `GET /v2/wapi/drives/{driveId}/files/{id}`. 드라이브 없이 찾는 경로는 찾지 못했다(`*` 자리 넣기, 검색 경로 모두 실패) |
+| 메타 | `GET /drive/v1/drives/{driveId}/files/{id}?media=meta`, 드라이브 없이 `GET /drive/v1/files/{id}?media=meta`(응답에 `driveId` 포함, `parentFile` 없음) | `GET /v2/wapi/drives/{driveId}/files/{id}`. 드라이브 없이 찾는 경로는 찾지 못했다(`*` 자리 넣기, 검색 경로 모두 실패) |
 | 업로드 | `POST /drive/v1/drives/{driveId}/files?parentId=` multipart `file` → 307 → 파일 서버 | `POST /drive/v1/uploads/{driveId}?parentId=` multipart `file` → `result.content` |
 | 새 버전 | `PUT /drive/v1/drives/{driveId}/files/{id}?media=raw` multipart → 307 → `result.{id, version}` | `POST /drive/v1/uploads/{driveId}/{id}/update` multipart → `result.content.{id, version}`(`id` 가 JSON 숫자) |
 | 다운로드 | `GET .../files/{id}?media=raw` → 307 → 파일 서버. 폴더 id 면 `폴더 이름.zip` | `GET /drive/v1/downloads/{driveId 또는 projectId}/{id}`. 폴더 id 면 zip |
@@ -33,6 +33,7 @@
 - 영구 삭제는 드라이브 권한 `delete` 가 있어야 한다. 프로젝트 드라이브의 일반 멤버(권한 `update`, `read`, `register`)는 휴지통 이동은 되고 영구 삭제는 HTTP 200 에 `isSuccessful: false` (`No access authority.`)였다. 개인 드라이브는 영구 삭제가 됐다. 휴지통에 없는 파일의 영구 삭제도 같은 오류였다.
 - 폴더를 휴지통에 보내면 그 안의 파일도 함께 간다. 메타의 `parentFile.path` 가 `trash` 가 된다.
 - 없는 파일 id 의 메타는 공식 API 가 HTTP 500 을, 웹 경로가 `isSuccessful: false`(`요청한 내용을 찾을 수 없습니다.`)를 준다.
+- 구현 PR 1에서 API 키로 드라이브 미지정 파일 메타의 `driveId` 를 확인했다. 빌드한 CLI로 없는 폴더 조회와 없는 파일 다운로드는 각각 종료 코드 1을 확인했다. 저장된 SESSION만 붙인 Node 목록 요청은 401이어서 웹 전송은 실제 계정에서 확인하지 못했다.
 - 버전은 0 에서 시작해 새 버전마다 1 씩 오른다.
 - 영구 삭제 직후 같은 id 의 메타 조회가 한 번 성공으로 돌아왔다가 곧 없는 것으로 바뀌었다. 삭제 결과를 메타 조회로 확인하지 않고 삭제 응답으로 판단한다.
 - 웹 드라이브 화면 주소는 프로젝트 드라이브와 개인 드라이브 모두 `/drive/{projectId}/{folderId}` 다. `/drive` 만 열면 `/drive/{개인 프로젝트 id}` 로 간다.

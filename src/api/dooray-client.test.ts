@@ -13,19 +13,21 @@ import { createWikiPublic } from "./wiki/public.js";
 import { createMessengerPublic } from "./messenger/public.js";
 import { createCalendarPublic } from "./calendar/public.js";
 import { createStreamPublic } from "./stream/public.js";
+import { createDrivePublic } from "./drive/public.js";
+import { createDriveWeb } from "./drive/web.js";
 import { WebContext } from "./web/context.js";
 const base = { version: 1 as const, apiKey: "fake-key", baseUrl: "https://api.dooray.com" };
 afterEach(() => vi.unstubAllGlobals());
 describe("인증 방식 선택", () => {
   it("영역 구현은 객체 리터럴이며 메서드 이름이 겹치지 않는다", () => {
     const context = new WebContext("fake-session", "https://my-org.dooray.com", base.baseUrl);
-    const areas = [createProjectWeb(context), createMemberWeb(context)];
+    const areas = [createProjectWeb(context), createMemberWeb(context), createDriveWeb(context)];
     const keys = areas.flatMap((area) => { expect(Object.getPrototypeOf(area)).toBe(Object.prototype); return Object.keys(area); });
     expect(new Set(keys).size).toBe(keys.length);
   });
   it("공개 영역 구현은 객체 리터럴이며 메서드 이름이 겹치지 않고 조립 결과가 모두 갖는다", () => {
     const http = new PublicHttp("fake-key", base.baseUrl);
-    const areas = [createProjectPublic, createMemberPublic, createPostPublic, createWikiPublic, createMessengerPublic, createCalendarPublic, createStreamPublic].map((create) => create(http));
+    const areas = [createProjectPublic, createMemberPublic, createPostPublic, createWikiPublic, createMessengerPublic, createCalendarPublic, createStreamPublic, createDrivePublic].map((create) => create(http));
     const keys = areas.flatMap((area) => { expect(Object.getPrototypeOf(area)).toBe(Object.prototype); return Object.keys(area); });
     expect(new Set(keys).size).toBe(keys.length);
     expect(Object.keys(createPublicClient(http)).sort()).toEqual([...keys].sort());

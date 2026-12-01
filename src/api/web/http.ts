@@ -18,6 +18,12 @@ export class WebSessionExpiredError extends DoorayCliError {
   }
 }
 
+export class WebApiResultError extends DoorayCliError {
+  constructor(message: string, readonly status: number, readonly resultCode?: number) {
+    super(message, EXIT_API_ERROR);
+  }
+}
+
 export class WebHttp {
   private readonly api;
   private readonly origin: string;
@@ -88,7 +94,7 @@ export class WebHttp {
     const obj = body as Partial<WebEnvelope> | null;
     if (!response.ok || obj?.header?.isSuccessful === false) {
       const message = typeof obj?.header?.resultMessage === "string" ? this.safeMessage(obj.header.resultMessage) : `상태 코드 ${response.status}`;
-      throw new DoorayCliError(`웹 API 호출 실패: ${message}`, EXIT_API_ERROR);
+      throw new WebApiResultError(`웹 API 호출 실패: ${message}`, response.status, obj?.header?.resultCode);
     }
   }
   private async readEnvelope(response: Response, bodyWasRead = false, errorBody?: unknown, resultOptional = false): Promise<WebEnvelope> {
@@ -97,7 +103,7 @@ export class WebHttp {
       const raw = bodyWasRead ? errorBody as string : await response.text();
       if (response.ok && this.isLoginHtml(response, raw.slice(0, 4096))) throw new WebSessionExpiredError();
       try { body = parseJsonPreservingLargeIntegers(raw); } catch {
-        if (!response.ok) throw new DoorayCliError(`웹 API 호출 실패 (${response.status}).`, EXIT_API_ERROR);
+        if (!response.ok) throw new WebApiResultError(`웹 API 호출 실패 (${response.status}).`, response.status);
         throw new DoorayCliError("웹 응답이 JSON 이 아닙니다.", EXIT_API_ERROR);
       }
     }
