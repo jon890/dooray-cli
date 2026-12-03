@@ -40,6 +40,23 @@ CH=$(dooray messenger channels --search "홍길동" --type direct --quiet)
 동작은 실제 호출로 확인했지만 호환을 약속받은 것이 아니므로 예고 없이 막힐 수 있다.
 멈추면 곤란한 자동화라면 실패했을 때의 경로를 함께 둔다.
 
+## 내가 보낸 메시지
+
+`my-messages` 는 최근 대화방에서 내가 보낸 메시지만 모은다. 대화방 목록 1회와, 고른 방마다 로그 1회다.
+로그는 페이지가 없고 최근 1000건이 상한이다. 이 로그 endpoint 는 공식 API 문서에 없다.
+
+```bash
+dooray messenger my-messages
+dooray messenger my-messages --channels 10 --per-channel 100 --since 2026-09-01 --type direct
+```
+
+- 기본 `--channels 5 --per-channel 30` 의 호출은 목록 1 + 로그 5 다. 내 정보 캐시가 없으면 `members/me` 1회가 더해져 6 또는 7회다.
+- 나는 그 멤버 id 다. `sender.type` 이 member 가 아니거나(봇, 웹훅) id 가 내가 아니면 뺀다. type 이 없어도 id 가 나면 남긴다.
+- `--since` 는 대화방 `updatedAt` 과 메시지 `sentAt` 에 적용된다. 받아 온 최근 N건이 그 시각 이전까지 닿지 않으면 stderr 로 알리고, 그 이전 메시지는 가져오지 않는다.
+- `--type` 과 `--all` 은 `channels` 와 같다.
+- `--json` 은 서버 원형이 아니라 모은 배열이다. `channelId`, `type`, 제목이 있으면 `title`, `sentAt`, `text`, 스레드가 있으면 `thread.channelId` 를 담는다.
+- `--delay` 기본 250, `--concurrency` 기본 1(최대 3), `--max-calls` 기본 40 이다. 상한에 닿으면 모은 메시지만 내고 종료 코드 6 이다.
+
 ## 파일과 스레드
 
 표의 마지막 참조 열에 다음 명령에 넣을 id 가 잘리지 않고 나온다.

@@ -2,18 +2,28 @@ import type { Post, PostDetail, PostComment } from "@/api/post/types.js";
 import type { OutputOptions } from "./table.js";
 import { output, printJson } from "./table.js";
 
-export function formatPostList(posts: Post[], opts: OutputOptions): void {
+export function formatPostList(
+  posts: Post[],
+  opts: OutputOptions,
+  options?: { withProject?: boolean },
+): void {
+  const withProject = options?.withProject === true;
   output(opts, {
-    headers: ["Number", "Subject", "Workflow", "Priority", "Assignee"],
-    rows: posts.map((p) => [
-      String(p.number),
-      p.subject,
-      p.workflow.name,
-      p.priority,
-      p.users.to.map((u) => u.member?.name ?? u.emailUser?.name ?? "").filter(Boolean).join(", "),
-    ]),
+    headers: withProject
+      ? ["Project", "Number", "Subject", "Workflow", "Priority", "Assignee"]
+      : ["Number", "Subject", "Workflow", "Priority", "Assignee"],
+    rows: posts.map((p) => {
+      const row = [
+        String(p.number),
+        p.subject,
+        p.workflow.name,
+        p.priority,
+        p.users.to.map((u) => u.member?.name ?? u.emailUser?.name ?? "").filter(Boolean).join(", "),
+      ];
+      return withProject ? [p.project?.code ?? "", ...row] : row;
+    }),
     raw: posts,
-    ids: posts.map((p) => String(p.number)),
+    ids: posts.map((p) => (withProject ? p.taskNumber || `${p.project?.code ?? ""}/${p.number}` : String(p.number))),
   });
 }
 

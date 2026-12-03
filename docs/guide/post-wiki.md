@@ -74,6 +74,24 @@ dooray post get <project> 42 --json --with-tag-names
 - 같은 옵션을 두 번 주면 조회하기 전에 오류로 끝나요. 여러 사람을 보려면 한 사람씩 조회해서 합쳐요.
 - 값 앞뒤의 공백은 지우고 해석해요. 빈 값이나 공백뿐인 값은 조회하기 전에 오류로 끝나요.
 
+### 속한 프로젝트 전체
+
+프로젝트 인자 대신 `--all-projects` 를 주면 내가 속한 공용 프로젝트와 개인 프로젝트를 같은 필터로 봐요.
+프로젝트마다 목록을 한 페이지(기본 20건) 받아요. `--all` 이면 100건씩 이어 받아요.
+
+```bash
+dooray post list --to me --all-projects
+dooray post list --from me --exclude-closed --all-projects
+dooray post list --cc user@example.com --order -postUpdatedAt --all-projects
+```
+
+- 표와 `--quiet` 에 프로젝트 코드가 나와요. `--json` 은 업무 배열이고 각 업무의 `project.code` 를 그대로 둬요.
+- `--exclude-closed` 는 완료 업무를 빼요. 한 프로젝트 목록에도 쓸 수 있어요.
+- `--tag` 와 `--parent`, 멤버 이름은 프로젝트 안에서만 해석돼요. `--all-projects` 와 함께 주면 조회하기 전에 오류로 끝나요. 멤버는 `me`, id, 이메일을 줘요.
+- 프로젝트 목록과 내 정보는 캐시를 써요. 캐시가 따뜻하면 호출 수는 프로젝트 수와 같아요. 캐시가 없으면 공용 목록, 개인 목록, 내 정보가 더해져요.
+- 호출 간격은 기본 250ms, 동시 1개라 초당 4회를 넘지 않아요. 한 실행의 상한은 기본 80회(`--max-calls`)예요. 상한에 닿으면 모은 결과만 내고 종료 코드 6으로 끝나요.
+- 429 가 오면 `Retry-After` 가 있으면 그 시간만큼, 없으면 잠시 늘려 가며 다시 시도해요.
+
 ### 상위 업무로 찾기
 
 `--parent` 는 그 업무의 하위 업무만 보여 줘요. 이렇게 줄 수 있어요.

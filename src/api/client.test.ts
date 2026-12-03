@@ -45,9 +45,31 @@ describe("DoorayApiClient — 429", () => {
     await expect(client.getMe()).rejects.toMatchObject({
       exitCode: EXIT_RATE_LIMITED,
       message: expect.stringContaining("429"),
+      retryAfterMs: 0,
     });
     // ky 의 재시도 3회를 거친 뒤다.
     expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("Retry-After 초를 그대로 기다린 뒤 성공한다", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("{}", { status: 429, headers: { "Retry-After": "1" } }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            header: { isSuccessful: true, resultCode: 0, resultMessage: "" },
+            result: { id: "1111222233334444555", name: "홍길동", defaultOrganization: { id: "org-1" } },
+          }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+    const started = Date.now();
+    const client = new DoorayApiClient("api-key", "https://api.dooray.com");
+    await expect(client.getMe()).resolves.toMatchObject({ result: { id: "1111222233334444555" } });
+    expect(Date.now() - started).toBeGreaterThanOrEqual(1000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
 

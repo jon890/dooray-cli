@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Command } from "commander";
 import type { Post } from "@/api/post/types.js";
-import { EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
+import { DoorayCliError } from "../../utils/errors.js";
+import { EXIT_PARAM_ERROR, EXIT_RATE_LIMITED } from "../../utils/exit-codes.js";
 import { localOffset } from "../../utils/local-date.js";
 
 const mocks = vi.hoisted(() => ({
@@ -15,9 +16,15 @@ const mocks = vi.hoisted(() => ({
     setMe: vi.fn(),
     getMembers: vi.fn(),
     setMembers: vi.fn(),
+    getProjects: vi.fn(),
+    setProjects: vi.fn(),
+    getPrivateProjects: vi.fn(),
+    setPrivateProjects: vi.fn(),
   },
   client: {
     getPosts: vi.fn(),
+    getProjects: vi.fn(),
+    rememberProjects: vi.fn(),
     getMe: vi.fn(),
     getMemberDetail: vi.fn(),
     searchMembers: vi.fn(),
@@ -41,9 +48,10 @@ vi.mock("../../api/client.js", () => ({
   }),
 }));
 
-vi.mock("../../resolvers/project.js", () => ({
-  resolveProject: mocks.resolveProject,
-}));
+vi.mock("../../resolvers/project.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../resolvers/project.js")>();
+  return { ...actual, resolveProject: mocks.resolveProject };
+});
 
 vi.mock("../../resolvers/tag.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../resolvers/tag.js")>();
@@ -55,23 +63,31 @@ vi.mock("../../utils/spinner.js", () => ({
   stopSpinner: mocks.stopSpinner,
 }));
 
-function makePost(number: number): Post {
+function makePost(number: number, over: Partial<Post> = {}): Post {
   return {
     id: `post-${number}`,
     subject: `업무 ${number}`,
     number,
     priority: "normal",
     workflowClass: "working",
+    closed: false,
+    createdAt: `2026-09-${String(number).padStart(2, "0")}T00:00:00+09:00`,
+    updatedAt: `2026-09-${String(number).padStart(2, "0")}T00:00:00+09:00`,
+    project: { id: "project-1", code: "my-project" },
+    taskNumber: `my-project/${number}`,
     workflow: { id: "workflow-1", name: "진행 중" },
     users: {
       from: { type: "member", member: { organizationMemberId: "member-from" } },
       to: [],
       cc: [],
     },
-  } as unknown as Post;
+    ...over,
+  } as Post;
 }
 
-async function run(args: string[]): Promise<void> {
+let lastStdout = "";
+
+async function run(args: string[]): Promise<string> {
   vi.resetModules();
   const { postListCommand } = await import("./list.js");
   const program = new Command()
@@ -88,12 +104,21 @@ async function run(args: string[]): Promise<void> {
   postListCommand.exitOverride();
   postListCommand.configureOutput({ writeErr: () => {} });
 
-  const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+  const chunks: string[] = [];
+  const stdout = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+    chunks.push(String(chunk));
+    return true;
+  });
   try {
     await program.parseAsync(["node", "dooray", "post", "list", ...args]);
+  } catch (error) {
+    lastStdout = chunks.join("");
+    throw error;
   } finally {
     stdout.mockRestore();
   }
+  lastStdout = chunks.join("");
+  return lastStdout;
 }
 
 beforeEach(() => {
@@ -110,6 +135,9 @@ beforeEach(() => {
 
   mocks.cache.getMe.mockResolvedValue(null);
   mocks.cache.getMembers.mockResolvedValue(null);
+  mocks.cache.getProjects.mockResolvedValue(null);
+  mocks.cache.getPrivateProjects.mockResolvedValue(null);
+  mocks.client.getProjects.mockResolvedValue({ result: [], totalCount: 0 });
   mocks.client.getMe.mockResolvedValue({
     result: { id: MY_ID, name: "홍길동", defaultOrganization: { id: "org-1" } },
   });
@@ -572,5 +600,261 @@ describe("post list 필터 조합", () => {
         order: "-postUpdatedAt",
       });
     }
+  });
+});
+
+const ALPHA_ID = "3333444455556666777";
+const BETA_ID = "4444555566667777888";
+const NOTES_ID = "9999888877776666555";
+
+function freshCache<T>(data: T) {
+  return { updatedAt: new Date().toISOString(), data };
+}
+
+function warmMemberProjects(): void {
+  mocks.cache.getMe.mockResolvedValue(freshCache({ id: MY_ID, name: "홍길동", orgId: "org-1" }));
+  mocks.cache.getProjects.mockResolvedValue(
+    freshCache([
+      { id: ALPHA_ID, code: "alpha" },
+      { id: BETA_ID, code: "beta" },
+    ]),
+  );
+  mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([{ id: NOTES_ID, code: "notes" }]));
+}
+
+describe("post list --all-projects", () => {
+  it("공용·개인 프로젝트에 같은 담당 필터를 보내고 프로젝트 코드를 표에 넣는다", async () => {
+    warmMemberProjects();
+    mocks.client.getPosts.mockImplementation(async (projectId: string) => ({
+      result: [
+        makePost(projectId === NOTES_ID ? 3 : 1, {
+          id: `post-${projectId}`,
+          project: { id: projectId, code: projectId === ALPHA_ID ? "alpha" : projectId === BETA_ID ? "beta" : "notes" },
+          taskNumber: `${projectId === ALPHA_ID ? "alpha" : projectId === BETA_ID ? "beta" : "notes"}/1`,
+        }),
+      ],
+      totalCount: 1,
+    }));
+
+    const stdout = await run(["--to", "me", "--all-projects", "--delay", "0"]);
+
+    expect(mocks.client.getPosts.mock.calls.map((call) => call[0]).sort()).toEqual([ALPHA_ID, BETA_ID, NOTES_ID].sort());
+    for (const call of mocks.client.getPosts.mock.calls) {
+      expect(call[1]).toMatchObject({ toMemberIds: [MY_ID], page: 0, size: 20 });
+    }
+    expect(mocks.client.getProjects).not.toHaveBeenCalled();
+    expect(stdout).toContain("alpha");
+    expect(stdout).toContain("notes");
+  });
+
+  it("--json 은 프로젝트 코드가 있는 업무 배열이다", async () => {
+    warmMemberProjects();
+    mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([]));
+    mocks.client.getPosts.mockImplementation(async (projectId: string) => ({
+      result: [
+        makePost(projectId === ALPHA_ID ? 2 : 1, {
+          id: `post-${projectId}`,
+          createdAt: projectId === ALPHA_ID ? "2026-09-20T00:00:00+09:00" : "2026-09-01T00:00:00+09:00",
+          project: { id: projectId, code: projectId === ALPHA_ID ? "alpha" : "beta" },
+        }),
+      ],
+      totalCount: 1,
+    }));
+
+    const stdout = await run(["--all-projects", "--json", "--delay", "0", "--order", "-createdAt"]);
+    const posts = JSON.parse(stdout) as Array<{ project: { code: string } }>;
+    expect(posts.map((post) => post.project.code)).toEqual(["alpha", "beta"]);
+  });
+
+  it("--exclude-closed 는 서버 필터를 보내고 응답의 완료 업무를 뺀다", async () => {
+    warmMemberProjects();
+    mocks.cache.getProjects.mockResolvedValue(freshCache([{ id: ALPHA_ID, code: "alpha" }]));
+    mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([]));
+    mocks.client.getPosts.mockResolvedValue({
+      result: [
+        makePost(1, { id: "open", subject: "열린 업무", project: { id: ALPHA_ID, code: "alpha" } }),
+        makePost(2, {
+          id: "done",
+          subject: "완료 업무",
+          closed: true,
+          workflowClass: "closed",
+          project: { id: ALPHA_ID, code: "alpha" },
+        }),
+      ],
+      totalCount: 2,
+    });
+
+    const stdout = await run(["--all-projects", "--exclude-closed", "--json", "--delay", "0"]);
+
+    expect(mocks.client.getPosts.mock.calls[0][1].postWorkflowClasses).toEqual(["backlog", "registered", "working"]);
+    const posts = JSON.parse(stdout) as Array<{ subject: string }>;
+    expect(posts.map((post) => post.subject)).toEqual(["열린 업무"]);
+  });
+
+  it("--all 은 프로젝트마다 100건씩 다음 페이지를 받는다", async () => {
+    warmMemberProjects();
+    mocks.cache.getProjects.mockResolvedValue(freshCache([{ id: ALPHA_ID, code: "alpha" }]));
+    mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([]));
+    mocks.client.getPosts.mockImplementation(async (_projectId: string, params: { page: number }) => {
+      if (params.page === 0) {
+        return {
+          result: Array.from({ length: 100 }, (_, index) => makePost(index + 1, { id: `p-${index}` })),
+          totalCount: 101,
+        };
+      }
+      return { result: [makePost(101, { id: "p-last", subject: "마지막" })], totalCount: 101 };
+    });
+
+    const stdout = await run(["--all-projects", "--all", "--json", "--delay", "0"]);
+
+    expect(mocks.client.getPosts.mock.calls.map((call) => call[1].page)).toEqual([0, 1]);
+    expect(mocks.client.getPosts.mock.calls.every((call) => call[1].size === 100)).toBe(true);
+    expect(JSON.parse(stdout)).toHaveLength(101);
+  });
+
+  it("기한이 없는 업무는 --order -postDueAt 에서 뒤로 간다", async () => {
+    warmMemberProjects();
+    mocks.cache.getProjects.mockResolvedValue(freshCache([{ id: ALPHA_ID, code: "alpha" }]));
+    mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([]));
+    mocks.client.getPosts.mockResolvedValue({
+      result: [
+        makePost(1, { id: "none", subject: "기한 없음" }),
+        makePost(2, { id: "soon", subject: "이른 기한", dueDate: "2026-09-01T00:00:00+09:00" }),
+        makePost(3, { id: "later", subject: "늦은 기한", dueDate: "2026-12-01T00:00:00+09:00" }),
+      ],
+      totalCount: 3,
+    });
+
+    const stdout = await run(["--all-projects", "--order", "-postDueAt", "--json", "--delay", "0"]);
+    expect((JSON.parse(stdout) as Array<{ subject: string }>).map((post) => post.subject)).toEqual([
+      "늦은 기한",
+      "이른 기한",
+      "기한 없음",
+    ]);
+  });
+
+  it("프로젝트와 함께 주거나, 태그·상위 업무·이름을 주면 조회 전에 거부한다", async () => {
+    const cases = [
+      ["my-project", "--all-projects"],
+      ["--all-projects", "--tag", "긴급"],
+      ["--all-projects", "--parent", "42"],
+      ["--all-projects", "--to", "김철수"],
+      [],
+    ];
+    for (const args of cases) {
+      await expect(run(args)).rejects.toMatchObject({ exitCode: EXIT_PARAM_ERROR });
+    }
+    expect(mocks.getConfigOrThrow).not.toHaveBeenCalled();
+    expect(mocks.client.getPosts).not.toHaveBeenCalled();
+  });
+
+  it("한 프로젝트 목록의 --delay 는 무시하고 알린다", async () => {
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    let warned = "";
+    try {
+      await run(["my-project", "--delay", "0", "--max-calls", "3"]);
+      warned = stderr.mock.calls.map((call) => String(call[0])).join("");
+    } finally {
+      stderr.mockRestore();
+    }
+    expect(warned).toContain("--delay");
+    expect(mocks.client.getPosts).toHaveBeenCalledTimes(1);
+  });
+
+  it("호출 상한에 닿으면 모은 업무만 내고 종료 코드 6이다", async () => {
+    warmMemberProjects();
+    mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([]));
+    mocks.client.getPosts.mockImplementation(async (projectId: string) => ({
+      result: [makePost(1, { id: `post-${projectId}`, subject: projectId, project: { id: projectId, code: "alpha" } })],
+      totalCount: 1,
+    }));
+
+    await expect(run(["--all-projects", "--max-calls", "1", "--delay", "0", "--json"])).rejects.toMatchObject({
+      exitCode: EXIT_RATE_LIMITED,
+      message: expect.stringContaining("상한 1회"),
+    });
+    expect(mocks.client.getPosts).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(lastStdout)).toHaveLength(1);
+  });
+
+  it("429 는 Retry-After 만큼 기다린 뒤 같은 조회를 다시 한다", async () => {
+    warmMemberProjects();
+    mocks.cache.getProjects.mockResolvedValue(freshCache([{ id: ALPHA_ID, code: "alpha" }]));
+    mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([]));
+    let calls = 0;
+    mocks.client.getPosts.mockImplementation(async () => {
+      calls += 1;
+      if (calls === 1) {
+        throw new DoorayCliError("API 호출 한도를 넘었습니다 (429). 잠시 뒤 다시 실행하세요.", EXIT_RATE_LIMITED, {
+          retryAfterMs: 0,
+        });
+      }
+      return { result: [makePost(1, { subject: "다시 받은 업무" })], totalCount: 1 };
+    });
+
+    const stdout = await run(["--all-projects", "--json", "--delay", "0"]);
+    expect(calls).toBe(2);
+    expect(JSON.parse(stdout)[0].subject).toBe("다시 받은 업무");
+  });
+
+  it("캐시가 없으면 공용 목록과 개인 목록을 간격 안에서 받고, 빈 첫 페이지는 한도로 보고 다시 받는다", async () => {
+    mocks.cache.getMe.mockResolvedValue(freshCache({ id: MY_ID, name: "홍길동", orgId: "org-1" }));
+    mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([]));
+    let listed = 0;
+    mocks.client.getProjects.mockImplementation(async () => {
+      listed += 1;
+      if (listed === 1) return { result: [], totalCount: 2 };
+      return { result: [{ id: ALPHA_ID, code: "alpha" }], totalCount: 1 };
+    });
+    mocks.client.getPosts.mockResolvedValue({ result: [], totalCount: 0 });
+
+    await run(["--all-projects", "--delay", "0"]);
+
+    expect(listed).toBe(2);
+    expect(mocks.cache.setProjects).toHaveBeenCalled();
+    expect(mocks.client.getPosts).toHaveBeenCalledWith(ALPHA_ID, expect.any(Object));
+  });
+
+  it("전체 건수 밖의 --page 가 빈 배열이면 호출 한도로 다시 받지 않는다", async () => {
+    warmMemberProjects();
+    mocks.cache.getProjects.mockResolvedValue(freshCache([{ id: ALPHA_ID, code: "alpha" }]));
+    mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([]));
+    mocks.client.getPosts.mockResolvedValue({ result: [], totalCount: 3 });
+
+    const stdout = await run(["--all-projects", "--page", "1", "--size", "20", "--delay", "0", "--json"]);
+
+    expect(mocks.client.getPosts).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(stdout)).toEqual([]);
+  });
+
+  it("첫 페이지가 비었는데 totalCount 가 있으면 한 번 더 받는다", async () => {
+    warmMemberProjects();
+    mocks.cache.getProjects.mockResolvedValue(freshCache([{ id: ALPHA_ID, code: "alpha" }]));
+    mocks.cache.getPrivateProjects.mockResolvedValue(freshCache([]));
+    let calls = 0;
+    mocks.client.getPosts.mockImplementation(async () => {
+      calls += 1;
+      if (calls === 1) return { result: [], totalCount: 3 };
+      return { result: [makePost(1, { subject: "다시 받은 업무" })], totalCount: 3 };
+    });
+
+    const stdout = await run(["--all-projects", "--delay", "0", "--json"]);
+
+    expect(calls).toBe(2);
+    expect(JSON.parse(stdout)[0].subject).toBe("다시 받은 업무");
+  });
+
+  it("한 프로젝트의 --exclude-closed 도 서버 필터와 응답 필터를 같이 쓴다", async () => {
+    mocks.client.getPosts.mockResolvedValue({
+      result: [
+        makePost(1, { subject: "열린 업무" }),
+        makePost(2, { subject: "완료 업무", closed: true, workflowClass: "closed" }),
+      ],
+      totalCount: 2,
+    });
+
+    const stdout = await run(["my-project", "--exclude-closed", "--json"]);
+    expect(mocks.client.getPosts.mock.calls[0][1].postWorkflowClasses).toEqual(["backlog", "registered", "working"]);
+    expect((JSON.parse(stdout) as Array<{ subject: string }>).map((post) => post.subject)).toEqual(["열린 업무"]);
   });
 });

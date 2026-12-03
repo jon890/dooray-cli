@@ -156,6 +156,26 @@ flowchart TD
 - `list`의 `--from`·`--to`·`--cc`는 옵션마다 한 명이다. 설정을 읽기 전에 같은 옵션을 두 번 줬으면 종료 코드 3이고, 값을 trim해 빈 값이나 공백만 있는 값이면 종료 코드 3이다. trim한 값에서 `me`를 API 키 주인으로, 그 밖의 값은 id·이메일·프로젝트 멤버 이름 순으로 해석한다. 찾지 못하면 그 옵션과 값을 알리고 목록을 조회하지 않는다. `--parent`는 형식을 설정을 읽기 전에 검증한다. 15자리 미만 숫자는 그 프로젝트의 업무 번호로, `project/번호`는 그 프로젝트의 업무 번호로 찾아 postId로 바꾸고, 15자리 이상 숫자는 postId로 그대로 쓴다. 그 밖의 값은 종료 코드 3이다.
 - 두 명령 모두 기본으로 생성 시각 내림차순으로 요청한다. `list`는 `--order`로 바꿀 수 있다. 태그 캐시 TTL은 24시간이고 페이지 크기는 100이다.
 
+### `post list --all-projects`
+
+```mermaid
+flowchart TD
+    A["필터와 대량 조회 옵션"] --> B{"프로젝트 인자·태그·상위 업무·이름"}
+    B -->|함께 있음| X["종료 코드 3"]
+    B -->|통과| C["공용·개인 프로젝트 캐시"]
+    C -->|없음| D["GET projects, type=private"]
+    C -->|있음| E["프로젝트마다 GET posts"]
+    D --> E
+    E --> F{"상한"}
+    F -->|도달| G["모은 결과 출력 후 종료 코드 6"]
+    F -->|남음| H["합치고 정렬해 출력"]
+```
+
+- 프로젝트 횡단 목록 API 는 없다. 속한 공용·개인 프로젝트를 캐시에서 읽고, 없으면 그 목록 GET 도 간격과 상한 안에서 호출한다 ([ADR-087](adr/087-bulk-read-commands.md)).
+- `--to`·`--from`·`--cc` 는 `me`, 멤버 id, 이메일만 받는다. 값은 프로젝트 요청의 `toMemberIds`·`fromMemberIds`·`ccMemberIds` 로 보낸다.
+- `--exclude-closed` 는 `postWorkflowClasses=backlog,registered,working` 을 보내고, 응답에서 `closed` 인 업무를 한 번 더 뺀다.
+- 기본 간격은 250ms, 동시 1개, 호출 상한 80이다. 캐시가 따뜻하면 호출 수는 프로젝트 수와 같다.
+
 ### `post get`
 
 ```mermaid
@@ -910,6 +930,25 @@ flowchart TD
 - 멤버 이름 조회가 실패하면 ID를 남긴다. 발신자가 멤버가 아니면 `sender.type`을 표시한다.
 - API가 `hasMore=true`를 돌려주면 더 오래된 메시지는 이 API로 페이지 이동할 수 없다는 경고를 낸다.
 - 표의 내용 칸은 `file` 필드가 있는 메시지를 `[파일] <이름> (<크기>)` 로 보인다. 마지막 `참조` 컬럼은 파일 ID와 스레드 channelId를 자르지 않고 보인다 ([ADR-072](adr/072-messenger-file-download.md)).
+
+### `messenger my-messages`
+
+```mermaid
+flowchart TD
+    A["대화방 수·로그 수·--since·--type"] --> B["GET messenger/v1/channels"]
+    B --> C["보관·숨긴·비정상 방 제외, updatedAt 최신순으로 N개"]
+    C --> D["ensureMe 캐시 또는 GET members/me"]
+    D --> E["방마다 GET logs"]
+    E --> F["내 멤버 발신만, sentAt 필터"]
+    F --> G{"상한"}
+    G -->|도달| H["모은 결과 출력 후 종료 코드 6"]
+    G -->|남음| I["sentAt 최신순 출력"]
+```
+
+- 기본은 대화방 5개, 방마다 최근 30건이다. 호출은 목록 1회와 로그 5회이고, 내 정보 캐시가 없으면 1회가 더해져 6 또는 7회다 ([ADR-087](adr/087-bulk-read-commands.md)).
+- 봇·웹훅처럼 `sender.type` 이 member 가 아닌 메시지와, 내 organizationMemberId 가 아닌 메시지는 뺀다.
+- 로그는 페이지가 없다. `--since` 가 최근 N건보다 앞이면 stderr 로 알리고 그 이전은 가져오지 않는다.
+- 기본 간격은 250ms, 동시 1개, 호출 상한 40이다.
 
 ### `messenger channels`
 

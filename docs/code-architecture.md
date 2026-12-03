@@ -114,7 +114,7 @@ editor/    → api/<영역>/types + cache/types + utils (편집 데이터 타입
 - `skill/manager.ts`는 기존 import 경로를 지키는 진입 파일이고 구현은 같은 폴더의 주제 파일에 있다. 경로·현재 버전을 주입받으며 명령 출력과 분리된다. 테스트 전용 등으로 `SkillManagerContext.dataRoot?`가 없으면 `homeDir/.local/share/dooray-cli`를 사용한다.
 - `skill/manifest.ts`는 외부 JSON을 타입 가드로 검증하고 매니페스트 자신을 제외한 정규 파일만 결정론적으로 해시
 - `api/dooray-client`는 인증 방식에 맞는 구현을 고른다. 공개 HTTP 는 `api/public/http`, 웹 HTTP 는 `api/web/http` 가 맡는다.
-- 두 HTTP 구현은 `api/rate-limiter`의 토큰 버킷을 재사용한다. 호출부는 요청 간격을 신경 쓰지 않는다 ([ADR-039](adr/039-rate-limit-token-bucket.md))
+- 두 HTTP 구현은 `api/rate-limiter`의 토큰 버킷을 재사용한다. 한 건 조회는 그 버킷만 지난다 ([ADR-039](adr/039-rate-limit-token-bucket.md)). 대화방·프로젝트를 여러 번 읽는 명령은 그 위에 간격과 동시 개수와 호출 상한을 둔다 ([ADR-087](adr/087-bulk-read-commands.md))
 - 이름을 id 로 바꾸는 resolver 는 필요한 영역 계약(`api/<영역>/types.ts`)을 받아 캐시를 우선 조회하고, 만료 시 그 계약의 메서드를 호출한다. 어느 구현(공개·웹)인지는 모른다.
 - `resolvers/mail-input` 은 입력 형태를 분류하고, mail id 는 캐시 없이 `api/mail/imap` 에서 UID 로 조회한다.
 - `resolvers/*`는 읽기 전용이다. 쓰기 함수를 넣지 않는다
@@ -142,7 +142,7 @@ rg "^\s+(async )?\w+\(" src/api/*/public.ts src/api/*/web.ts
 메서드가 지키는 규약은 다음과 같다.
 
 - 공개 구현의 생성자(`PublicHttp`, `DoorayApiClient`)는 `apiKey` 와 `baseUrl`, 웹 구현은 쿠키와 검증한 웹 주소를 받는다. 명령은 팩토리를 사용한다
-- 요청은 `api/rate-limiter` 의 토큰 버킷을 공유한다. 호출부는 요청 간격을 신경 쓰지 않는다
+- 요청은 `api/rate-limiter` 의 토큰 버킷을 공유한다. 대량 읽기는 명령이 간격과 상한을 더한다 ([ADR-087](adr/087-bulk-read-commands.md))
 - 응답 JSON 은 `parseJson` 에 물린 `json-large-integer` 파서를 거친다.
   19자리 식별자가 정수로 파싱되면서 손실되는 것을 막는다
 - 실패는 `toDoorayCliError` 를 거쳐 `DoorayCliError` 로 바뀐다. ky 예외를 밖으로 내보내지 않는다

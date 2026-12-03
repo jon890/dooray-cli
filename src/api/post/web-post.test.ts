@@ -19,6 +19,21 @@ function mockServer(detail = structuredClone(fixtures.detail), workflows = struc
 }
 afterEach(() => vi.unstubAllGlobals());
 describe("웹 업무 요청과 공식 응답", () => {
+  it("projectMap 이 없어도 기억해 둔 코드면 프로젝트를 다시 받지 않는다", async () => {
+    const list = structuredClone(fixtures.list);
+    delete list.references.projectMap;
+    const paths: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      paths.push(path);
+      return Response.json(path.includes("/v2/wapi/projects/") ? { header: { isSuccessful: true, resultCode: 0, resultMessage: "" }, result: { content: { id: "project-1", code: "from-http" } } } : list);
+    }));
+    const api = client();
+    api.rememberProjects([{ id: "project-1", code: "cached" }]);
+    const response = await api.getPosts("project-1");
+    expect(response.result[0].project).toEqual({ id: "project-1", code: "cached" });
+    expect(paths.some((path) => path.includes("/v2/wapi/projects/"))).toBe(false);
+  });
   it("목록의 상태 필터 이름과 나머지 쿼리를 보존한다", async () => {
     const { mock } = mockServer();
     const response = await client().getPosts("project-1", { page: 1, size: 2, postWorkflowClasses: ["registered"], postWorkflowIds: ["workflow-1"], subjects: "예시", createdAt: "today", updatedAt: "today" });

@@ -392,6 +392,7 @@ dooray post comment add --id "$POST_ID" --body "시작합니다"
 | 지원 명령 | 지원하지 않는 옵션 |
 | --- | --- |
 | `messenger channels` | 없음 |
+| `messenger my-messages` | 없음 |
 | `messenger logs` | 없음 |
 | `messenger react` | 없음 |
 | `messenger send` | 없음 |

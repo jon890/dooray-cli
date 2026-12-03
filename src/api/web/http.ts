@@ -3,6 +3,8 @@ import ky, { HTTPError, type Options } from "ky";
 import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_API_ERROR, EXIT_AUTH_ERROR, EXIT_RATE_LIMITED } from "../../utils/exit-codes.js";
 import { createTokenBucket, parseRateLimitHeaders } from "../rate-limiter.js";
+import { RATE_LIMIT_RETRY } from "../rate-limit-retry.js";
+import { parseRetryAfter } from "../../utils/retry-delay.js";
 import { parseJsonPreservingLargeIntegers } from "../json-large-integer.js";
 import { fetchWithResponseTimeout } from "../file-redirect.js";
 import { API_ENDPOINTS } from "../../config/types.js";
@@ -34,7 +36,7 @@ export class WebHttp {
     const bucket = this.bucket;
     this.api = ky.create({
       prefix: baseUrl, redirect: "manual", timeout: 15000, parseJson: parseJsonPreservingLargeIntegers,
-      retry: { limit: 3, statusCodes: [408, 429, 500, 502, 503, 504], backoffLimit: 8000, jitter: true },
+      retry: RATE_LIMIT_RETRY,
       hooks: {
         beforeRequest: [async ({ request }) => {
           this.assertOrigin(request.url);
@@ -46,7 +48,10 @@ export class WebHttp {
           if (error instanceof HTTPError && error.response.status === 429) bucket.drain();
           await bucket.acquire();
         }],
-        afterResponse: [({ response }) => { bucket.sync(parseRateLimitHeaders(response.headers)); }],
+        afterResponse: [({ response }) => {
+          bucket.sync(parseRateLimitHeaders(response.headers));
+          if (response.status === 429) bucket.drain();
+        }],
       },
     });
   }
@@ -82,7 +87,13 @@ export class WebHttp {
     if (status === 401 || signin) throw new WebSessionExpiredError();
     if (status === 403) throw new DoorayCliError("이 계정에는 그 대상의 권한이 없습니다.", EXIT_AUTH_ERROR);
     if (status >= 300 && status < 400 && !(allowFileRedirect && status === 307)) throw new DoorayCliError("웹이 다른 주소로 보냈습니다. 리다이렉트는 따라가지 않습니다.", EXIT_API_ERROR);
-    if (status === 429) throw new DoorayCliError("API 호출 한도를 넘었습니다 (429). 잠시 뒤 다시 실행하세요.", EXIT_RATE_LIMITED);
+    if (status === 429) {
+      throw new DoorayCliError(
+        "API 호출 한도를 넘었습니다 (429). 잠시 뒤 다시 실행하세요.",
+        EXIT_RATE_LIMITED,
+        { retryAfterMs: parseRetryAfter(response.headers) },
+      );
+    }
   }
   private isLoginHtml(response: Response, prefix: string): boolean {
     const attachment = /^attachment(?:;|$)/i.test(response.headers.get("content-disposition") ?? "");

@@ -7,6 +7,8 @@ import { toDoorayCliError } from "@/api/public/http.js";
 /** project 영역의 공개 API 구현. 공용 HTTP 는 PublicHttp 가 맡는다. */
 export function createProjectPublic(http: PublicHttp): ProjectClient {
   return {
+    rememberProjects() {},
+
     async getProjects(params?: GetProjectsParams): Promise<ProjectListResponse> {
       try {
         return await http.api

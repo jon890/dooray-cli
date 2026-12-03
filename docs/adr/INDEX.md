@@ -89,6 +89,7 @@ ADR-NNN 내용은 `docs/adr/NNN-*.md` (번호 glob) 또는 아래 목록 링크�
 - [ADR-084](084-cc-group-cross-project-id.md) — `--cc-group`·`--to-group` 의 15자리 이상 숫자 ID 는 프로젝트 그룹 목록에 없어도 그대로 서버로 넘기고, 본문 멘션은 코드가 필요해 계속 거절한다
 - [ADR-085](085-body-task-link-check.md) — `post create`·`edit` 와 `post comment add`·`edit` 는 사용자가 쓴 본문의 업무 링크(표시 글 대괄호, 같은 테넌트 웹 주소, 표시 번호와 postId 불일치)를 보내기 전에 검사해 종료 코드 7 로 멈추고, `--fix-links` 는 대괄호와 웹 주소만 고치며, 조회 실패는 경고만 한다. `--no-link-check` 로 끈다
 - [ADR-086](086-drive-files.md) — `dooray drive` 의 업로드·폴더 만들기·이동은 같은 이름(NFC, 대소문자 무시, 파일과 폴더)을 CLI 가 미리 판정해 기본은 멈추고, `--new-version` 일 때만 기존 파일의 새 버전으로 바꾸며, 삭제는 휴지통이 기본이고 `--permanent` 로 영구 삭제한다 (2026-12-01 서버가 같은 이름 이동을 새 버전으로 합친 실측)
+- [ADR-087](087-bulk-read-commands.md) — 내가 보낸 메시지와 프로젝트 횡단 업무 목록은 읽기만 하고, 호출 간격·동시 개수·상한으로 토큰 버킷을 넘지 않게 한다 (횡단 업무 목록 API 없음)
 
 ## 대체됨
 
