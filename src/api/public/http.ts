@@ -12,7 +12,23 @@ import { createTokenBucket, parseRateLimitHeaders } from "@/api/rate-limiter.js"
 import { RATE_LIMIT_RETRY } from "@/api/rate-limit-retry.js";
 import { parseRetryAfter } from "@/utils/retry-delay.js";
 import { parseJsonPreservingLargeIntegers } from "@/api/json-large-integer.js";
-import type { DoorayErrorResponse } from "@/api/common/types.js";
+import type { DoorayApiHeader, DoorayErrorResponse } from "@/api/common/types.js";
+
+export class PublicApiResultError extends DoorayCliError {
+  constructor(header: DoorayApiHeader) {
+    super(`API 호출 실패: ${normalizeDoorayMessage(header.resultMessage)}`, EXIT_API_ERROR);
+    this.resultCode = header.resultCode;
+  }
+
+  readonly resultCode: number;
+}
+
+export function assertPublicApiSuccess(header: DoorayApiHeader): void {
+  if (!header || typeof header.isSuccessful !== "boolean") {
+    throw new DoorayCliError("API 응답 구조가 올바르지 않습니다.", EXIT_API_ERROR);
+  }
+  if (!header.isSuccessful) throw new PublicApiResultError(header);
+}
 
 /** status 를 직접 보는 파일 경로의 종료 코드. 429 는 ky 오류 변환과 같이 호출 한도 초과로 나눈다. */
 export function fileStatusExitCode(status: number): number {
@@ -120,6 +136,7 @@ export class PublicHttp {
     label: string,
     init: RequestInit = {},
     notFoundMessage?: string,
+    acceptedStatuses: readonly number[] = [],
   ): Promise<Response> {
     if (!location) {
       throw new DoorayCliError(`${label} 리다이렉트 URL을 받지 못했습니다.`, EXIT_API_ERROR);
@@ -138,20 +155,20 @@ export class PublicHttp {
     if (res.status === 404 && notFoundMessage) {
       throw new DoorayCliError(notFoundMessage, EXIT_API_ERROR);
     }
-    if (!res.ok) {
+    if (!res.ok && !acceptedStatuses.includes(res.status)) {
       throw new DoorayCliError(`${label} 실패 (${res.status})`, fileStatusExitCode(res.status));
     }
     return res;
   }
 
   /** 다운로드 경로는 항상 307 이다 (ADR-015). 다른 status 면 파일 서버를 부르지 않고 실패한다. */
-  async followDownloadRedirect(res: Response, label: string, notFoundMessage?: string): Promise<Response> {
+  async followDownloadRedirect(res: Response, label: string, notFoundMessage?: string, acceptedStatuses?: readonly number[]): Promise<Response> {
     if (res.status !== 307) {
       throw new DoorayCliError(
         `${label} 실패 (예상 status 307, 실제 ${res.status})`,
         fileStatusExitCode(res.status),
       );
     }
-    return this.requestFileServer(res.headers.get("location"), label, {}, notFoundMessage);
+    return this.requestFileServer(res.headers.get("location"), label, {}, notFoundMessage, acceptedStatuses);
   }
 }

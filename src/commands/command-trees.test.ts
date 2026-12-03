@@ -4,6 +4,7 @@ import { projectCommand } from "@/commands/project/index.js";
 import { postCommand } from "@/commands/post/index.js";
 import { wikiCommand } from "@/commands/wiki/index.js";
 import { mailCommand } from "@/commands/mail/index.js";
+import { driveCommand } from "@/commands/drive/index.js";
 
 /** Commander 의 `--help` 는 등록한 순서로 하위 명령을 보이므로 순서까지 같아야 한다. */
 function names(command: Command): string[] {
@@ -39,5 +40,10 @@ describe("영역별 명령 나무", () => {
   it("mail", () => {
     expect(mailCommand.name()).toBe("mail");
     expect(names(mailCommand)).toEqual(["list", "get", "attachment", "send", "reply", "logout"]);
+  });
+
+  it("drive", () => {
+    expect(driveCommand.name()).toBe("drive");
+    expect(names(driveCommand)).toEqual(["list", "upload", "download", "mkdir", "move", "delete"]);
   });
 });

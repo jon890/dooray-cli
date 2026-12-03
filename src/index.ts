@@ -14,6 +14,7 @@ import { messengerCommand } from "./commands/messenger/index.js";
 import { streamCommand } from "./commands/stream/index.js";
 import { calendarCommand } from "./commands/calendar/index.js";
 import { feedbackCommand } from "@/commands/feedback/index.js";
+import { driveCommand } from "@/commands/drive/index.js";
 import { DoorayCliError } from "./utils/errors.js";
 import { sanitizeArgv } from "./utils/argv-sanitize.js";
 import { attachUsageHint } from "./utils/unknown-option-hint.js";
@@ -59,6 +60,7 @@ program.addCommand(messengerCommand);
 program.addCommand(streamCommand);
 program.addCommand(calendarCommand);
 program.addCommand(feedbackCommand);
+program.addCommand(driveCommand);
 
 // ADR-058: 등록이 끝난 뒤 명령 나무 전체에 오류 안내 후크를 건다.
 attachUsageHint(program, "");

@@ -12,18 +12,20 @@ import { wikiWebSupport, wikiWebAreaName } from "./web-support/wiki.js";
 import { messengerWebSupport, messengerWebAreaName, messengerWebOnlySupport } from "./web-support/messenger.js";
 import { calendarWebSupport, calendarWebAreaName } from "./web-support/calendar.js";
 import { streamWebSupport, streamWebAreaName } from "./web-support/stream.js";
-export const WEB_AREA_NAMES = { project: projectWebAreaName, member: memberWebAreaName, post: postWebAreaName, wiki: wikiWebAreaName, messenger: messengerWebAreaName, calendar: calendarWebAreaName, stream: streamWebAreaName };
+import { driveWebSupport, driveWebAreaName } from "./web-support/drive.js";
+export const WEB_AREA_NAMES = { project: projectWebAreaName, member: memberWebAreaName, post: postWebAreaName, wiki: wikiWebAreaName, messenger: messengerWebAreaName, calendar: calendarWebAreaName, stream: streamWebAreaName, drive: driveWebAreaName };
 
 export const WEB_SUPPORT_BY_DOMAIN = {
   project: projectWebSupport, member: memberWebSupport,
   post: postWebSupport, wiki: wikiWebSupport, messenger: messengerWebSupport,
-  calendar: calendarWebSupport, stream: streamWebSupport,
+  calendar: calendarWebSupport, stream: streamWebSupport, drive: driveWebSupport,
 };
 
 export const WEB_SUPPORTED_COMMANDS: Readonly<Record<string, readonly string[]>> = {
   ...projectWebSupport,
   ...memberWebSupport,
   ...postWebSupport, ...wikiWebSupport, ...messengerWebSupport, ...calendarWebSupport, ...streamWebSupport,
+  ...driveWebSupport,
 };
 export const WEB_ONLY_COMMANDS = Object.keys({ ...postWebOnlySupport, ...messengerWebOnlySupport });
 const exempt = new Set(["setup", "config", "doctor", "cache", "skill", "feedback", "mail"]);
@@ -77,6 +79,9 @@ export async function runWebOnlyCommand<T>(
 export async function guardWebCommand(actionCommand: Command, readMode: () => Promise<"api-key" | "web">): Promise<void> {
   const commandPath = getCommandPath(actionCommand);
   if (isWebSupportExempt(commandPath)) return;
+  // 두 방식에서 옵션까지 모두 지원하면 인증 방식을 읽을 이유가 없다.
+  // drive delete의 non-TTY 확인은 이 덕분에 설정 파일을 열기 전에 실행된다.
+  if (Object.hasOwn(WEB_SUPPORTED_COMMANDS, commandPath) && WEB_SUPPORTED_COMMANDS[commandPath]!.length === 0) return;
   let mode: "api-key" | "web";
   try { mode = await readMode(); }
   catch (error) {

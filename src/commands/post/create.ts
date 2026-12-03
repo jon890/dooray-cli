@@ -15,7 +15,7 @@ import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
 import { readBodyInput } from "@/body/body-input.js";
 import { prependMentions } from "@/body/mention.js";
-import { appendTaskLinks } from "@/body/task-link.js";
+import { appendTaskLinks, type TaskLinkInput } from "@/body/task-link.js";
 import { resolveTaskLinks } from "../../resolvers/task-link.js";
 import { resolveUserAdditions } from "../../resolvers/post-users.js";
 import { resolveTemplate } from "../../resolvers/template.js";
@@ -24,6 +24,7 @@ import type { PostUser } from "@/api/common/types.js";
 import type { TemplateDetail } from "@/api/project/types.js";
 import type { OutputOptions } from "../../formatters/table.js";
 import { printJson } from "../../formatters/table.js";
+import { addLinkCheckOptions, runLinkCheck } from "./link-check.js";
 
 async function resolveUsers(
   client: DoorayClient,
@@ -115,6 +116,8 @@ export const postCreateCommand = new Command("create")
       stopSpinner(false);
       throw e;
     }
+    // 업무 링크 검사는 사용자가 쓴 본문만 본다. 템플릿 본문은 사용자가 조립하지 않았다 (ADR-085).
+    const userBodyGiven = bodyContent.length > 0;
     if (!bodyContent && templateDetail?.body) {
       bodyContent = templateDetail.body.content;
     }
@@ -150,10 +153,15 @@ export const postCreateCommand = new Command("create")
       bodyContent = prependMentions(bodyContent, members, groups, me);
     }
 
+    let linkedPosts: TaskLinkInput[] = [];
     if (linkInputs.length > 0) {
       const me = await ensureMe(client);
-      const links = await resolveTaskLinks(client, linkInputs);
-      bodyContent = appendTaskLinks(bodyContent, links, me);
+      linkedPosts = await resolveTaskLinks(client, linkInputs);
+      bodyContent = appendTaskLinks(bodyContent, linkedPosts, me);
+    }
+
+    if (userBodyGiven) {
+      bodyContent = await runLinkCheck(client, config, bodyContent, opts, undefined, linkedPosts);
     }
 
     if (opts.dryRun) {
@@ -241,3 +249,5 @@ export const postCreateCommand = new Command("create")
       process.stdout.write(`업무가 생성되었습니다: ${res.result.id}\n`);
     }
   });
+
+addLinkCheckOptions(postCreateCommand);

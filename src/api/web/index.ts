@@ -12,6 +12,7 @@ import type { WikiClient } from "../wiki/types.js";
 import type { MessengerClient } from "../messenger/types.js";
 import type { CalendarClient } from "../calendar/types.js";
 import type { StreamClient } from "../stream/types.js";
+import type { DriveClient } from "@/api/drive/types.js";
 import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
 import { WebContext } from "./context.js";
@@ -22,6 +23,7 @@ import { createWikiWeb } from "../wiki/web.js";
 import { createMessengerWeb } from "../messenger/web.js";
 import { createCalendarWeb } from "../calendar/web.js";
 import { createStreamWeb } from "../stream/web.js";
+import { createDriveWeb } from "@/api/drive/web.js";
 
 const unsupported = Symbol("unsupported web domain");
 interface WebDomains {
@@ -32,6 +34,7 @@ interface WebDomains {
   messenger: MessengerClient | typeof unsupported;
   calendar: CalendarClient | typeof unsupported;
   stream: StreamClient | typeof unsupported;
+  drive: DriveClient | typeof unsupported;
 }
 
 export function createWebClient(cookie: string, baseUrl: string, publicApiBaseUrl: string): DoorayClient {
@@ -44,6 +47,7 @@ export function createWebClient(cookie: string, baseUrl: string, publicApiBaseUr
     messenger: createMessengerWeb(context),
     calendar: createCalendarWeb(context),
     stream: createStreamWeb(context),
+    drive: createDriveWeb(context),
   };
   const methods = Object.assign({}, ...Object.values(domains).filter((value) => value !== unsupported));
   // 영역 구현은 각 영역 계약이 검사한다. 미지원 영역은 이 공통 경계가 모든 메서드를 막는다.

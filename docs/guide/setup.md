@@ -451,6 +451,19 @@ dooray post comment add --id "$POST_ID" --body "시작합니다"
 | --- | --- |
 | `stream list` | 업무 상태 변경, 위키 활동, 일정 삭제 알림 같은 변경 기록은 공식 종류에 없어 기본으로 빠지고, 뺀 건수를 출력 끝에 stderr 로 알려 줘요. `--with-changes` 를 주면 웹 응답 모양 그대로 함께 볼 수 있어요. 웹 카드 하나가 원소 여러 개가 되므로 `--size` 는 카드 수예요 |
 
+### 드라이브
+
+| 지원 명령 | 지원하지 않는 옵션 |
+| --- | --- |
+| `drive list` | 없음 |
+| `drive upload` | 없음 |
+| `drive download` | 없음 |
+| `drive mkdir` | 없음 |
+| `drive move` | 없음 |
+| `drive delete` | 없음 |
+
+웹 방식으로 내려받거나 옮기거나 삭제할 때는 프로젝트 코드, 드라이브 링크, `--private` 중 하나를 함께 지정해요.
+
 ## 문제 해결
 
 먼저 `dooray doctor` 를 실행해서 어느 항목이 실패했는지 봐요.

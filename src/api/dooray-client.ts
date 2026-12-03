@@ -6,6 +6,7 @@ import type { WikiClient } from "./wiki/types.js";
 import type { MessengerClient } from "./messenger/types.js";
 import type { CalendarClient } from "./calendar/types.js";
 import type { StreamClient } from "./stream/types.js";
+import type { DriveClient } from "@/api/drive/types.js";
 import type { Config } from "../config/types.js";
 import { DoorayApiClient } from "./client.js";
 import { createWebClient } from "./web/index.js";
@@ -13,7 +14,7 @@ import { resolveWebBaseUrl, parseSessionCookie } from "../config/web-auth.js";
 import { DoorayCliError } from "../utils/errors.js";
 import { EXIT_CONFIG_ERROR } from "../utils/exit-codes.js";
 
-export type DoorayClient = ProjectClient & MemberClient & PostClient & WikiClient & MessengerClient & CalendarClient & StreamClient;
+export type DoorayClient = ProjectClient & MemberClient & PostClient & WikiClient & MessengerClient & CalendarClient & StreamClient & DriveClient;
 
 export function createClient(config: Config): DoorayClient {
   if (config.authMode !== "web") return new DoorayApiClient(config.apiKey, config.baseUrl);

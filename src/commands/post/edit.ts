@@ -6,7 +6,7 @@ import { resolveMember, ensureMembers, buildMemberNameMap } from "../../resolver
 import { resolveMemberGroup } from "../../resolvers/member-group.js";
 import { ensureMe } from "../../resolvers/me.js";
 import { prependMentions } from "@/body/mention.js";
-import { appendTaskLinks } from "@/body/task-link.js";
+import { appendTaskLinks, type TaskLinkInput } from "@/body/task-link.js";
 import { resolveTaskLinks } from "../../resolvers/task-link.js";
 import { resolveUserAdditions, mergeUsers } from "../../resolvers/post-users.js";
 import { lookupTagIds, validateMandatoryCoverage } from "../../resolvers/tag.js";
@@ -25,6 +25,7 @@ import { checkMarkupSupport, type BodyMarkupKind } from "@/body/body-markup.js";
 import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
 import type { CreatePostUser } from "@/api/post/types.js";
+import { addLinkCheckOptions, runLinkCheck } from "./link-check.js";
 
 async function resolveUsers(
   client: DoorayClient,
@@ -138,6 +139,8 @@ export const postEditCommand = new Command("edit")
       if (linkInputs.length > 0) requireMarkup("task-link");
 
       let newBody = await readBodyInputOrNull(opts);
+      // 업무 링크 검사는 새로 쓴 본문만 본다. 기존 본문에 링크만 붙일 때 옛 본문 때문에 멈추지 않게 한다 (ADR-085).
+      const bodyWritten = newBody != null;
 
       if (newBody != null && !opts.dryRun) {
         const attachments = (post.files ?? []).map((f) => ({ id: f.id, name: f.name }));
@@ -164,11 +167,16 @@ export const postEditCommand = new Command("edit")
         newBody = prependMentions(effectiveBody, members, groups, me, bodyMimeType);
       }
 
+      let linkedPosts: TaskLinkInput[] = [];
       if (linkInputs.length > 0) {
         const effectiveBody = newBody ?? post.body.content;
         const me = await ensureMe(client);
-        const links = await resolveTaskLinks(client, linkInputs);
-        newBody = appendTaskLinks(effectiveBody, links, me, bodyMimeType);
+        linkedPosts = await resolveTaskLinks(client, linkInputs);
+        newBody = appendTaskLinks(effectiveBody, linkedPosts, me, bodyMimeType);
+      }
+
+      if (bodyWritten && newBody != null) {
+        newBody = await runLinkCheck(client, config, newBody, opts, bodyMimeType, linkedPosts);
       }
 
       let toUsers: CreatePostUser[] = post.users.to.map((u) => ({
@@ -285,3 +293,5 @@ export const postEditCommand = new Command("edit")
 
     process.stdout.write(`#${postNumber} 업무가 수정되었습니다.\n`);
   });
+
+addLinkCheckOptions(postEditCommand);

@@ -8,6 +8,7 @@ const TASK_PROJECT_TASKS_RE =
   /^https?:\/\/[\w.-]+\.dooray\.com\/project\/tasks\/(\d+)(?:[/?#].*)?$/;
 
 const WIKI_URL_RE = /^https?:\/\/[\w.-]+\.dooray\.com\/wiki\/(\d+)\/(\d+)(?:[/?#].*)?$/;
+const DRIVE_URL_RE = /^https?:\/\/[\w.-]+\.dooray\.com\/drive\/(\d+)(?:\/(\d+))?\/?(?:[?#].*)?$/;
 const MAIL_SYSTEM_URL_RE =
   /^https?:\/\/[\w.-]+\.dooray\.com\/mail\/systems\/([^/?#]+)\/(\d{15,})(?:[/?#].*)?$/;
 const MAIL_URL_RE =
@@ -55,4 +56,10 @@ export function parseDoorayMailUrl(input: string): ParsedMailUrl | null {
 
 export function isLikelyDoorayUrl(input: string): boolean {
   return /^https?:\/\//.test(input);
+}
+
+export function parseDoorayDriveUrl(input: string): { projectId: string; folderId?: string } | null {
+  const match = DRIVE_URL_RE.exec(input);
+  if (!match) return null;
+  return { projectId: match[1], folderId: match[2] };
 }

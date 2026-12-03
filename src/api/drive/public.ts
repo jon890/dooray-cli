@@ -1,0 +1,161 @@
+/** API 키로 드라이브를 찾고 공개 API의 파일 서버에서 전송한다. */
+import { apiPath } from "@/api/api-path.js";
+import type { DoorayApiResponse } from "@/api/common/types.js";
+import { parseJsonPreservingLargeIntegers } from "@/api/json-large-integer.js";
+import type { Project } from "@/api/project/types.js";
+import { assertPublicApiSuccess, fileStatusExitCode, PublicApiResultError, type PublicHttp } from "@/api/public/http.js";
+import { normalizeDoorayMessage } from "@/utils/dooray-message.js";
+import { DoorayCliError } from "@/utils/errors.js";
+import { EXIT_API_ERROR, EXIT_AUTH_ERROR } from "@/utils/exit-codes.js";
+import { collectDriveFiles, DriveDuplicateError, driveNotFound, driveUploadForm } from "./shared.js";
+import type { DriveClient, DriveFile, DriveUploadResult, DriveVersionResult } from "./types.js";
+
+type FileList = DoorayApiResponse<DriveFile[]> & { totalCount: number };
+type DriveSummary = { id: string; type: string };
+
+async function readEnvelope<T extends DoorayApiResponse<unknown>>(response: Response): Promise<T> {
+  const body = parseJsonPreservingLargeIntegers(await response.text()) as T;
+  try {
+    assertPublicApiSuccess(body?.header);
+  } catch (error) {
+    if (error instanceof PublicApiResultError && error.resultCode === -15700100) {
+      throw new DoorayCliError(error.message, EXIT_AUTH_ERROR);
+    }
+    throw error;
+  }
+  return body;
+}
+
+async function rejectBadStatus(response: Response, label: string, meta = false): Promise<void> {
+  if (response.ok) return;
+  if (response.status === 404) throw driveNotFound();
+  if (meta && response.status === 500) throw driveNotFound("드라이브에서 파일을 찾을 수 없거나 서버 오류가 발생했습니다.");
+
+  const body = await response.json().catch(() => null);
+  const message = body?.header?.resultMessage;
+  const detail = typeof message === "string" ? `: ${normalizeDoorayMessage(message)}` : "";
+  const code = response.status === 401 || response.status === 403 ? EXIT_AUTH_ERROR : fileStatusExitCode(response.status);
+  throw new DoorayCliError(`${label} 실패 (${response.status})${detail}`, code);
+}
+
+async function readResult<T>(response: Response, label: string, meta = false): Promise<T> {
+  await rejectBadStatus(response, label, meta);
+  return (await readEnvelope<DoorayApiResponse<T>>(response)).result;
+}
+
+async function uploadResult<T extends DriveUploadResult>(
+  http: PublicHttp,
+  initial: Response,
+  method: "POST" | "PUT",
+  form: FormData,
+): Promise<T> {
+  const response = initial.status === 307
+    ? await http.requestFileServer(initial.headers.get("location"), "파일 업로드", { method, body: form }, undefined, [401, 403, 404, 409])
+    : initial;
+  if (response.status === 409) throw new DriveDuplicateError();
+  const result = await readResult<T>(response, "파일 업로드");
+  return { ...result, id: String(result.id) };
+}
+
+async function listPage(http: PublicHttp, driveId: string, parentId: string, page: number, size: number) {
+  const response = await http.api.get(apiPath`drive/v1/drives/${driveId}/files`, {
+    searchParams: { parentId, page, size }, throwHttpErrors: false,
+  });
+  await rejectBadStatus(response, "드라이브 목록 조회");
+  const { result, totalCount } = await readEnvelope<FileList>(response);
+  return { files: result, totalCount };
+}
+
+export function createDrivePublic(http: PublicHttp): DriveClient {
+  return {
+    async getDriveByProject(projectId) {
+      const response = await http.api.get(apiPath`project/v1/projects/${projectId}`, { throwHttpErrors: false });
+      const { drive } = await readResult<Project>(response, "프로젝트 드라이브 조회");
+      if (!drive?.id) throw driveNotFound("프로젝트의 드라이브를 찾을 수 없습니다.");
+      return String(drive.id);
+    },
+    async getPrivateDrive() {
+      const response = await http.api.get("drive/v1/drives", { searchParams: { type: "private" }, throwHttpErrors: false });
+      const drives = await readResult<DriveSummary[]>(response, "개인 드라이브 조회");
+      const drive = drives.find(({ type }) => type === "private");
+      if (!drive?.id) throw driveNotFound("개인 드라이브를 찾을 수 없습니다.");
+      return String(drive.id);
+    },
+    async getRootFolder(driveId) {
+      const response = await http.api.get(apiPath`drive/v1/drives/${driveId}/files`, {
+        searchParams: { type: "folder", subTypes: "root,trash" },
+        throwHttpErrors: false,
+      });
+      const files = await readResult<DriveFile[]>(response, "최상위 폴더 조회");
+      const root = files.find(({ subType }) => subType === "root");
+      if (!root?.id) throw driveNotFound("드라이브의 최상위 폴더를 찾을 수 없습니다.");
+      return String(root.id);
+    },
+    async getDriveFileMeta(fileId, driveId) {
+      const response = driveId
+        ? await http.api.get(apiPath`drive/v1/drives/${driveId}/files/${fileId}`, {
+          searchParams: { media: "meta" }, retry: 0, throwHttpErrors: false,
+        })
+        : await http.api.get(apiPath`drive/v1/files/${fileId}`, {
+          searchParams: { media: "meta" }, retry: 0, throwHttpErrors: false,
+        });
+      return readResult<DriveFile>(response, "파일 정보 조회", true);
+    },
+    listDriveFiles(driveId, parentId) {
+      return collectDriveFiles((page, size) => listPage(http, driveId, parentId, page, size));
+    },
+    async countDriveChildren(driveId, parentId) {
+      return (await listPage(http, driveId, parentId, 0, 1)).totalCount;
+    },
+    async createDriveFolder(driveId, parentId, name) {
+      const response = await http.api.post(apiPath`drive/v1/drives/${driveId}/files/${parentId}/create-folder`, {
+        json: { name }, throwHttpErrors: false,
+      });
+      if (response.status === 409) throw new DriveDuplicateError();
+      const { id } = await readResult<{ id: string }>(response, "폴더 생성");
+      return { id: String(id) };
+    },
+    async moveDriveFile(driveId, fileId, destinationFileId) {
+      const response = await http.api.post(apiPath`drive/v1/drives/${driveId}/files/${fileId}/move`, {
+        json: { destinationFileId }, throwHttpErrors: false,
+      });
+      await readResult(response, "파일 이동");
+    },
+    async deleteDriveFile(driveId, fileId) {
+      const response = await http.api.delete(apiPath`drive/v1/drives/${driveId}/files/${fileId}`, {
+        retry: 0, throwHttpErrors: false,
+      });
+      await readResult(response, "영구 삭제");
+    },
+    async uploadDriveFile(driveId, parentId, filePath) {
+      const form = await driveUploadForm(filePath);
+      const url = new URL(http.url(apiPath`drive/v1/drives/${driveId}/files`));
+      url.searchParams.set("parentId", parentId);
+      const response = await fetch(url, {
+        method: "POST", headers: { Authorization: http.authHeader }, body: form, redirect: "manual",
+      });
+      return uploadResult(http, response, "POST", form);
+    },
+    async uploadDriveFileVersion(driveId, fileId, filePath) {
+      const form = await driveUploadForm(filePath);
+      const url = http.url(apiPath`drive/v1/drives/${driveId}/files/${fileId}?media=raw`);
+      const response = await fetch(url, {
+        method: "PUT", headers: { Authorization: http.authHeader }, body: form, redirect: "manual",
+      });
+      return uploadResult<DriveVersionResult>(http, response, "PUT", form);
+    },
+    async downloadDriveFile(driveId, fileId) {
+      const initial = await http.api.get(apiPath`drive/v1/drives/${driveId}/files/${fileId}`, {
+        searchParams: { media: "raw" }, redirect: "manual", throwHttpErrors: false,
+      });
+      if (initial.status >= 400) await rejectBadStatus(initial, "파일 다운로드");
+      if (initial.ok && /\bjson\b/i.test(initial.headers.get("content-type") ?? "")) {
+        await readEnvelope(initial);
+        throw new DoorayCliError("파일 다운로드 응답에 파일 서버 주소가 없습니다.", EXIT_API_ERROR);
+      }
+      const response = await http.followDownloadRedirect(initial, "파일 다운로드", undefined, [401, 403, 404]);
+      await rejectBadStatus(response, "파일 다운로드");
+      return response;
+    },
+  };
+}

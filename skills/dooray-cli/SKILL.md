@@ -22,6 +22,7 @@ web 방식의 설정, 쿠키 다루기, 지원 범위는 [common.md](references/
 | 메일 원본 선택, 답장 전 확인, 첨부 저장 | [mail.md](references/mail.md) |
 | 메신저 대화방 찾기, 메시지·스레드 읽기, 파일 받기, 스레드 보고 | [messenger.md](references/messenger.md) |
 | 캘린더 기간 조회, 일정 상세, 참석자, 일정 생성·수정·삭제 | [calendar.md](references/calendar.md) |
+| 프로젝트·개인 드라이브 목록, 파일 전송, 폴더 만들기, 이동과 삭제 | [drive.md](references/drive.md) |
 | 최근 활동(알림) 피드 읽기 | 이 파일의 「활동 피드」 절 |
 
 ## 대상 지정 방법
@@ -293,6 +294,19 @@ dooray post get <project> <number> --json --with-tag-names
 - 한 페이지가 `--size` 보다 적게 와도 끝이 아니다. 끝까지 보려면 `--all` 이나 `--since` 를 쓴다.
 - `--json` 은 API 의 원소를 그대로 배열로 낸다. 원소는 `{ "type": "post", "post": {...} }` 처럼 type 이름의 키에 모델이 들어 있고, 모델은 type 마다 다르다.
 - 호출 한도(429)를 넘으면 종료 코드 6 으로 끝난다. 잠시 기다렸다 다시 부른다.
+
+## 드라이브
+
+| 의도 | 커맨드 |
+| --- | --- |
+| 폴더 목록 | `dooray drive list <project> --folder <id>` 또는 `dooray drive list '<drive-url>'` |
+| 로컬 파일 올리기 | `dooray drive upload <project> --folder <id> --file receipt.pdf` |
+| 파일·폴더 받기 | `dooray drive download --private <id> -o ./files` |
+| 폴더 만들기 | `dooray drive mkdir <project> '영수증' --folder <id>` |
+| 파일·폴더 이동 | `dooray drive move <project> <id> --to <folder-id>` |
+| 휴지통으로 이동 | `dooray drive delete --private <id>` |
+
+메일 첨부를 받은 뒤 드라이브에 올릴 때는 `mail attachment` 의 저장 경로를 `drive upload --file` 에 넘긴다. 같은 이름을 덮어쓸 의도가 확인됐을 때만 `--new-version` 을 붙인다.
 
 ## 캘린더
 
