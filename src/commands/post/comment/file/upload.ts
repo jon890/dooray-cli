@@ -10,6 +10,7 @@ import { EXIT_API_ERROR, EXIT_PARAM_ERROR } from "../../../../utils/exit-codes.j
 import { appendFileReference } from "@/body/comment-files.js";
 import { resolveBodyMimeType } from "@/body/body-input.js";
 import { checkMarkupSupport } from "@/body/body-markup.js";
+import { ensureMe } from "@/resolvers/me.js";
 
 export const uploadCommentFileCommand = new Command("upload")
   .description("댓글에 파일 업로드 (첨부 카드가 아닌 본문 링크로 표시)")
@@ -54,6 +55,10 @@ export const uploadCommentFileCommand = new Command("upload")
     const check = checkMarkupSupport(bodyMimeType, "file-reference");
     if (!check.supported) throw new DoorayCliError(check.message, EXIT_PARAM_ERROR);
 
+    // 일반 파일 링크는 `dooray://<orgId>/files/<id>` 로 넣는다 (ADR-024, Issue #272).
+    // 업로드 뒤에 실패하면 파일만 남으므로 조직 ID 도 업로드 전에 얻는다.
+    const { orgId } = await ensureMe(client);
+
     // Step 1: 파일 업로드
     startSpinner("파일 업로드 중...");
     const uploadRes = await client.uploadPostFile(projectId, postId, filePath);
@@ -64,7 +69,7 @@ export const uploadCommentFileCommand = new Command("upload")
     // Step 2: 댓글 본문에 reference 추가
     startSpinner("댓글 reference 추가 중...");
     try {
-      const newBody = appendFileReference(currentBody, fileName, fileId, bodyMimeType);
+      const newBody = appendFileReference(currentBody, fileName, fileId, orgId, bodyMimeType);
       await client.updatePostComment(projectId, postId, commentId, {
         body: { mimeType: bodyMimeType, content: newBody },
       });

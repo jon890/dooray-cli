@@ -260,7 +260,8 @@ dooray post comment react <project> <number> <comment-id> --emoji +1 --remove   
 dooray post comment file upload <project> <number> <comment-id> <path>
 ```
 
-- 이미지 확장자는 이미지 마크다운으로, 그 외 파일은 일반 링크로 댓글 본문에 추가해요.
+- 이미지 확장자는 이미지 마크다운(`![이름](/files/<id>)`)으로, 그 외 파일은 웹 편집기와 같은 링크(`[이름](dooray://<orgId>/files/<id>)`)로 댓글 본문에 추가해요.
+- 웹에서 내려받을 수 있게 웹 편집기와 같은 형태로 넣어요. 예전 버전이 넣은 `[이름](/files/<id>)` 링크도 `comment file list` 와 `delete` 가 찾아요.
 - 웹에서 올린 첨부와 CLI 로 올린 파일은 `comment file list` 에 함께 나오고 `출처` 열로 구분해요.
 - CLI 로 올린 파일은 댓글의 첨부 카드가 아니라 본문 링크로 보여요.
 

@@ -2,8 +2,11 @@
 
 **결정**: `comment file {list,upload,download,delete}`는 댓글 조회·수정 API와 post-level files API를 명령별로 조합한다.
 업로드는 `png`, `jpg`, `jpeg`, `gif`, `webp`, `bmp`, `svg`, `avif`, `heic` 확장자를 대소문자 구분 없이 이미지로 분류한다.
-이미지는 `![filename](/files/<fileId>)`를, 그 외 파일은 `[filename](/files/<fileId>)`를 넣는다.
-`delete`는 두 마크다운 형식을 모두 제거한 뒤 파일을 삭제한다.
+이미지는 `![filename](/files/<fileId>)`를, 그 외 파일은 `[filename](dooray://<orgId>/files/<fileId>)`를 넣는다.
+`<orgId>`는 업무 링크와 멘션이 쓰는 값과 같고 `ensureMe`가 낸다. 업로드 전에 얻어, 이 조회가 실패하면 파일을 올리지 않는다.
+`delete`와 `list`, 첨부 손실 검사는 `/files/<fileId>`와 `dooray://<orgId>/files/<fileId>` 두 주소를 모두 파일 참조로 본다.
+예전 CLI가 넣은 링크와 웹 편집기가 넣은 링크를 함께 다루려는 것이다.
+`delete`는 찾은 참조를 모두 제거한 뒤 파일을 삭제한다.
 `list`는 댓글 응답의 `files`와 본문 마크다운 참조를 `id` 기준으로 합쳐서 보여주고, 이름·크기는 업무 단위 첨부 목록에서 채운다.
 
 사용자 멘탈 모델은 "댓글 첨부"이지만 CLI가 관측할 수 있는 모델은 업무 파일과 댓글 본문 참조의 조합이다.
@@ -27,6 +30,16 @@
 
 모든 파일을 이미지 마크다운으로 넣으면 비이미지 파일이 깨진 이미지로 렌더되어 클릭할 수 없으므로 파일 종류에 따라 참조 형식을 나눈다.
 
+**일반 파일 링크 형식 (Issue #272, 2026-12)**: 처음에는 일반 파일도 `[filename](/files/<fileId>)`로 넣었다.
+웹에서 이 링크로 내려받으면 파일이 정상으로 받아지지 않았고, `dooray://<tenantId>/files/<fileId>`로 고치면 정상으로 받아졌다는 보고가 들어왔다.
+공식 API 문서에는 본문 파일 링크 형식이 없어, 웹 화면이 불러오는 편집기 스크립트를 읽어 확인했다.
+
+- 편집기에서 업무 파일을 본문에 넣는 기능은 `[이름](dooray://${tenantId || orgId}${downloadUrl})`를 만든다. 업무 파일의 `downloadUrl`은 `/files/<fileId>`다
+- 업무 링크와 멘션도 같은 `tenantId || orgId`를 앞에 둔다. 웹 편집기가 넣은 멘션 링크의 앞 숫자는 공개 API `getMe`의 `defaultOrganization.id`와 같았다
+- 본문에 붙여 넣은 이미지는 업로드 응답의 `downloadUrl`(없으면 `/files/<fileId>`)을 그대로 이미지 주소로 쓴다. 그래서 이미지 표기는 바꾸지 않는다
+
+웹 편집기로 본문에 넣은 파일 링크도 이 형식이라, 예전 정규식은 이를 찾지 못해 `list`가 빈 배열을 냈다.
+
 **트레이드오프 (수용)**:
 - **원자성 부재**: 2단계 (`upload`, `delete`) 중 한 단계만 성공할 수 있다. 부분 성공 시 stderr 안내와 0이 아닌 종료 코드를 반환한다
 - **fileId namespace 가 post-level**: 같은 fileId 가 여러 댓글에서 참조 가능 → `delete` 가 다른 참조를 broken link 화 가능. 의도 명확화 위해 단일 동작
@@ -37,6 +50,8 @@
 **대안 기각**:
 - 댓글 전용 엔드포인트 — 부재. 비공개 엔드포인트 역공학 위험과 유지보수 부담
 - 모든 파일에 이미지 마크다운 사용 — 비이미지 파일이 깨진 이미지로 표시되고 열 수 없음
+- 일반 파일도 `/files/<fileId>` 유지 — 웹에서 정상으로 내려받아지지 않는다 (Issue #272)
+- 이미지도 `dooray://` 주소로 통일 — 웹 편집기가 붙여 넣은 이미지에 쓰지 않는 형태이고 이미지 렌더링 문제 보고가 없다
 - MIME 또는 파일 내용 검사 — 업로드 전 추가 I/O와 판별 복잡도에 비해 파일명 확장자가 CLI 입력 계약에 충분
 - markdown reference 제거 없이 파일만 삭제 — 본문 broken link 잔존 → UX 회귀
 - 기존 `post file *` 안내 — 사용자가 댓글 ↔ post 본문 first attachment 구분 못함

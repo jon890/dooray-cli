@@ -53,6 +53,14 @@ describe("extractAttachmentFileIds", () => {
     expect(extractAttachmentFileIds("![a.png](/wikis/100/files/200) [b](/wikis/100/files/300?dl=1)"))
       .toEqual(new Set(["200", "300"]));
   });
+  it("dooray://<orgId>/files/<id> 링크에서도 라벨과 id 추출 (Issue #272)", () => {
+    expect(extractAttachmentReferences("[a.html](dooray://1234/files/200) ![b.png](/files/300)"))
+      .toEqual([{ id: "200", label: "a.html" }, { id: "300", label: "b.png" }]);
+  });
+  it("dooray:// 의 파일 외 링크는 무시", () => {
+    expect(extractAttachmentFileIds("[t](dooray://1234/tasks/200) [m](dooray://1234/members/300)"))
+      .toEqual(new Set());
+  });
   it("/wikis/ 뒤에 /files/ 가 바로 오지 않는 경로는 무시", () => {
     expect(extractAttachmentFileIds("[x](/wikis/100/pages/200) [y](/wikis/files/300)"))
       .toEqual(new Set());

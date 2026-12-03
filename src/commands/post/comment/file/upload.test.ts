@@ -4,6 +4,7 @@ import { Command } from "commander";
 const mocks = vi.hoisted(() => ({
   getConfigOrThrow: vi.fn(),
   resolveCommentFileInput: vi.fn(),
+  ensureMe: vi.fn(),
   startSpinner: vi.fn(),
   stopSpinner: vi.fn(),
   client: {
@@ -29,6 +30,10 @@ vi.mock("../../../../resolvers/comment-file-input.js", async (importOriginal) =>
   >();
   return { ...actual, resolveCommentFileInput: mocks.resolveCommentFileInput };
 });
+
+vi.mock("../../../../resolvers/me.js", () => ({
+  ensureMe: mocks.ensureMe,
+}));
 
 vi.mock("../../../../utils/spinner.js", () => ({
   startSpinner: mocks.startSpinner,
@@ -64,6 +69,7 @@ beforeEach(() => {
     commentId: "comment-1",
     secondary: "/tmp/report.txt",
   });
+  mocks.ensureMe.mockResolvedValue({ id: "me-1", name: "본인", orgId: "org-1" });
   mocks.client.uploadPostFile.mockResolvedValue({ result: { id: "file-1" } });
   mocks.client.updatePostComment.mockResolvedValue({});
 });
@@ -224,6 +230,57 @@ describe("post comment file upload mimeType 폴백", () => {
     ).rejects.toBe(error);
 
     expect(mocks.stopSpinner).toHaveBeenCalledWith(false, "");
+    expect(mocks.client.uploadPostFile).not.toHaveBeenCalled();
+    stdout.mockRestore();
+  });
+});
+
+describe("post comment file upload 링크 형태 (Issue #272)", () => {
+  function mockMarkdownComment(): void {
+    mocks.client.getPostComment.mockResolvedValue({
+      result: { id: "comment-1", body: { mimeType: "text/x-markdown", content: "기존" } },
+    });
+  }
+
+  it("일반 파일은 dooray://<orgId>/files/<id> 링크로 붙인다", async () => {
+    mockMarkdownComment();
+    const program = await createCommandTree();
+    const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+
+    await program.parseAsync(args);
+
+    const request = mocks.client.updatePostComment.mock.calls[0]?.[3];
+    expect(request.body.content).toBe("기존\n\n[report.txt](dooray://org-1/files/file-1)");
+    stdout.mockRestore();
+  });
+
+  it("이미지는 /files/<id> 이미지 표기를 유지한다", async () => {
+    mockMarkdownComment();
+    mocks.resolveCommentFileInput.mockResolvedValue({
+      projectId: "project-1",
+      postId: "post-1",
+      commentId: "comment-1",
+      secondary: "/tmp/shot.png",
+    });
+    const program = await createCommandTree();
+    const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+
+    await program.parseAsync(args);
+
+    const request = mocks.client.updatePostComment.mock.calls[0]?.[3];
+    expect(request.body.content).toBe("기존\n\n![shot.png](/files/file-1)");
+    stdout.mockRestore();
+  });
+
+  it("조직 ID 조회가 실패하면 파일을 올리지 않는다", async () => {
+    mockMarkdownComment();
+    const error = new Error("me 조회 실패");
+    mocks.ensureMe.mockRejectedValueOnce(error);
+    const program = await createCommandTree();
+    const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+
+    await expect(program.parseAsync(args)).rejects.toBe(error);
+
     expect(mocks.client.uploadPostFile).not.toHaveBeenCalled();
     stdout.mockRestore();
   });
