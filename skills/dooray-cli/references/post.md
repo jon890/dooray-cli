@@ -160,14 +160,14 @@ printf '바뀐 문단\n' | dooray post replace --id "$POST_ID" --old-file old.md
 ## 본문 전체 교체와 첨부 손실 주의
 
 `post edit` 와 `post comment edit` 는 본문을 통째로 바꾼다.
-새 본문에 기존 첨부의 이미지 마크다운(`![](/files/<id>)`)이나 일반 링크(`[](/files/<id>)`)가 없으면 확인을 요청하고,
+새 본문에 기존 첨부의 이미지 마크다운(`![](/files/<id>)`)이나 일반 링크(`[](dooray://<orgId>/files/<id>)`, 예전 형태 `[](/files/<id>)`)가 없으면 확인을 요청하고,
 TTY 가 아니면 중단된다.
 
 첨부를 지키려면 기존 본문에서 reference 를 먼저 뽑아 새 본문에 포함한다.
 
 ```bash
 # post edit 전
-dooray post get <project> <number> --json | jq -r '.body.content' | grep -oE '!?\[[^]]*\]\(/files/[^)]+\)'
+dooray post get <project> <number> --json | jq -r '.body.content' | grep -oE '!?\[[^]]*\]\((dooray://[^/)]+)?/files/[^)]+\)'
 
 # post comment edit 전
 dooray post comment get <project> <number> <comment-id> --json | jq -r '.body.content'
@@ -182,7 +182,7 @@ dooray post comment get <project> <number> <comment-id> --json | jq -r '.body.co
 `comment file list`는 웹 UI 첨부와 CLI 업로드 링크를 함께 보여주고 `출처` 열로 구분한다.
 
 - `attachment`: 웹 UI 첨부
-- `body-link`: CLI 업로드 링크
+- `body-link`: 본문의 파일 링크. CLI 업로드 링크와 웹 편집기로 본문에 넣은 링크(`dooray://<orgId>/files/<id>`)가 여기 든다
 - `both`: 양쪽에 있는 파일
 
 `--json` 항목은 `{ id, name, size, mimeType, source }` 형식이다.

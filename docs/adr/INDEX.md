@@ -27,7 +27,7 @@ ADR-NNN 내용은 `docs/adr/NNN-*.md` (번호 glob) 또는 아래 목록 링크�
 - [ADR-021](021-member-command-creator-enrich.md) — `member` 명령과 `comment list` Creator 이름 자동 채우기
 - [ADR-022](022-feedback-gh-cli.md) — `dooray feedback` 명령과 GitHub 호출의 `gh` CLI 위임
 - [ADR-023](023-feedback-last-run-tracking.md) — `dooray feedback --last` last-run 추적 (opt-in, 에러시만, 최소 세트, argv 패턴 마스킹)
-- [ADR-024](024-comment-file-synthesis.md) — `dooray post comment file *` (post-level files API와 댓글 PUT 합성)
+- [ADR-024](024-comment-file-synthesis.md) — `dooray post comment file *` (post-level files API와 댓글 PUT 합성, 일반 파일 링크는 `dooray://<orgId>/files/<id>`, Issue #272)
 - [ADR-025](025-post-cc-to-member-group.md) — `post edit/create` cc/to 에 member-group 추가 (full payload PUT과 `type: "group"`)
 - [ADR-026](026-wiki-api-pitfalls.md) — Wiki API 호출 패턴 함정 (`parentPageId` 필수, `subject`/`title` 네이밍, 페이지 수정 3종 endpoint)
 - [ADR-027](027-post-create-template.md) — `post create --template` 정책 (interpolation 기본 true, 사용자 옵션 우선 override, `--field` 사용자 변수 제외)

@@ -32,6 +32,10 @@ describe("extractInlineFileIds", () => {
     expect(extractInlineFileIds('<img src="/files/123">')).toEqual(["123"]);
   });
 
+  it("dooray://<orgId>/files/<id> 링크에서도 id 를 뽑는다", () => {
+    expect(extractInlineFileIds("[a.pdf](dooray://1234/files/123)")).toEqual(["123"]);
+  });
+
   it("숫자가 아닌 경로는 대상이 아니다", () => {
     expect(extractInlineFileIds("/files/abc")).toEqual([]);
   });

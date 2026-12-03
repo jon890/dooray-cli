@@ -1,6 +1,8 @@
 /**
  * Dooray 댓글/post 본문에 첨부 파일을 표시하는 reference.
- * 이미지: `![filename](/files/<fileId>)`, 그 외: `[filename](/files/<fileId>)`
+ * 이미지: `![filename](/files/<fileId>)`, 그 외: `[filename](dooray://<orgId>/files/<fileId>)`
+ * 일반 파일 링크는 웹 편집기가 넣는 형태를 따른다. `/files/<id>` 로 넣으면 웹에서
+ * 정상으로 내려받아지지 않는다 (ADR-024, Issue #272).
  *
  * Dooray 가 댓글 전용 attachment endpoint 를 제공하지 않으므로 (ADR-024)
  * `dooray post comment file upload` 는 post-level 파일 업로드 후 이 헬퍼로
@@ -15,17 +17,25 @@ import { MARKDOWN_MIME } from "./body-input.js";
 
 const IMAGE_FILE_EXTENSION_RE = /\.(png|jpe?g|gif|webp|bmp|svg|avif|heic)$/i;
 
+/**
+ * 파일 링크 주소에서 `/files/<id>` 앞에 올 수 있는 `dooray://<orgId>` 를 받는 정규식 조각.
+ * 예전 CLI 가 넣은 `/files/<id>` 와 웹 편집기·지금 CLI 가 넣는 `dooray://<orgId>/files/<id>` 를 함께 찾는다.
+ */
+export const DOORAY_FILE_URL_PREFIX_SOURCE = "(?:dooray://[^\\s/)]+)?";
+
 export function appendFileReference(
   body: string,
   fileName: string,
   fileId: string,
+  orgId: string,
   mimeType: string = MARKDOWN_MIME,
 ): string {
   const safeName = fileName.replace(/[\[\]]/g, "");
+  const image = IMAGE_FILE_EXTENSION_RE.test(safeName);
   const ref = buildLink(mimeType, {
     text: safeName,
-    url: `/files/${fileId}`,
-    image: IMAGE_FILE_EXTENSION_RE.test(safeName),
+    url: image ? `/files/${fileId}` : `dooray://${orgId}/files/${fileId}`,
+    image,
   });
   if (body.length === 0) return ref;
   const trailing = body.endsWith("\n") ? "" : "\n";
@@ -38,9 +48,11 @@ export interface RemoveFileReferenceResult {
   removed: boolean;
 }
 
-/** `![*](/files/<fileId>)` 와 `[*](/files/<fileId>)` 를 찾는 정규식 조각. */
+/**
+ * `![*](/files/<fileId>)`, `[*](/files/<fileId>)`, `[*](dooray://<orgId>/files/<fileId>)` 를 찾는 정규식 조각.
+ */
 function markdownRefSource(escapedFileId: string): string {
-  return `!?\\[[^\\]]*\\]\\(/files/${escapedFileId}\\)`;
+  return `!?\\[[^\\]]*\\]\\(${DOORAY_FILE_URL_PREFIX_SOURCE}/files/${escapedFileId}\\)`;
 }
 
 /**

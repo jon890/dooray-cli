@@ -1,5 +1,6 @@
 // ADR-057: 본문에 삽입된 파일도 download-all 의 대상으로 삼는다.
 // 마크다운과 HTML 을 구별하지 않는다. 두 형식 모두 `/files/<id>` 문자열을 담는다.
+// `dooray://<orgId>/files/<id>` 링크도 같은 문자열을 담아 함께 찾는다 (ADR-024).
 const INLINE_FILE_REF = /\/files\/(\d+)/g;
 
 /** 본문에서 `/files/<id>` 형태로 참조된 파일 id 를 뽑는다. 순서를 유지하고 중복을 없앤다. */
