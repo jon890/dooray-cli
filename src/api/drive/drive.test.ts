@@ -88,6 +88,34 @@ describe.each([
   });
 });
 
+describe.each([
+  { mode: "공개", client: publicClient },
+  { mode: "웹", client: webClient },
+])("$mode 드라이브 권한 거절 안내", ({ client }) => {
+  it("공유받은 폴더 업로드의 결과 코드 -15400204 를 권한 오류로 보고 원인을 알린다", async () => {
+    fetchMock.mockResolvedValueOnce(fail(-15400204, "No access authority"));
+    await expect(client().listDriveFiles("20", "22")).rejects.toMatchObject({
+      exitCode: 2, message: expect.stringMatching(/No access authority[\s\S]*공유받은 권한에 이 작업/),
+    });
+  });
+
+  it("HTTP 403 을 권한 오류로 보고 원인을 알린다", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ header: { isSuccessful: false, resultCode: -1, resultMessage: "Forbidden" } }, { status: 403 }));
+    await expect(client().listDriveFiles("20", "22")).rejects.toMatchObject({
+      exitCode: 2, message: expect.stringContaining("프로젝트 멤버가 아닐 수 있습니다"),
+    });
+  });
+});
+
+describe("웹 드라이브 세션 만료", () => {
+  it("세션 만료는 드라이브 권한 안내로 바꾸지 않는다", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
+    const error = await webClient().listDriveFiles("20", "22").catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ exitCode: 2 });
+    expect((error as Error).message).not.toContain("공유받은 권한");
+  });
+});
+
 describe("공개 드라이브 API", () => {
   it("프로젝트와 개인 드라이브, root 하위 유형, 모든 페이지를 읽는다", async () => {
     fetchMock.mockResolvedValueOnce(ok({ drive: { id: "20" } }))

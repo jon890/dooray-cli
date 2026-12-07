@@ -2,10 +2,10 @@
 import { apiPath } from "@/api/api-path.js";
 import type { WebContext } from "@/api/web/context.js";
 import { count, identifier, invalidResponse, row, rows, text } from "@/api/web/convert.js";
-import { WebApiResultError } from "@/api/web/http.js";
+import { WebApiResultError, WebSessionExpiredError } from "@/api/web/http.js";
 import { DoorayCliError } from "@/utils/errors.js";
 import { EXIT_AUTH_ERROR, EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
-import { collectDriveFiles, DriveDuplicateError, driveNotFound, driveUploadForm } from "./shared.js";
+import { collectDriveFiles, DriveDuplicateError, DriveForbiddenError, driveNotFound, driveUploadForm } from "./shared.js";
 import type { DriveClient, DriveFile } from "./types.js";
 
 function toPublicDate(value: unknown): string | null {
@@ -47,9 +47,14 @@ async function driveRequest<T>(request: Promise<T>): Promise<T> {
     return await request;
   } catch (error) {
     if (error instanceof WebApiResultError) {
-      if (error.resultCode === -700100) throw new DoorayCliError(error.message, EXIT_AUTH_ERROR);
+      // -15400204 는 공유받은 폴더에 권한 없는 작업(업로드)을 할 때 나왔다(2026-12-07).
+      if (error.resultCode === -700100 || error.resultCode === -15400204) throw new DriveForbiddenError(error.message);
       if (error.status === 404 || error.resultCode === -100201) throw driveNotFound();
       if (error.resultCode === -15100202 || error.resultCode === -100202) throw new DriveDuplicateError();
+    }
+    // HTTP 403 은 WebHttp 가 결과 코드 없이 권한 오류로 먼저 바꾼다. 세션 만료는 그대로 둔다.
+    if (error instanceof DoorayCliError && error.exitCode === EXIT_AUTH_ERROR && !(error instanceof WebSessionExpiredError)) {
+      throw new DriveForbiddenError(error.message);
     }
     throw error;
   }
