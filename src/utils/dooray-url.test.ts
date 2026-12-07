@@ -4,6 +4,7 @@ import {
   parseDoorayWikiUrl,
   parseDoorayMailUrl,
   isLikelyDoorayUrl,
+  parseDoorayDriveUrl,
 } from "./dooray-url.js";
 
 describe("parseDoorayTaskUrl", () => {
@@ -141,5 +142,29 @@ describe("isLikelyDoorayUrl", () => {
   it("URL 아니면 false", () => {
     expect(isLikelyDoorayUrl("my-project")).toBe(false);
     expect(isLikelyDoorayUrl("12345")).toBe(false);
+  });
+});
+
+describe("parseDoorayDriveUrl", () => {
+  it("프로젝트 드라이브 주소는 프로젝트 id 와 폴더 id 를 준다", () => {
+    expect(parseDoorayDriveUrl("https://x.dooray.com/drive/30/22")).toEqual({ projectId: "30", folderId: "22", shared: false });
+    expect(parseDoorayDriveUrl("https://x.dooray.com/drive/30")).toEqual({ projectId: "30", folderId: undefined, shared: false });
+  });
+  it("공유 폴더 화면 주소는 쿼리의 driveId 와 경로의 폴더 id 를 준다", () => {
+    const url = "https://x.dooray.com/drive/shared/views/22?fileType=folder&tenantId=1&driveId=20&parentFileId=21&projectId=30";
+    expect(parseDoorayDriveUrl(url)).toEqual({ driveId: "20", folderId: "22", projectId: "30", shared: true });
+  });
+  it("공유 폴더 화면 주소에 driveId 가 없거나 파일 화면이면 폴더 주소로 보지 않는다", () => {
+    expect(parseDoorayDriveUrl("https://x.dooray.com/drive/shared/views/22?fileType=folder&projectId=30")).toBeNull();
+    expect(parseDoorayDriveUrl("https://x.dooray.com/drive/shared/views/22?fileType=file&driveId=20")).toBeNull();
+    expect(parseDoorayDriveUrl("https://x.dooray.com/drive/shared/views/22?driveId=abc")).toBeNull();
+  });
+  it("공유 폴더 안으로 들어간 주소는 프로젝트 id 와 폴더 id 를 주고 공유 주소로 표시한다", () => {
+    expect(parseDoorayDriveUrl("https://x.dooray.com/drive/shared/30/22")).toEqual({ projectId: "30", folderId: "22", shared: true });
+  });
+  it("Dooray 가 아닌 호스트와 다른 화면 주소는 받지 않는다", () => {
+    expect(parseDoorayDriveUrl("https://example.com/drive/30/22")).toBeNull();
+    expect(parseDoorayDriveUrl("https://x.dooray.com/drive/shared")).toBeNull();
+    expect(parseDoorayDriveUrl("https://x.dooray.com/wiki/30/22")).toBeNull();
   });
 });

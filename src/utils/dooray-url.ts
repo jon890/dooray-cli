@@ -9,6 +9,10 @@ const TASK_PROJECT_TASKS_RE =
 
 const WIKI_URL_RE = /^https?:\/\/[\w.-]+\.dooray\.com\/wiki\/(\d+)\/(\d+)(?:[/?#].*)?$/;
 const DRIVE_URL_RE = /^https?:\/\/[\w.-]+\.dooray\.com\/drive\/(\d+)(?:\/(\d+))?\/?(?:[?#].*)?$/;
+// 공유받은 폴더 안으로 들어간 화면 주소. driveId 가 없어 프로젝트로 드라이브를 찾아야 한다.
+const DRIVE_SHARED_URL_RE = /^https?:\/\/[\w.-]+\.dooray\.com\/drive\/shared\/(\d+)\/(\d+)\/?(?:[?#].*)?$/;
+// 공유 폴더 목록에서 연 화면 주소. 쿼리에 driveId 와 projectId 가 있다.
+const DRIVE_SHARED_VIEW_URL_RE = /^https?:\/\/[\w.-]+\.dooray\.com\/drive\/shared\/views\/(\d+)\/?(?:\?([^#]*))?(?:#.*)?$/;
 const MAIL_SYSTEM_URL_RE =
   /^https?:\/\/[\w.-]+\.dooray\.com\/mail\/systems\/([^/?#]+)\/(\d{15,})(?:[/?#].*)?$/;
 const MAIL_URL_RE =
@@ -58,8 +62,30 @@ export function isLikelyDoorayUrl(input: string): boolean {
   return /^https?:\/\//.test(input);
 }
 
-export function parseDoorayDriveUrl(input: string): { projectId: string; folderId?: string } | null {
+/**
+ * 드라이브 화면 주소를 푼다. `driveId` 가 있으면 프로젝트를 거치지 않고 그 드라이브를 쓴다.
+ * `shared` 는 공유받은 폴더 주소라는 표시다. 프로젝트 멤버가 아니면 프로젝트로 드라이브를 찾지 못한다.
+ */
+export type ParsedDriveUrl =
+  | { projectId: string; folderId?: string; shared: boolean }
+  | { driveId: string; folderId: string; projectId?: string; shared: true };
+
+export function parseDoorayDriveUrl(input: string): ParsedDriveUrl | null {
   const match = DRIVE_URL_RE.exec(input);
-  if (!match) return null;
-  return { projectId: match[1], folderId: match[2] };
+  if (match) return { projectId: match[1], folderId: match[2], shared: false };
+  const shared = DRIVE_SHARED_URL_RE.exec(input);
+  if (shared) return { projectId: shared[1], folderId: shared[2], shared: true };
+  const view = DRIVE_SHARED_VIEW_URL_RE.exec(input);
+  if (view) {
+    const query = new URLSearchParams(view[2] ?? "");
+    const driveId = query.get("driveId");
+    const projectId = query.get("projectId");
+    const fileType = query.get("fileType");
+    // 폴더가 아닌 파일 화면이거나 driveId 가 없으면 폴더를 가리킬 수 없다.
+    if (!driveId || !/^\d+$/.test(driveId) || (fileType !== null && fileType !== "folder")) return null;
+    const parsed: ParsedDriveUrl = { driveId, folderId: view[1], shared: true };
+    if (projectId && /^\d+$/.test(projectId)) parsed.projectId = projectId;
+    return parsed;
+  }
+  return null;
 }

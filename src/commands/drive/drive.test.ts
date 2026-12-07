@@ -251,6 +251,54 @@ describe("drive list", () => {
   });
 });
 
+describe("공유받은 폴더 주소", () => {
+  const view = "https://example.dooray.com/drive/shared/views/22?fileType=folder&tenantId=1&driveId=20&parentFileId=21&projectId=30";
+
+  it("공유 폴더 화면 주소의 driveId 를 그대로 써서 프로젝트 조회 없이 목록과 업로드를 한다", async () => {
+    await run("list", view, "--json");
+    expect(JSON.parse(stdout)).toEqual([file, folder]);
+    await run("upload", view, "--file", "new.txt", "--quiet");
+    expect(mocks.client.getDriveByProject).not.toHaveBeenCalled();
+    expect(mocks.client.listDriveFiles.mock.calls[0]).toEqual(["20", "22"]);
+    expect(mocks.client.uploadDriveFile).toHaveBeenCalledWith("20", "22", "new.txt");
+  });
+
+  it("웹 방식에서도 공유 폴더 화면 주소로 프로젝트 조회 없이 목록을 읽는다", async () => {
+    mocks.getConfig.mockResolvedValue({ authMode: "web" });
+    await run("list", view, "--quiet");
+    expect(stdout).toBe("12\n13\n");
+    expect(mocks.client.getDriveByProject).not.toHaveBeenCalled();
+  });
+
+  it("driveId 없는 공유 폴더 주소는 프로젝트로 드라이브를 찾는다", async () => {
+    await run("list", "https://example.dooray.com/drive/shared/30/22", "--json");
+    expect(mocks.client.getDriveByProject).toHaveBeenCalledWith("30");
+    expect(mocks.client.listDriveFiles).toHaveBeenCalledWith("20", "22");
+  });
+
+  it("프로젝트 드라이브 조회가 권한으로 막히면 공유 폴더 화면 주소를 넘기라고 알린다", async () => {
+    // run() 이 모듈을 다시 읽으므로 오류 클래스도 호출 시점에 가져와야 instanceof 가 맞는다.
+    mocks.client.getDriveByProject.mockImplementation(async () => {
+      const { DriveForbiddenError } = await import("@/api/drive/shared.js");
+      throw new DriveForbiddenError("프로젝트 드라이브 조회 실패 (403): No access authority.");
+    });
+    for (const target of ["https://example.dooray.com/drive/shared/30/22", "project"]) {
+      await expect(run("list", target, "--folder", "22")).rejects.toMatchObject({
+        exitCode: 2,
+        message: expect.stringMatching(/No access authority[\s\S]*driveId 가 담긴 화면 주소/),
+      });
+    }
+    expect(mocks.client.listDriveFiles).not.toHaveBeenCalled();
+  });
+
+  it("프로젝트 드라이브 조회의 권한 외 오류는 안내를 덧붙이지 않고 그대로 낸다", async () => {
+    mocks.client.getDriveByProject.mockRejectedValue(new DoorayCliError("프로젝트 드라이브 조회 실패 (500)", 1));
+    await expect(run("list", "https://example.dooray.com/drive/shared/30/22")).rejects.toMatchObject({
+      exitCode: 1, message: "프로젝트 드라이브 조회 실패 (500)",
+    });
+  });
+});
+
 describe("drive upload", () => {
   it("새 이름이면 --new-version 을 줘도 새 파일을 만들고 ID를 출력한다", async () => {
     await run("upload", link, "--file", "new.txt", "--new-version", "--quiet");

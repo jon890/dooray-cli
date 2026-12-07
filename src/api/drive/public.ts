@@ -7,19 +7,21 @@ import { assertPublicApiSuccess, fileStatusExitCode, PublicApiResultError, type 
 import { normalizeDoorayMessage } from "@/utils/dooray-message.js";
 import { DoorayCliError } from "@/utils/errors.js";
 import { EXIT_API_ERROR, EXIT_AUTH_ERROR } from "@/utils/exit-codes.js";
-import { collectDriveFiles, DriveDuplicateError, driveNotFound, driveUploadForm } from "./shared.js";
+import { collectDriveFiles, DriveDuplicateError, DriveForbiddenError, driveNotFound, driveUploadForm } from "./shared.js";
 import type { DriveClient, DriveFile, DriveUploadResult, DriveVersionResult } from "./types.js";
 
 type FileList = DoorayApiResponse<DriveFile[]> & { totalCount: number };
 type DriveSummary = { id: string; type: string };
+// 권한 거절: HTTP 200 본문의 결과 코드. -15400204 는 공유받은 폴더에 권한 없는 작업을 할 때 나왔다(2026-12-07).
+const FORBIDDEN_RESULT_CODES = new Set([-15700100, -15400204]);
 
 async function readEnvelope<T extends DoorayApiResponse<unknown>>(response: Response): Promise<T> {
   const body = parseJsonPreservingLargeIntegers(await response.text()) as T;
   try {
     assertPublicApiSuccess(body?.header);
   } catch (error) {
-    if (error instanceof PublicApiResultError && error.resultCode === -15700100) {
-      throw new DoorayCliError(error.message, EXIT_AUTH_ERROR);
+    if (error instanceof PublicApiResultError && FORBIDDEN_RESULT_CODES.has(error.resultCode)) {
+      throw new DriveForbiddenError(error.message);
     }
     throw error;
   }
@@ -34,7 +36,8 @@ async function rejectBadStatus(response: Response, label: string, meta = false):
   const body = await response.json().catch(() => null);
   const message = body?.header?.resultMessage;
   const detail = typeof message === "string" ? `: ${normalizeDoorayMessage(message)}` : "";
-  const code = response.status === 401 || response.status === 403 ? EXIT_AUTH_ERROR : fileStatusExitCode(response.status);
+  if (response.status === 403) throw new DriveForbiddenError(`${label} 실패 (403)${detail}`);
+  const code = response.status === 401 ? EXIT_AUTH_ERROR : fileStatusExitCode(response.status);
   throw new DoorayCliError(`${label} 실패 (${response.status})${detail}`, code);
 }
 
