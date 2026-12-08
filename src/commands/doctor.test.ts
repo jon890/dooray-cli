@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getProjects: vi.fn(),
   getMe: vi.fn(),
   ensureMe: vi.fn(),
+  checkMailLogin: vi.fn(),
 }));
 
 vi.mock("../config/store.js", () => ({
@@ -43,6 +44,7 @@ vi.mock("../cache/store.js", () => ({
 }));
 vi.mock("../api/dooray-client.js", () => ({ createClient: () => ({ getMe: mocks.getMe }) }));
 vi.mock("../resolvers/me.js", () => ({ ensureMe: mocks.ensureMe }));
+vi.mock("@/api/mail/login-check.js", () => ({ checkMailLogin: mocks.checkMailLogin }));
 
 let output: string[];
 const originalExitCode = process.exitCode;
@@ -57,6 +59,11 @@ beforeEach(() => {
   mocks.getProjects.mockResolvedValue([]);
   mocks.getMe.mockResolvedValue({ result: { name: "홍길동" } });
   mocks.ensureMe.mockResolvedValue({ name: "홍길동" });
+  mocks.checkMailLogin.mockResolvedValue({
+    status: "not-configured",
+    message: "메일 인증 정보가 설정되어 있지 않습니다.",
+    fix: "dooray setup 에서 메일을 사용하도록 하고 메일 주소와 앱 비밀번호를 저장하세요.",
+  });
   output = [];
   vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
     output.push(args.join(" "));
@@ -310,4 +317,54 @@ it("텍스트 진단은 연결 응답을 기다리기 전에 설정과 보안을
   });
   expect(await runDoctor()).toContain("✅ 성공");
   expect(process.exitCode).toBe(0);
+});
+
+describe("doctor 메일 연결", () => {
+  const authFailed = {
+    status: "auth-failed",
+    message: "메일(IMAP) 인증에 실패했습니다. 저장된 앱 비밀번호가 맞지 않거나 만료되었습니다.",
+    fix: "Dooray 메일 설정에서 앱 비밀번호를 새로 발급한 뒤 dooray setup 으로 다시 저장하세요.",
+  };
+
+  it("메일 설정이 없으면 설정 안 됨과 설정 방법만 보이고 성공으로 끝난다", async () => {
+    mocks.getConfig.mockResolvedValue({ state: "ok", config: validConfig });
+    const text = await runDoctor();
+    expect(text).toContain("📧 메일 연결 테스트");
+    expect(text).toContain("메일(IMAP): 설정 안 됨");
+    expect(text).toContain("할 일: dooray setup");
+    expect(process.exitCode).toBe(0);
+  });
+
+  it("로그인 성공을 텍스트와 JSON 에 보인다", async () => {
+    mocks.getConfig.mockResolvedValue({ state: "ok", config: validConfig });
+    mocks.checkMailLogin.mockResolvedValue({ status: "ok", message: "메일(IMAP) 로그인에 성공했습니다." });
+    expect(await runDoctor()).toContain("메일(IMAP): ✅ 로그인 성공");
+    output = [];
+    const payload = JSON.parse(await runDoctor(["--json"]));
+    expect(payload.mailLogin).toBe("ok");
+    expect(payload.checks).toContainEqual({ id: "mail-login", status: "pass", message: "메일(IMAP) 로그인에 성공했습니다." });
+  });
+
+  it("인증 실패는 API 가 정상이어도 실패로 끝내고 할 일을 안내한다", async () => {
+    mocks.getConfig.mockResolvedValue({ state: "ok", config: validConfig });
+    mocks.checkMailLogin.mockResolvedValue(authFailed);
+    const text = await runDoctor();
+    expect(text).toContain("✅ 성공");
+    expect(text).toContain("메일(IMAP): ❌ 인증 실패");
+    expect(text).toContain(`할 일: ${authFailed.fix}`);
+    expect(text).toContain("진단에서 실패한 항목을 확인하세요");
+    expect(process.exitCode).toBe(1);
+    output = [];
+    const payload = JSON.parse(await runDoctor(["--json"]));
+    expect(payload.mailLogin).toBe("auth-failed");
+    expect(payload.checks).toContainEqual({ id: "mail-login", ...authFailed, status: "fail" });
+    expect(process.exitCode).toBe(1);
+  });
+
+  it("설정 파일을 읽지 못하면 메일 로그인을 시도하지 않는다", async () => {
+    mocks.getConfig.mockResolvedValue({ state: "absent" });
+    const payload = JSON.parse(await runDoctor(["--json"]));
+    expect(payload.mailLogin).toBe("skipped");
+    expect(mocks.checkMailLogin).not.toHaveBeenCalled();
+  });
 });

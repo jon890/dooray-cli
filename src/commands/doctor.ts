@@ -14,6 +14,7 @@ import { createClient } from "../api/dooray-client.js";
 import { isConfigComplete, WEB_AUTH_WARNING } from "../config/web-auth.js";
 import type { Config } from "../config/types.js";
 import { WEB_ONLY_COMMANDS } from "@/commands/web-support.js";
+import { checkMailLogin, type MailLoginResult } from "@/api/mail/login-check.js";
 
 function formatSkillStatus(status: SkillStatus): string {
   switch (status.status) {
@@ -58,6 +59,26 @@ interface DoctorCheck {
   status: "pass" | "warn" | "fail";
   message: string;
   fix?: string;
+}
+
+/** 메일은 선택 기능이라 설정하지 않은 경우는 통과로 둔다. 로그인을 시도해 안 되면 실패다. */
+function toMailCheck(result: MailLoginResult): DoctorCheck {
+  const status = result.status === "ok" || result.status === "not-configured" ? "pass"
+    : result.status === "incomplete" ? "warn"
+    : "fail";
+  return { id: "mail-login", status, message: result.message, ...(result.fix && { fix: result.fix }) };
+}
+
+function printMailResult(result: MailLoginResult): void {
+  const line = result.status === "ok" ? chalk.green("✅ 로그인 성공")
+    : result.status === "not-configured" ? chalk.gray("설정 안 됨")
+    : result.status === "incomplete" ? chalk.yellow("⚠️ 설정이 덜 됨")
+    : result.status === "auth-failed" ? chalk.red("❌ 인증 실패")
+    : result.status === "timeout" ? chalk.red("❌ 응답 없음")
+    : chalk.red("❌ 연결 실패");
+  console.log(`  메일(IMAP): ${line}`);
+  if (result.status !== "ok" && result.status !== "not-configured") console.log(`  ${result.message}`);
+  if (result.fix) console.log(`  할 일: ${result.fix}`);
 }
 
 /** API 키 방식의 연결 확인과 별도로 웹 전용 명령의 쿠키 설정만 살핀다. */
@@ -171,6 +192,15 @@ export const doctorCommand = new Command("doctor")
       id: "api-connection", status: apiConnection === "ok" ? "pass" : "fail",
       message: probe!.message,
     });
+    if (!json && complete) {
+      if (apiConnection === "ok") console.log(`  연결:     ${chalk.green("✅ 성공")} (${probe?.name})`);
+      else console.log(chalk.red(`  연결:     ❌ 실패 — ${probe?.message}`));
+    }
+
+    // 메일은 API 인증과 따로 IMAP 앱 비밀번호를 쓴다. 비밀번호를 바꾸면 이것만 끊길 수 있어 로그인까지 확인한다.
+    if (!json && config.state === "ok") console.log(chalk.bold("\n📧 메일 연결 테스트\n"));
+    const mail = config.state === "ok" ? await checkMailLogin(config.config) : undefined;
+    if (mail) checks.push(toMailCheck(mail));
     process.exitCode = checks.some((check) => check.status === "fail") ? 1 : 0;
     if (json) {
       const payload: Record<string, unknown> = {
@@ -191,17 +221,14 @@ export const doctorCommand = new Command("doctor")
       // 진단 명령이므로 「설정이 되었는가」 와 「실제로 접속되는가」 를 함께 낸다.
       // 설정이 갖춰지지 않아 시도하지 않은 경우를 skipped 로 구분한다.
       payload.apiConnection = apiConnection;
+      payload.mailLogin = mail?.status ?? "skipped";
       payload.checks = checks;
       payload.skill = await inspectSkill(createSkillManagerContext());
       console.log(JSON.stringify(payload, null, 2));
       return;
     }
 
-    // API connection test
-    if (complete) {
-      if (apiConnection === "ok") console.log(`  연결:     ${chalk.green("✅ 성공")} (${probe?.name})`);
-      else console.log(chalk.red(`  연결:     ❌ 실패 — ${probe?.message}`));
-    }
+    if (mail) printMailResult(mail);
 
     // Cache checks
     const stats = await getCacheStats();
