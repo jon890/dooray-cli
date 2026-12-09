@@ -10,6 +10,7 @@ import { printJson } from "../../formatters/table.js";
 import { startSpinner, stopSpinner } from "../../utils/spinner.js";
 import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_API_ERROR, EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
+import { messengerFileHelp, messengerFileOption, SAVE_SESSION, sendThreadFiles } from "@/commands/messenger/send-files.js";
 
 export const messengerThreadSendCommand = new Command("thread-send")
   .description("메신저 대화방에 스레드를 열어 전송 (--body 없으면 $EDITOR)")
@@ -19,6 +20,8 @@ export const messengerThreadSendCommand = new Command("thread-send")
   .option("--body-file <path>", "본문 파일 경로 (- 입력 시 stdin에서 읽기)")
   .option("--thread-body <text>", "스레드 첫 메시지 (- 입력 시 stdin에서 읽기)")
   .option("--thread-body-file <path>", "스레드 첫 메시지 파일 경로 (- 입력 시 stdin에서 읽기)")
+  .addOption(messengerFileOption())
+  .addHelpText("after", `\n${messengerFileHelp}\n${SAVE_SESSION}\n\n예시\n  dooray messenger thread-send --channel "배포알림" --body "배포" --file ./report.html\n`)
   .action(async (opts) => {
     if (!opts.channel) {
       throw new DoorayCliError("--channel 옵션은 필수입니다.", EXIT_PARAM_ERROR);
@@ -33,6 +36,10 @@ export const messengerThreadSendCommand = new Command("thread-send")
     }
 
     const globalOpts = messengerThreadSendCommand.optsWithGlobals() as OutputOptions;
+    if (opts.file?.length) {
+      await sendThreadFiles(opts, globalOpts, (client) => resolveMessengerChannel(client, opts.channel));
+      return;
+    }
     const config = await getConfigOrThrow();
     const client = createClient(config);
 

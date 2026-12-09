@@ -119,6 +119,8 @@ export interface MessengerClient {
 export interface MessengerWebFileClient {
   findDirectMessengerChannel(organizationMemberId: string): Promise<string | undefined>;
   sendMessengerFile(channelId: string, fileName: string, blob: Blob): Promise<MessengerFileSendResult>;
+  /** 부모 로그의 스레드 채널 id. 이미 있으면 그 채널을 돌려준다. */
+  openMessengerThread(channelId: string, logId: string): Promise<string>;
 }
 
 export interface MessengerSentMessage {

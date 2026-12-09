@@ -1,0 +1,37 @@
+{
+  "name": "messenger-file-send-2",
+  "description": "스레드에 파일을 보내고 대화방 목록에 웹 주소를 붙인다",
+  "pr_scope": "thread-send 의 파일 전송과 messenger channels 의 대화방 웹 주소를 완성한다.",
+  "deferred": [],
+  "status": "pending",
+  "created_at": "2026-12-09",
+  "spec": "docs/features/messenger-file-send/spec.md",
+  "design": "docs/features/messenger-file-send/design.md",
+  "verification_plan": "verification-plan.md",
+  "requirements": [
+    "REQ2",
+    "REQ4",
+    "REQ6",
+    "REQ7",
+    "REQ9",
+    "REQ10",
+    "REQ11",
+    "REQ12"
+  ],
+  "total_phases": 2,
+  "current_phase": 2,
+  "phases": [
+    {
+      "number": 1,
+      "file": "phase-01.md",
+      "execution_profile": "standard",
+      "requirements": ["REQ2", "REQ4", "REQ6", "REQ7", "REQ9", "REQ12"]
+    },
+    {
+      "number": 2,
+      "file": "phase-02.md",
+      "execution_profile": "standard",
+      "requirements": ["REQ10", "REQ11", "REQ12"]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Command } from "commander";
@@ -198,6 +198,263 @@ test("받는 사람과 기존 1:1 대화방이 없으면 먼저 대화를 시작
     .rejects.toMatchObject({ exitCode: 3, message: expect.stringMatching(/웹 세션.*1:1 대화/) });
   expect(reply.mock.calls.map(([request]) => request.method)).toEqual(["GET", "GET", "GET"]);
   expect(stdout).not.toHaveBeenCalled();
+});
+
+const threadId = "thread-1";
+const threadTarget = ["thread-send", "--channel", channelId];
+const htmlFile = { id: "file-1", title: "보고서.html", fileName: "보고서.html", fileSize: 3, mimeType: "text/html" };
+const emptyFile = { id: "file-2", title: "empty.unknown", fileName: "empty.unknown", fileSize: 0, mimeType: "application/octet-stream" };
+
+function threadOpened() {
+  return [
+    sent({ id: "member-1" }),
+    sent({ channelId: threadId }),
+  ] as const;
+}
+
+test("대화방 글, 스레드 첫 글, 파일 둘을 웹 세션으로 순서대로 보내고 JSON 배열로 출력한다", async () => {
+  reply.mockResolvedValueOnce(sent({ id: "parent-1", channelId }))
+    .mockResolvedValueOnce(threadOpened()[0])
+    .mockResolvedValueOnce(threadOpened()[1])
+    .mockResolvedValueOnce(sent({ id: "thread-text-1", channelId: threadId }))
+    .mockResolvedValueOnce(sent({ id: "file-log-1", channelId: threadId, file: htmlFile }))
+    .mockResolvedValueOnce(sent({ id: "file-log-2", channelId: threadId, file: emptyFile }));
+
+  await run([...threadTarget, "--body", "배포", "--thread-body", "첫 글", "--file", report, "--file", empty], "--json");
+
+  expect(calls()).toEqual([
+    `/messenger/v1/api/channelLogs/${channelId}`,
+    "/messenger/v1/api/members/me",
+    "/messenger/v1/api/thread-channels",
+    `/messenger/v1/api/channelLogs/${threadId}`,
+    uploadPath(threadId),
+    uploadPath(threadId),
+  ]);
+  expect(calls().some((path) => path.includes("threads/create-and-send"))).toBe(false);
+  for (const [request] of reply.mock.calls) expect(request.headers.has("Authorization")).toBe(false);
+  expect(openInEditor).not.toHaveBeenCalled();
+  expect(await reply.mock.calls[0]![0].json()).toMatchObject({ text: "배포" });
+  expect(await reply.mock.calls[3]![0].json()).toMatchObject({ text: "첫 글" });
+  expect(JSON.parse(String(stdout.mock.lastCall?.[0]))).toEqual([
+    { id: "parent-1", channelId },
+    { id: "thread-text-1", channelId: threadId },
+    { id: "file-log-1", channelId: threadId, file: htmlFile },
+    { id: "file-log-2", channelId: threadId, file: emptyFile },
+  ]);
+});
+
+test("스레드 첫 글을 생략하면 대화방 글과 파일만 보낸다", async () => {
+  reply.mockResolvedValueOnce(sent({ id: "parent-1", channelId }))
+    .mockResolvedValueOnce(sent({ id: "member-1" }))
+    .mockResolvedValueOnce(sent({ channelId: threadId }))
+    .mockResolvedValueOnce(sent({ id: "file-log-1", channelId: threadId, file: htmlFile }));
+
+  await run([...threadTarget, "--body", "배포", "--file", report], "--json");
+
+  expect(calls()).toEqual([
+    `/messenger/v1/api/channelLogs/${channelId}`,
+    "/messenger/v1/api/members/me",
+    "/messenger/v1/api/thread-channels",
+    uploadPath(threadId),
+  ]);
+  expect(JSON.parse(String(stdout.mock.lastCall?.[0]))).toEqual([
+    { id: "parent-1", channelId },
+    { id: "file-log-1", channelId: threadId, file: htmlFile },
+  ]);
+});
+
+test("기존 로그에 스레드를 열면 부모 대화방에 글을 보내지 않고 quiet 은 스레드 채널 id 만 낸다", async () => {
+  reply.mockResolvedValueOnce(sent({ id: "member-1" }))
+    .mockResolvedValueOnce(sent({ channelId: threadId }))
+    .mockResolvedValueOnce(sent({ id: "thread-text-1", channelId: threadId }))
+    .mockResolvedValueOnce(sent({ id: "file-log-1", channelId: threadId, file: htmlFile }));
+
+  await run([...threadTarget, "--log", "1111111111111111111", "--body", "첫 글", "--file", report], "--quiet");
+
+  expect(calls()).toEqual([
+    "/messenger/v1/api/members/me",
+    "/messenger/v1/api/thread-channels",
+    `/messenger/v1/api/channelLogs/${threadId}`,
+    uploadPath(threadId),
+  ]);
+  expect(calls().some((path) => path.includes(channelId))).toBe(false);
+  expect(stdout.mock.calls.map(([text]) => text).join("")).toBe(`${threadId}\n`);
+});
+
+test("기존 로그에 파일만 주면 스레드에는 파일만 있고 편집기를 열지 않는다", async () => {
+  reply.mockResolvedValueOnce(sent({ id: "member-1" }))
+    .mockResolvedValueOnce(sent({ channelId: threadId }))
+    .mockResolvedValueOnce(sent({ id: "file-log-1", channelId: threadId, file: htmlFile }));
+
+  await run([...threadTarget, "--log", "1111111111111111111", "--file", report]);
+
+  expect(calls()).toEqual([
+    "/messenger/v1/api/members/me",
+    "/messenger/v1/api/thread-channels",
+    uploadPath(threadId),
+  ]);
+  expect(openInEditor).not.toHaveBeenCalled();
+});
+
+test("파일만 주고 대화방 글과 로그가 없으면 요청 없이 거절한다", async () => {
+  await expect(run([...threadTarget, "--file", report])).rejects.toMatchObject({
+    exitCode: 3,
+    message: "스레드를 달 대화방 글이 없습니다. --log 또는 --body 나 --body-file 을 지정하세요.",
+  });
+  expect(reply).not.toHaveBeenCalled();
+  expect(getConfig).not.toHaveBeenCalled();
+  expect(openInEditor).not.toHaveBeenCalled();
+});
+
+test("본문 파일은 대화방 글로 인정한다", async () => {
+  const bodyPath = join(folder, "body.txt");
+  await writeFile(bodyPath, "파일 본문");
+  reply.mockResolvedValueOnce(sent({ id: "parent-1", channelId }))
+    .mockResolvedValueOnce(sent({ id: "member-1" }))
+    .mockResolvedValueOnce(sent({ channelId: threadId }))
+    .mockResolvedValueOnce(sent({ id: "file-log-1", channelId: threadId, file: htmlFile }));
+
+  await run([...threadTarget, "--body-file", bodyPath, "--file", report], "--json");
+
+  expect(await reply.mock.calls[0]![0].json()).toMatchObject({ text: "파일 본문" });
+  expect(JSON.parse(String(stdout.mock.lastCall?.[0]))).toEqual([
+    { id: "parent-1", channelId },
+    { id: "file-log-1", channelId: threadId, file: htmlFile },
+  ]);
+});
+
+test("공백만 있는 대화방 글은 요청 전에 거절한다", async () => {
+  await expect(run([...threadTarget, "--body", "   ", "--file", report])).rejects.toMatchObject({
+    exitCode: 3,
+    message: "빈 메시지는 전송할 수 없습니다.",
+  });
+  expect(reply).not.toHaveBeenCalled();
+  expect(getConfig).not.toHaveBeenCalled();
+});
+
+test("없는 파일 경로면 스레드 요청 없이 거절한다", async () => {
+  const missing = join(folder, "missing.txt");
+  await expect(run([...threadTarget, "--body", "배포", "--file", missing])).rejects.toMatchObject({
+    exitCode: 3,
+    message: expect.stringContaining(JSON.stringify(missing)),
+  });
+  expect(reply).not.toHaveBeenCalled();
+  expect(getConfig).not.toHaveBeenCalled();
+});
+
+test("세션이 없으면 스레드 파일을 보내지 않고 저장 방법을 안내한다", async () => {
+  getConfig.mockResolvedValue({ state: "ok", config: { ...config, sessionCookie: undefined } });
+  await expect(run([...threadTarget, "--body", "배포", "--file", report])).rejects.toMatchObject({
+    exitCode: 3,
+    message: expect.stringContaining("dooray config set session-cookie -"),
+  });
+  expect(reply).not.toHaveBeenCalled();
+});
+
+test("테넌트를 정할 수 없으면 스레드 파일을 보내지 않고 설정을 안내한다", async () => {
+  getConfig.mockResolvedValue({ state: "ok", config: { ...config, tenantName: "example" } });
+  await expect(run([...threadTarget, "--body", "배포", "--file", report])).rejects.toMatchObject({
+    exitCode: 4,
+    message: expect.stringContaining("dooray setup"),
+  });
+  expect(reply).not.toHaveBeenCalled();
+});
+
+test("두 번째 파일 업로드가 거절되면 세 번째를 보내지 않고 남은 파일 예시를 낸다", async () => {
+  const note = join(folder, "note.txt");
+  await writeFile(note, "n");
+  reply.mockResolvedValueOnce(sent({ id: "parent-1", channelId }))
+    .mockResolvedValueOnce(sent({ id: "member-1" }))
+    .mockResolvedValueOnce(sent({ channelId: threadId }))
+    .mockResolvedValueOnce(sent({ id: "file-log-1", channelId: threadId, file: htmlFile }))
+    .mockResolvedValueOnce(Response.json(
+      { header: { isSuccessful: false, resultMessage: "서버가 파일을 거절했습니다." } },
+      { status: 413 },
+    ));
+
+  const result = run([...threadTarget, "--body", "배포", "--file", report, "--file", empty, "--file", note], "--json");
+  await expect(result).rejects.toMatchObject({
+    exitCode: 1,
+    message: expect.stringContaining('보낸 메시지 log-id: parent-1, file-log-1\n보내지 못한 파일: "empty.unknown", "note.txt"'),
+  });
+  await expect(result).rejects.toThrow("서버가 파일을 거절했습니다.");
+  const message = await result.then(() => "", (error: Error) => error.message);
+  expect(message).toContain(`스레드 채널 id: ${threadId}`);
+  expect(message).toContain(`--file ${JSON.stringify(empty)}`);
+  expect(message).toContain(`--file ${JSON.stringify(note)}`);
+  expect(calls()).toEqual([
+    `/messenger/v1/api/channelLogs/${channelId}`,
+    "/messenger/v1/api/members/me",
+    "/messenger/v1/api/thread-channels",
+    uploadPath(threadId),
+    uploadPath(threadId),
+  ]);
+  expect(stdout).not.toHaveBeenCalled();
+});
+
+test("스레드를 연 뒤 업로드가 세션 만료면 남은 파일 예시와 저장 안내를 함께 낸다", async () => {
+  reply.mockResolvedValueOnce(sent({ id: "parent-1", channelId }))
+    .mockResolvedValueOnce(sent({ id: "member-1" }))
+    .mockResolvedValueOnce(sent({ channelId: threadId }))
+    .mockResolvedValueOnce(Response.json(
+      { header: { isSuccessful: false, resultMessage: "인증이 필요합니다." } },
+      { status: 401 },
+    ));
+
+  const result = run([...threadTarget, "--body", "배포", "--file", report], "--json");
+  await expect(result).rejects.toMatchObject({
+    exitCode: 3,
+    message: expect.stringContaining(`보낸 메시지 log-id: parent-1\n보내지 못한 파일: "보고서.html"`),
+  });
+  const message = await result.then(() => "", (error: Error) => error.message);
+  expect(message).toContain(`스레드 채널 id: ${threadId}`);
+  expect(message).toContain(`--file ${JSON.stringify(report)}`);
+  expect(message).toContain("dooray config set session-cookie -");
+  expect(stdout).not.toHaveBeenCalled();
+});
+
+test("스레드 채널을 열지 못하면 파일을 올리지 않고 재시도 예시를 내지 않는다", async () => {
+  reply.mockResolvedValueOnce(sent({ id: "parent-1", channelId }))
+    .mockResolvedValueOnce(sent({ id: "member-1" }))
+    .mockResolvedValueOnce(Response.json({ header: { isSuccessful: false, resultMessage: "스레드를 열지 못했습니다." } }));
+
+  const result = run([...threadTarget, "--body", "배포", "--file", report], "--json");
+  await expect(result).rejects.toMatchObject({
+    exitCode: 1,
+    message: expect.stringContaining("보낸 메시지 log-id: parent-1"),
+  });
+  const message = await result.then(() => "", (error: Error) => error.message);
+  expect(message).toContain("스레드 채널 id: 없음");
+  expect(message).not.toContain("channel-send");
+  expect(calls().some((path) => path.endsWith("/file"))).toBe(false);
+  expect(stdout).not.toHaveBeenCalled();
+});
+
+test("파일을 주지 않으면 편집기를 열고 공개 API로 스레드를 만들며 JSON은 배열이 아니다", async () => {
+  const result = { id: "log-1", channelId: threadId };
+  reply.mockResolvedValueOnce(Response.json({ header: { isSuccessful: true }, result }));
+  await run(threadTarget, "--json");
+  expect(openInEditor).toHaveBeenCalledExactlyOnceWith("");
+  expect(calls()[0]).toContain("threads/create-and-send");
+  expect(reply.mock.calls[0]![0].headers.has("Authorization")).toBe(true);
+  expect(Array.isArray(JSON.parse(String(stdout.mock.lastCall?.[0])))).toBe(false);
+});
+
+test("thread-send 도움말에 파일 전송과 세션 저장 안내가 있다", async () => {
+  vi.resetModules();
+  const { messengerThreadSendCommand } = await import("./thread-send.js");
+  messengerThreadSendCommand.outputHelp();
+  const help = stdout.mock.calls.map(([text]) => String(text)).join("");
+  expect(help).toContain("--file");
+  expect(help).toContain("session-cookie");
+  expect(help).toContain("공식 API 문서에 없는 경로");
+});
+
+test("참조 문서에 스레드 파일 순서와 실패 시 재전송 안내가 있다", async () => {
+  const doc = await readFile(new URL("../../../skills/dooray-cli/references/messenger.md", import.meta.url), "utf8");
+  expect(doc).toContain("대화방 글, 스레드 첫 글, 스레드 파일");
+  expect(doc).toContain("channel-send --channel");
+  expect(doc).toContain("종료 코드 3");
 });
 
 test("파일 없이 본문을 생략하면 기존처럼 편집기를 열고 API 키로 보내며 JSON 객체를 출력한다", async () => {

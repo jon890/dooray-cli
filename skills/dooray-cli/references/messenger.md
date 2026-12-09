@@ -96,6 +96,14 @@ dooray messenger channel-send --channel "$THREAD" --body "배포 완료"
 
 `send`와 `channel-send`는 `--file`을 여러 번 받는다. 본문 옵션을 함께 주면 글을 먼저 보내고, 파일을 입력 순서대로 하나씩 보낸다. 파일만 주면 편집기를 열지 않는다.
 
+`thread-send`도 `--file`을 받는다. 순서는 대화방 글, 스레드 첫 글, 스레드 파일이다. `--log`로 기존 메시지에 스레드를 열면 그 로그의 스레드에 파일을 붙이고, 스레드 첫 글은 `--body`나 `--body-file`이다. `--log`도 `--body`도 `--body-file`도 없으면 요청 없이 종료 코드 3이다. 스레드 첫 글은 없어도 된다.
+
+```bash
+dooray messenger thread-send --channel "배포알림" --body "배포" --thread-body "첫 글" --file ./report.html
+```
+
+`--quiet`은 스레드 채널 id 한 줄이다. 중간에 실패하면 stderr의 `channel-send --channel <스레드 채널 id> --file ...` 예시로 남은 파일을 그 스레드에 보낸다. 이미 보낸 메시지는 지우지 않는다.
+
 ```bash
 dooray messenger send --to user@example.com --file ./report.html
 dooray messenger channel-send --channel "배포알림" --body "검증 결과" --file ./report.html --file ./results.txt
