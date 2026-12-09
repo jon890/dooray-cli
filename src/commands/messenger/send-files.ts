@@ -140,13 +140,13 @@ export async function sendThreadFiles(
     let parentLogId: string;
     if (options.log) {
       parentLogId = options.log;
-    } else if (parentText !== undefined) {
+    } else {
+      const text = parentText;
+      if (text === undefined) throw new DoorayCliError(NO_THREAD_PARENT, EXIT_PARAM_ERROR);
       sending = true;
-      const { result } = await client.sendChannelMessage(channelId, parentText);
+      const { result } = await client.sendChannelMessage(channelId, text);
       parentLogId = result.id;
       sent.push({ id: result.id, channelId: result.channelId ?? channelId });
-    } else {
-      throw new DoorayCliError(NO_THREAD_PARENT, EXIT_PARAM_ERROR);
     }
     sending = true;
     threadChannelId = await client.openMessengerThread(channelId, parentLogId);
@@ -157,12 +157,6 @@ export async function sendThreadFiles(
     for (const file of files) {
       sent.push(await client.sendMessengerFile(threadChannelId, file.name, file.blob));
       sentFileCount += 1;
-    }
-
-    if (output.json) printJson(sent);
-    else if (output.quiet) process.stdout.write(`${sanitizeForTerminal(threadChannelId)}\n`);
-    else {
-      for (const { id } of sent) process.stdout.write(`메시지를 전송했습니다 (log-id: ${sanitizeForTerminal(id)})\n`);
     }
   } catch (error) {
     const failure = error instanceof WebSessionExpiredError
@@ -179,10 +173,18 @@ export async function sendThreadFiles(
       `스레드 채널 id: ${threadChannelId ? sanitizeForTerminal(threadChannelId) : "없음"}`,
     ];
     if (threadChannelId) {
+      const channel = JSON.stringify(sanitizeForTerminal(threadChannelId));
       const flags = pendingFiles.map(({ path }) => `--file ${JSON.stringify(path)}`).join(" ");
-      lines.push(`남은 파일: dooray messenger channel-send --channel ${sanitizeForTerminal(threadChannelId)}${flags ? ` ${flags}` : ""}`);
+      lines.push(`남은 파일: dooray messenger channel-send --channel ${channel}${flags ? ` ${flags}` : ""}`);
     }
     lines.push(failure.message);
     throw new DoorayCliError(lines.join("\n"), failure.exitCode, { cause: failure, retryAfterMs: failure.retryAfterMs });
+  }
+
+  if (threadChannelId === undefined) throw new DoorayCliError(NO_THREAD_PARENT, EXIT_PARAM_ERROR);
+  if (output.json) printJson(sent);
+  else if (output.quiet) process.stdout.write(`${sanitizeForTerminal(threadChannelId)}\n`);
+  else {
+    for (const { id } of sent) process.stdout.write(`메시지를 전송했습니다 (log-id: ${sanitizeForTerminal(id)})\n`);
   }
 }

@@ -380,6 +380,7 @@ test("두 번째 파일 업로드가 거절되면 세 번째를 보내지 않고
   await expect(result).rejects.toThrow("서버가 파일을 거절했습니다.");
   const message = await result.then(() => "", (error: Error) => error.message);
   expect(message).toContain(`스레드 채널 id: ${threadId}`);
+  expect(message).toContain(`--channel ${JSON.stringify(threadId)}`);
   expect(message).toContain(`--file ${JSON.stringify(empty)}`);
   expect(message).toContain(`--file ${JSON.stringify(note)}`);
   expect(calls()).toEqual([
@@ -408,6 +409,7 @@ test("스레드를 연 뒤 업로드가 세션 만료면 남은 파일 예시와
   });
   const message = await result.then(() => "", (error: Error) => error.message);
   expect(message).toContain(`스레드 채널 id: ${threadId}`);
+  expect(message).toContain(`--channel ${JSON.stringify(threadId)}`);
   expect(message).toContain(`--file ${JSON.stringify(report)}`);
   expect(message).toContain("dooray config set session-cookie -");
   expect(stdout).not.toHaveBeenCalled();
@@ -454,6 +456,7 @@ test("참조 문서에 스레드 파일 순서와 실패 시 재전송 안내가
   const doc = await readFile(new URL("../../../skills/dooray-cli/references/messenger.md", import.meta.url), "utf8");
   expect(doc).toContain("대화방 글, 스레드 첫 글, 스레드 파일");
   expect(doc).toContain("channel-send --channel");
+  expect(doc).toContain("스레드 채널 id: 없음");
   expect(doc).toContain("종료 코드 3");
 });
 

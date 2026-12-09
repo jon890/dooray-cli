@@ -102,7 +102,7 @@ dooray messenger channel-send --channel "$THREAD" --body "배포 완료"
 dooray messenger thread-send --channel "배포알림" --body "배포" --thread-body "첫 글" --file ./report.html
 ```
 
-`--quiet`은 스레드 채널 id 한 줄이다. 중간에 실패하면 stderr의 `channel-send --channel <스레드 채널 id> --file ...` 예시로 남은 파일을 그 스레드에 보낸다. 이미 보낸 메시지는 지우지 않는다.
+`--quiet`은 스레드 채널 id 한 줄이다. 중간에 실패하면 stderr의 `channel-send --channel <스레드 채널 id> --file ...` 예시로 남은 파일을 그 스레드에 보낸다. 스레드 채널 id 가 없으면 그 예시는 내지 않고 `스레드 채널 id: 없음` 만 적는다. 이미 보낸 메시지는 지우지 않는다.
 
 ```bash
 dooray messenger send --to user@example.com --file ./report.html
@@ -111,7 +111,7 @@ dooray messenger channel-send --channel "배포알림" --body "검증 결과" --
 
 API 키 방식에서도 파일을 주면 글과 파일을 모두 저장한 웹 세션으로 보낸다. 브라우저에서 꺼낸 SESSION 쿠키는 `dooray config set session-cookie -`로 저장한다. 파일 전송은 공식 API 문서에 없는 경로라 예고 없이 막힐 수 있다.
 
-모든 파일을 읽은 뒤에 전송한다. `--file`은 로컬 파일 경로를 받으며 `-`로 표준 입력을 받을 수 없다. 성공하면 `--json`은 전송한 메시지 배열을, `--quiet`은 각 메시지의 log-id를 한 줄씩 출력한다. 중간에 실패하면 stderr에서 보낸 메시지와 남은 파일을 확인할 수 있다.
+모든 파일을 읽은 뒤에 전송한다. `--file`은 로컬 파일 경로를 받으며 `-`로 표준 입력을 받을 수 없다. 성공하면 `--json`은 전송한 메시지 배열이다. `send`와 `channel-send`의 `--quiet`은 각 메시지의 log-id를 한 줄씩 출력한다. `thread-send`의 `--quiet`은 스레드 채널 id 한 줄이다. 중간에 실패하면 stderr에서 보낸 메시지와 남은 파일을 확인할 수 있다.
 
 ## 대화방 웹 주소
 
