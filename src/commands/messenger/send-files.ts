@@ -10,6 +10,7 @@ import { readBodyInputOrNull, type BodyInputOptions } from "@/body/body-input.js
 import { configReadErrorMessage, getConfig, warnConfigFileSecurity } from "@/config/store.js";
 import { parseSessionCookie, resolveWebBaseUrl } from "@/config/web-auth.js";
 import { printJson, printQuiet, type OutputOptions } from "@/formatters/table.js";
+import { shellQuote } from "@/utils/command-hint.js";
 import { DoorayCliError } from "@/utils/errors.js";
 import { EXIT_CONFIG_ERROR, EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
 import { sanitizeForTerminal } from "@/utils/sanitize.js";
@@ -174,7 +175,7 @@ export async function sendThreadFiles(
     ];
     if (threadChannelId) {
       const channel = sanitizeForTerminal(threadChannelId).replaceAll("'", "'\\''");
-      const flags = pendingFiles.map(({ path }) => `--file ${JSON.stringify(path)}`).join(" ");
+      const flags = pendingFiles.map(({ path }) => `--file ${shellQuote(path)}`).join(" ");
       lines.push(`남은 파일: dooray messenger channel-send --channel '${channel}'${flags ? ` ${flags}` : ""}`);
     }
     lines.push(failure.message);

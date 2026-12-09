@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { Command } from "commander";
 import { afterEach, beforeEach, expect, test, vi, type MockInstance } from "vitest";
 import { guardWebCommand } from "@/commands/web-support.js";
+import { shellQuote } from "@/utils/command-hint.js";
 
 const { getConfig, getConfigOrThrow, openInEditor } = vi.hoisted(() => ({
   getConfig: vi.fn(),
@@ -381,8 +382,8 @@ test("두 번째 파일 업로드가 거절되면 세 번째를 보내지 않고
   const message = await result.then(() => "", (error: Error) => error.message);
   expect(message).toContain(`스레드 채널 id: ${threadId}`);
   expect(message).toContain(`--channel '${threadId}'`);
-  expect(message).toContain(`--file ${JSON.stringify(empty)}`);
-  expect(message).toContain(`--file ${JSON.stringify(note)}`);
+  expect(message).toContain(`--file ${shellQuote(empty)}`);
+  expect(message).toContain(`--file ${shellQuote(note)}`);
   expect(calls()).toEqual([
     `/messenger/v1/api/channelLogs/${channelId}`,
     "/messenger/v1/api/members/me",
@@ -409,6 +410,24 @@ test("재전송 예시의 스레드 채널 id 는 작은따옴표로 감싸고 �
   expect(message).not.toContain(`--channel "${hostile}"`);
 });
 
+test("재전송 예시의 파일 경로는 작은따옴표로 감싸 명령 치환이 실행되지 않는다", async () => {
+  const hostilePath = join(folder, "report-$(printf injected).txt");
+  await writeFile(hostilePath, "x");
+  reply.mockResolvedValueOnce(sent({ id: "parent-1", channelId }))
+    .mockResolvedValueOnce(sent({ id: "member-1" }))
+    .mockResolvedValueOnce(sent({ channelId: threadId }))
+    .mockResolvedValueOnce(Response.json(
+      { header: { isSuccessful: false, resultMessage: "서버가 파일을 거절했습니다." } },
+      { status: 413 },
+    ));
+
+  const message = await run([...threadTarget, "--body", "배포", "--file", hostilePath], "--json")
+    .then(() => "", (error: Error) => error.message);
+  expect(message).toContain(`--file ${shellQuote(hostilePath)}`);
+  expect(message).not.toContain(`--file ${JSON.stringify(hostilePath)}`);
+  expect(shellQuote(hostilePath)).toBe(`'${hostilePath}'`);
+});
+
 test("스레드를 연 뒤 업로드가 세션 만료면 남은 파일 예시와 저장 안내를 함께 낸다", async () => {
   reply.mockResolvedValueOnce(sent({ id: "parent-1", channelId }))
     .mockResolvedValueOnce(sent({ id: "member-1" }))
@@ -426,7 +445,7 @@ test("스레드를 연 뒤 업로드가 세션 만료면 남은 파일 예시와
   const message = await result.then(() => "", (error: Error) => error.message);
   expect(message).toContain(`스레드 채널 id: ${threadId}`);
   expect(message).toContain(`--channel '${threadId}'`);
-  expect(message).toContain(`--file ${JSON.stringify(report)}`);
+  expect(message).toContain(`--file ${shellQuote(report)}`);
   expect(message).toContain("dooray config set session-cookie -");
   expect(stdout).not.toHaveBeenCalled();
 });
