@@ -90,6 +90,24 @@ describe("웹 메신저 보내기", () => {
     expect(calls).toHaveLength(2);
   });
 
+  it("openMessengerThread 는 thread-channels 로 스레드 채널 id 만 돌려준다", async () => {
+    const calls = sequence(fixtures.myMessenger, fixtures.threadCreated);
+    const threadChannelId = await client().openMessengerThread("channel-2", "log-9");
+    expect(calls.map((call) => call.url.pathname)).toEqual([
+      "/messenger/v1/api/members/me",
+      "/messenger/v1/api/thread-channels",
+    ]);
+    expect(calls[1].body).toEqual({
+      parentChannelId: "channel-2",
+      parentChannelLogId: "log-9",
+      capacity: 1,
+      type: "thread",
+      members: ["member-1"],
+      isPublic: false,
+    });
+    expect(threadChannelId).toBe("thread-1");
+  });
+
   it("메시지에서 스레드를 열고 스레드 채널에 보낸다", async () => {
     const calls = sequence(fixtures.myMessenger, fixtures.threadCreated, fixtures.sentThread);
     const res = await client().createLogThread("channel-2", "log-9", "스레드 글");

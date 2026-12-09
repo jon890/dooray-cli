@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Command } from "commander";
 import type { MessengerChannel } from "@/api/messenger/types.js";
@@ -210,6 +211,7 @@ async function createCommandTree(): Promise<Command> {
 }
 
 let lastStderr = "";
+let lastStdout = "";
 
 async function run(argv: string[]): Promise<string> {
   const program = await createCommandTree();
@@ -230,6 +232,7 @@ async function run(argv: string[]): Promise<string> {
     spy.mockRestore();
     errSpy.mockRestore();
     lastStderr = errChunks.join("");
+    lastStdout = chunks.join("");
   }
   return chunks.join("");
 }
@@ -904,5 +907,102 @@ describe("buildUntitledLabel", () => {
     setServerChannels([DM_HONG]);
     const out = await run(["messenger", "channels"]);
     expect(out).toContain("DM: (상대 미확인)");
+  });
+});
+
+describe("messenger channels — 대화방 웹 주소", () => {
+  const webConfig = {
+    apiKey: "test-api-key",
+    baseUrl: "https://api.dooray.com",
+    tenantName: "my-org",
+  };
+
+  function popup(host: string, id: string): string {
+    return `https://${host}/messenger/popup/${id}`;
+  }
+
+  it("표의 주소 칸에 대화방 단독 창 주소가 잘리지 않고 있다", async () => {
+    mocks.getConfigOrThrow.mockResolvedValue(webConfig);
+    setServerChannels([TEAM]);
+    const out = await run(["messenger", "channels"]);
+    const url = popup("my-org.dooray.com", TEAM.id);
+    expect(tableRow(out, TEAM.id).at(-1)).toBe(url);
+    expect(out).toContain(url);
+    expect(out).not.toContain("…");
+  });
+
+  it("공공 클라우드 테넌트 호스트로 주소를 만든다", async () => {
+    mocks.getConfigOrThrow.mockResolvedValue({
+      apiKey: "test-api-key",
+      baseUrl: "https://api.gov-dooray.com",
+      tenantName: "public-org",
+    });
+    setServerChannels([TEAM]);
+    const out = await run(["messenger", "channels"]);
+    expect(tableRow(out, TEAM.id).at(-1)).toBe(popup("public-org.gov-dooray.com", TEAM.id));
+  });
+
+  it("주소를 정할 수 없으면 표의 주소 칸은 비우고 설정을 한 번 안내한다", async () => {
+    setServerChannels([TEAM]);
+    const out = await run(["messenger", "channels"]);
+    const stderr = lastStderr;
+    expect(tableRow(out, TEAM.id).at(-1)).toBe("");
+    expect(stderr.split("dooray setup").length - 1).toBe(1);
+    const json = await runJson(["messenger", "channels"]);
+    expect(json.every((channel) => !Object.hasOwn(channel, "webUrl"))).toBe(true);
+    expect(lastStderr).not.toContain("dooray setup");
+  });
+
+  it("--json --with-url 은 표와 같은 webUrl 을 모든 대화방에 넣는다", async () => {
+    mocks.getConfigOrThrow.mockResolvedValue(webConfig);
+    setServerChannels([TEAM, DM_HONG]);
+    const rows = await runJson(["messenger", "channels", "--with-url"]) as Array<{ id: string; webUrl?: string }>;
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.webUrl).toBe(popup("my-org.dooray.com", row.id));
+  });
+
+  it("--with-url 없이 --json 한 결과에는 주소 필드가 없다", async () => {
+    mocks.getConfigOrThrow.mockResolvedValue(webConfig);
+    setServerChannels([TEAM]);
+    const rows = await runJson(["messenger", "channels"]);
+    expect(JSON.stringify(rows)).not.toContain("webUrl");
+    expect(mocks.client.getMessengerChannels).toHaveBeenCalledOnce();
+  });
+
+  it.each(["표", "--json", "--quiet"])("%s 에서 --with-url 인데 주소를 정할 수 없으면 목록을 조회하지 않는다", async (output) => {
+    setServerChannels([TEAM]);
+    const argv = output === "표" ? ["messenger", "channels", "--with-url"] : [output, "messenger", "channels", "--with-url"];
+    await expect(run(argv)).rejects.toMatchObject({
+      exitCode: 4,
+      message: expect.stringContaining("dooray setup"),
+    });
+    expect(mocks.client.getMessengerChannels).not.toHaveBeenCalled();
+    expect(lastStdout).toBe("");
+  });
+
+  it("--quiet --with-url 은 id 만 내고 주소 문장은 없다", async () => {
+    mocks.getConfigOrThrow.mockResolvedValue(webConfig);
+    setServerChannels([TEAM, DM_HONG]);
+    const quiet = await run(["--quiet", "messenger", "channels"]);
+    const withUrl = await run(["--quiet", "messenger", "channels", "--with-url"]);
+    expect(withUrl).toBe(quiet);
+    expect(withUrl).not.toContain("messenger/popup");
+    expect(withUrl).not.toContain("webUrl");
+  });
+
+  it("channelId 가 없으면 webUrl 은 빈 문자열이다", async () => {
+    mocks.getConfigOrThrow.mockResolvedValue(webConfig);
+    const missing = withoutKey(channel({ id: "x", title: "id 없는 방" }), "id");
+    setServerChannels([missing]);
+    const rows = await runJson(["messenger", "channels", "--with-url"]) as Array<{ webUrl?: string }>;
+    expect(rows).toEqual([{ ...missing, webUrl: "" }]);
+  });
+
+  it("참조 문서에 대화방 단독 창 주소 안내가 있다", async () => {
+    const doc = await readFile(new URL("../../../skills/dooray-cli/references/messenger.md", import.meta.url), "utf8");
+    expect(doc).toContain("messenger/popup");
+    expect(doc).toContain("단독 창");
+    expect(doc).toContain("공식 주소");
+    expect(doc).toContain("바뀔 수 있다");
   });
 });

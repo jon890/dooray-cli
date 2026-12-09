@@ -178,6 +178,9 @@ export function createMessengerWeb(context: WebContext): MessengerClient & Messe
       const sent = await send(channelId, body);
       return { header: sent.header, result: { id: sent.id, channelId: sent.channelId } };
     },
+    async openMessengerThread(channelId, logId) {
+      return openThread(channelId, logId);
+    },
     async sendMessengerFile(channelId, fileName, blob) {
       const form = new FormData();
       form.set("attach", blob, fileName);

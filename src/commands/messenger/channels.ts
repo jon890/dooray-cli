@@ -14,8 +14,9 @@ import { output, printJson } from "../../formatters/table.js";
 import { formatSentAt } from "../../formatters/datetime.js";
 import { sanitizeForTerminal } from "../../utils/sanitize.js";
 import { startSpinner, stopSpinner } from "../../utils/spinner.js";
+import { resolveWebBaseUrl } from "../../config/web-auth.js";
 import { DoorayCliError } from "../../utils/errors.js";
-import { EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
+import { EXIT_CONFIG_ERROR, EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
 import {
   DAY_START,
   expandLocalDate,
@@ -41,6 +42,12 @@ interface ChannelsOptions {
   search?: string;
   since?: string;
   all?: boolean;
+  withUrl?: boolean;
+}
+
+function channelWebUrl(origin: string | undefined, channelId: string | undefined): string {
+  if (!origin || !channelId) return "";
+  return `${origin}/messenger/popup/${channelId}`;
 }
 
 /**
@@ -87,6 +94,7 @@ export const messengerChannelsCommand = new Command("channels")
     "updatedAt(수정 시각)이 이 시각 이후인 방만 (YYYY-MM-DD 또는 offset 붙은 ISO8601)",
   )
   .option("--all", "보관된 방, 숨긴 방, status 가 normal 이 아닌 방(system·archived·deleted)도 포함")
+  .option("--with-url", "--json 각 대화방에 webUrl 을 넣는다")
   .action(async (opts: ChannelsOptions) => {
     const globalOpts = messengerChannelsCommand.optsWithGlobals() as OutputOptions;
 
@@ -95,6 +103,17 @@ export const messengerChannelsCommand = new Command("channels")
     const keyword = resolveSearch(opts.search);
 
     const config = await getConfigOrThrow();
+    const tableMode = !globalOpts.json && !globalOpts.quiet;
+    let origin: string | undefined;
+    if (tableMode || opts.withUrl) {
+      try {
+        origin = resolveWebBaseUrl(config);
+      } catch (error) {
+        if (!(error instanceof DoorayCliError) || error.exitCode !== EXIT_CONFIG_ERROR) throw error;
+        if (opts.withUrl) throw error;
+        process.stderr.write(`${error.message}\n`);
+      }
+    }
     const client = createClient(config);
 
     startSpinner("대화방 조회 중...");
@@ -112,7 +131,6 @@ export const messengerChannelsCommand = new Command("channels")
 
     // 표는 이름 열에, --search 는 제목 없는 방의 매칭에 이름이 필요하다.
     // --json·--quiet 만 있으면 이름을 쓰지 않으므로 방마다 붙는 멤버 조회를 건너뛴다.
-    const tableMode = !globalOpts.json && !globalOpts.quiet;
     let labels = new Map<MessengerChannel, string>();
     try {
       const named = await nameAndSearchChannels(client, channels, { keyword, tableMode });
@@ -131,7 +149,10 @@ export const messengerChannelsCommand = new Command("channels")
 
     if (globalOpts.json) {
       // 서버 응답 원형 (필터·정렬만 적용) — 만든 표시명을 끼워넣지 않는다.
-      printJson(channels);
+      // webUrl 은 --with-url 일 때만 더한다.
+      printJson(opts.withUrl
+        ? channels.map((channel) => ({ ...channel, webUrl: channelWebUrl(origin, channel.id) }))
+        : channels);
       return;
     }
 
@@ -155,9 +176,10 @@ export const messengerChannelsCommand = new Command("channels")
       // formatSentAt 은 형식이 다르면 원문을 그대로 돌려주므로 시각도 거친다.
       sanitizeForTerminal(formatSentAt(ch.updatedAt)),
       sanitizeForTerminal(ch.id ?? ""),
+      sanitizeForTerminal(channelWebUrl(origin, ch.id)),
     ]);
     output(globalOpts, {
-      headers: ["이름", "종류", "수정 시각", "id"],
+      headers: ["이름", "종류", "수정 시각", "id", "주소"],
       rows,
       raw: channels,
       ids: channelIds(channels),
