@@ -9,7 +9,7 @@ import type { ProjectClient } from "../project/types.js";
 import type { MemberClient } from "../member/types.js";
 import type { PostClient } from "../post/types.js";
 import type { WikiClient } from "../wiki/types.js";
-import type { MessengerClient } from "../messenger/types.js";
+import type { MessengerClient, MessengerWebFileClient } from "../messenger/types.js";
 import type { CalendarClient } from "../calendar/types.js";
 import type { StreamClient } from "../stream/types.js";
 import type { DriveClient } from "@/api/drive/types.js";
@@ -31,13 +31,13 @@ interface WebDomains {
   member: MemberClient | typeof unsupported;
   post: PostClient | typeof unsupported;
   wiki: WikiClient | typeof unsupported;
-  messenger: MessengerClient | typeof unsupported;
+  messenger: (MessengerClient & MessengerWebFileClient) | typeof unsupported;
   calendar: CalendarClient | typeof unsupported;
   stream: StreamClient | typeof unsupported;
   drive: DriveClient | typeof unsupported;
 }
 
-export function createWebClient(cookie: string, baseUrl: string, publicApiBaseUrl: string): DoorayClient {
+export function createWebClient(cookie: string, baseUrl: string, publicApiBaseUrl: string): DoorayClient & MessengerWebFileClient {
   const context = new WebContext(cookie, baseUrl, publicApiBaseUrl);
   const domains: WebDomains = {
     project: createProjectWeb(context),
@@ -61,5 +61,5 @@ export function createWebClient(cookie: string, baseUrl: string, publicApiBaseUr
       if (typeof key === "symbol") return undefined;
       return async () => { throw new DoorayCliError("웹 방식에서는 지원하지 않습니다. auth-mode 를 api-key 로 바꾸세요.", EXIT_PARAM_ERROR); };
     },
-  }) as DoorayClient;
+  }) as DoorayClient & MessengerWebFileClient;
 }

@@ -3,10 +3,10 @@
  * 읽기, 나에게 보내기, 스레드 만들기, 파일 받기를 실측했다. 다른 사람의 대화방에 보내는 경로는 같은 요청이지만 실측 장소 규칙상 확인하지 못했다.
  * 경로와 변환 근거는 docs/api/web-endpoints/messenger.md 가 소유한다.
  */
-import type { MessengerClient } from "./types.js";
+import type { MessengerClient, MessengerWebFileClient } from "./types.js";
 import type { MessengerChannel, MessengerLog } from "./types.js";
 import { apiPath } from "../api-path.js";
-import { date, identifier, invalidResponse, pick, referenceMap, row, rows, text, type Row } from "../web/convert.js";
+import { count, date, identifier, invalidResponse, pick, referenceMap, row, rows, text, type Row } from "../web/convert.js";
 import { randomUUID } from "node:crypto";
 import { parseContentDispositionFileName, fallbackFileName } from "../../utils/content-disposition.js";
 import type { WebContext } from "../web/context.js";
@@ -53,7 +53,7 @@ const ALREADY_EXISTS = /CHANNEL_ALREADY_EXISTS/;
 const THREAD_PAGE_SIZE = 1000;
 const THREAD_MAX_PAGES = 20;
 
-export function createMessengerWeb(context: WebContext): MessengerClient {
+export function createMessengerWeb(context: WebContext): MessengerClient & MessengerWebFileClient {
   const http = context.http;
   let myId: Promise<string> | undefined;
   const memberId = () => (myId ??= http.request("messenger/v1/api/members/me", { searchParams: { v: "0.2.0" } }).then((response) => identifier(row(row(response.result).content).id)));
@@ -111,7 +111,7 @@ export function createMessengerWeb(context: WebContext): MessengerClient {
     }
   }
 
-  const client: MessengerClient = {
+  const client: MessengerClient & MessengerWebFileClient = {
     async getMessengerChannels() {
       const response = await http.request("messenger/v3/api/members/me/favorites", { searchParams: { responseType: "all", flags: "system,normal,archived" } });
       const content = row(row(response.result).content);
@@ -159,20 +159,47 @@ export function createMessengerWeb(context: WebContext): MessengerClient {
       }
       throw new DoorayCliError("이 메시지에 내가 단 해당 이름의 리액션이 없습니다.", EXIT_API_ERROR);
     },
-    async sendDirectMessage(organizationMemberId, body) {
+    async findDirectMessengerChannel(organizationMemberId) {
       // 웹에는 상대 id 로 1:1 방에 바로 보내는 경로가 없다. 내 대화방이나 이미 있는 1:1 방을 목록에서 찾아 보낸다.
       const channels = (await client.getMessengerChannels()).result;
       const me = await memberId();
       const target = organizationMemberId === me
         ? channels.find((c) => c.type === "me")
         : channels.find((c) => c.type === "direct" && c.users?.participants?.some((p) => p.member?.organizationMemberId === organizationMemberId));
-      if (!target) throw new DoorayCliError("웹 방식에서는 대화방이 아직 없는 상대에게 보낼 수 없습니다. 먼저 메신저에서 1:1 대화를 시작하세요.", EXIT_PARAM_ERROR);
-      const sent = await send(target.id, body);
+      return target?.id;
+    },
+    async sendDirectMessage(organizationMemberId, body) {
+      const channelId = await client.findDirectMessengerChannel(organizationMemberId);
+      if (!channelId) throw new DoorayCliError("웹 방식에서는 대화방이 아직 없는 상대에게 보낼 수 없습니다. 먼저 메신저에서 1:1 대화를 시작하세요.", EXIT_PARAM_ERROR);
+      const sent = await send(channelId, body);
       return { header: sent.header, result: { id: sent.id, channelId: sent.channelId } };
     },
     async sendChannelMessage(channelId, body) {
       const sent = await send(channelId, body);
       return { header: sent.header, result: { id: sent.id, channelId: sent.channelId } };
+    },
+    async sendMessengerFile(channelId, fileName, blob) {
+      const form = new FormData();
+      form.set("attach", blob, fileName);
+      form.set("fileName", fileName);
+      form.set("mimeType", blob.type);
+      form.set("token", randomUUID());
+      const response = await http.upload(apiPath`messenger/v1/api/channel/${channelId}/file`, form, {
+        headers: { Accept: "application/json, text/plain, */*", "X-Client-Request-Id": randomUUID() },
+      });
+      const content = row(row(response.result).content);
+      const file = row(content.file);
+      return {
+        id: identifier(content.id),
+        channelId: identifier(content.channelId),
+        file: {
+          id: identifier(file.id),
+          title: text(file.title),
+          fileName: text(file.fileName),
+          fileSize: count(file.fileSize),
+          mimeType: text(file.mimeType),
+        },
+      };
     },
     async createChannelThread(channelId, body, threadText) {
       const parent = await send(channelId, body);

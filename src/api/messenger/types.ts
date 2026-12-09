@@ -114,3 +114,19 @@ export interface MessengerClient {
   createLogThread(channelId: string, logId: string, text: string): Promise<MessengerSendResponse>;
   getMessengerChannels(): Promise<MessengerChannelListResponse>;
 }
+
+/** 메신저의 웹 경로에서만 쓸 수 있는 파일 전송과 대상 조회다. */
+export interface MessengerWebFileClient {
+  findDirectMessengerChannel(organizationMemberId: string): Promise<string | undefined>;
+  sendMessengerFile(channelId: string, fileName: string, blob: Blob): Promise<MessengerFileSendResult>;
+}
+
+export interface MessengerSentMessage {
+  id: string;
+  channelId: string;
+  file?: Required<MessengerLogFile>;
+}
+
+export interface MessengerFileSendResult extends MessengerSentMessage {
+  file: Required<MessengerLogFile>;
+}

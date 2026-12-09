@@ -92,6 +92,19 @@ dooray messenger channel-send --channel "$THREAD" --body "배포 완료"
 
 웹 방식의 `messenger send --to` 는 이미 있는 1:1 방(또는 나와의 대화)에만 보낸다. 상대와 대화방이 아직 없으면 종료 코드 3 으로 멈추고 새 방을 만들지 않는다.
 
+## 대화방에 파일 보내기
+
+`send`와 `channel-send`는 `--file`을 여러 번 받는다. 본문 옵션을 함께 주면 글을 먼저 보내고, 파일을 입력 순서대로 하나씩 보낸다. 파일만 주면 편집기를 열지 않는다.
+
+```bash
+dooray messenger send --to user@example.com --file ./report.html
+dooray messenger channel-send --channel "배포알림" --body "검증 결과" --file ./report.html --file ./results.txt
+```
+
+API 키 방식에서도 파일을 주면 글과 파일을 모두 저장한 웹 세션으로 보낸다. 브라우저에서 꺼낸 SESSION 쿠키는 `dooray config set session-cookie -`로 저장한다. 파일 전송은 공식 API 문서에 없는 경로라 예고 없이 막힐 수 있다.
+
+모든 파일을 읽은 뒤에 전송한다. `--file`은 로컬 파일 경로를 받으며 `-`로 표준 입력을 받을 수 없다. 성공하면 `--json`은 전송한 메시지 배열을, `--quiet`은 각 메시지의 log-id를 한 줄씩 출력한다. 중간에 실패하면 stderr에서 보낸 메시지와 남은 파일을 확인할 수 있다.
+
 ## 메시지 리액션
 
 ```bash
