@@ -173,9 +173,9 @@ export async function sendThreadFiles(
       `스레드 채널 id: ${threadChannelId ? sanitizeForTerminal(threadChannelId) : "없음"}`,
     ];
     if (threadChannelId) {
-      const channel = JSON.stringify(sanitizeForTerminal(threadChannelId));
+      const channel = sanitizeForTerminal(threadChannelId).replaceAll("'", "'\\''");
       const flags = pendingFiles.map(({ path }) => `--file ${JSON.stringify(path)}`).join(" ");
-      lines.push(`남은 파일: dooray messenger channel-send --channel ${channel}${flags ? ` ${flags}` : ""}`);
+      lines.push(`남은 파일: dooray messenger channel-send --channel '${channel}'${flags ? ` ${flags}` : ""}`);
     }
     lines.push(failure.message);
     throw new DoorayCliError(lines.join("\n"), failure.exitCode, { cause: failure, retryAfterMs: failure.retryAfterMs });
