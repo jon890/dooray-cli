@@ -9,18 +9,25 @@ import { printJson, printQuiet } from "../../formatters/table.js";
 import { startSpinner, stopSpinner } from "../../utils/spinner.js";
 import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
+import { messengerFileHelp, messengerFileOption, sendMessengerFiles } from "@/commands/messenger/send-files.js";
 
 export const messengerChannelSendCommand = new Command("channel-send")
-  .description("메신저 대화방 메시지 전송 (--body 없으면 $EDITOR)")
+  .description("메신저 대화방에 글이나 파일 전송 (본문과 파일을 모두 생략하면 $EDITOR)")
   .option("--channel <channelId|이름>", "대화방 channelId 또는 이름 (부분일치)")
   .option("--body <text>", "메시지 본문 (- 입력 시 stdin에서 읽기)")
   .option("--body-file <path>", "본문 파일 경로 (- 입력 시 stdin에서 읽기)")
+  .addOption(messengerFileOption())
+  .addHelpText("after", `\n${messengerFileHelp}\n\n예시\n  dooray messenger channel-send --channel "배포알림" --file ./report.html\n`)
   .action(async (opts) => {
     if (!opts.channel) {
       throw new DoorayCliError("--channel 옵션은 필수입니다.", EXIT_PARAM_ERROR);
     }
 
     const globalOpts = messengerChannelSendCommand.optsWithGlobals() as OutputOptions;
+    if (opts.file?.length) {
+      await sendMessengerFiles(opts, globalOpts, (client) => resolveMessengerChannel(client, opts.channel));
+      return;
+    }
     const config = await getConfigOrThrow();
     const client = createClient(config);
 
