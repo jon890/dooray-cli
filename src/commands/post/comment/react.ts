@@ -7,8 +7,6 @@ import { runWebOnlyCommand } from "@/commands/web-support.js";
 import { resolvePostInput } from "../../../resolvers/post-input.js";
 import { printJson, type OutputOptions } from "../../../formatters/table.js";
 import { startSpinner, stopSpinner } from "../../../utils/spinner.js";
-import { DoorayCliError } from "../../../utils/errors.js";
-import { EXIT_PARAM_ERROR } from "../../../utils/exit-codes.js";
 import { normalizeReactionName } from "@/utils/reaction-name.js";
 import { parseGetArgs, type GetArgs } from "./get.js";
 
@@ -17,20 +15,14 @@ export const MEASURED_REACTION_NAMES = [
   "+1", "heart", "smile", "joy", "clap", "pray", "ok_hand", "raised_hands", "tada", "eyes", "white_check_mark", "100",
 ] as const;
 
-/** get 과 같은 입력 형식에, 첫 positional 에 Dooray URL 을 주는 형식을 더한다. */
+/** get 과 같은 입력 형식에, 앵커 없는 URL 을 첫 인자로 주는 형식을 더한다. */
 export function parseReactArgs(
   arg1: string | undefined,
   arg2: string | undefined,
   arg3: string | undefined,
   opts: { id?: string; url?: string; commentId?: string },
 ): GetArgs {
-  if (arg1 && !arg2 && !arg3 && !opts.id && !opts.url && /^https?:\/\//i.test(arg1)) {
-    if (!opts.commentId) {
-      throw new DoorayCliError("URL 모드에서는 --comment-id 옵션이 필요합니다.", EXIT_PARAM_ERROR);
-    }
-    return { projectArg: arg1, commentId: opts.commentId };
-  }
-  return parseGetArgs(arg1, arg2, arg3, opts);
+  return parseGetArgs(arg1, arg2, arg3, opts, true);
 }
 
 export const commentReactCommand = new Command("react")
@@ -38,13 +30,13 @@ export const commentReactCommand = new Command("react")
     "저장된 웹 세션으로 댓글에 리액션(이모지)을 달거나 뗀다. API 키 방식에서도 쓸 수 있다. " +
       "공식 API 문서에 없는 endpoint 라 예고 없이 막힐 수 있다",
   )
-  .argument("[arg1]", "프로젝트 코드 / Dooray URL (모드별)")
+  .argument("[arg1]", "프로젝트 코드 또는 업무·댓글 URL")
   .argument("[arg2]", "업무 번호 (모드별)")
   .argument("[arg3]", "댓글 ID (positional 3개 모드)")
   .requiredOption("--emoji <name>", "이모지 이름 (예: +1, heart). 이모지 문자는 받지 않는다")
   .option("--remove", "내가 단 리액션을 뗀다")
   .option("--id <postId>", "Dooray post ID (positional 대신)")
-  .option("--url <url>", "Dooray 업무 URL (positional 대신)")
+  .option("--url <url>", "업무 URL. #comment-<commentId>가 있으면 댓글 ID 생략 가능")
   .option("--comment-id <id>", "댓글 ID (arg3 대신)")
   .addHelpText(
     "after",

@@ -44,6 +44,51 @@ export interface ResolvedPostInput {
   postNumber: number;
 }
 
+interface CommentUrlInput {
+  projectArg?: string;
+  urlOpt?: string;
+  commentId: string;
+  remaining: readonly (string | undefined)[];
+}
+
+/** 댓글 주소를 읽고, 댓글 ID 뒤에 오는 인자를 첨부 파일 명령에 돌려준다. */
+export function parseCommentUrlInput(
+  positionals: readonly (string | undefined)[],
+  opts: { id?: string; url?: string; commentId?: string },
+): CommentUrlInput | undefined {
+  const url = opts.url || positionals[0];
+  if (!url || !parseDoorayTaskUrl(url)) return undefined;
+
+  const fragmentStart = url.indexOf("#");
+  if (fragmentStart === -1) return undefined;
+  const match = /^#comment-(\d+)$/.exec(url.slice(fragmentStart));
+  if (!match) return undefined;
+
+  if (opts.id) {
+    throw new DoorayCliError(
+      "--id와 댓글 URL은 동시에 사용할 수 없습니다.",
+      EXIT_PARAM_ERROR,
+    );
+  }
+
+  const commentId = match[1];
+  const commentIndex = opts.url ? 0 : 1;
+  const positionalCommentId = positionals[commentIndex];
+  if ([opts.commentId, positionalCommentId].some((id) => id !== undefined && id !== commentId)) {
+    throw new DoorayCliError(
+      "URL의 댓글 ID가 별도로 입력한 댓글 ID와 다릅니다.",
+      EXIT_PARAM_ERROR,
+    );
+  }
+
+  return {
+    projectArg: opts.url ? undefined : url,
+    urlOpt: opts.url,
+    commentId,
+    remaining: positionals.slice(commentIndex + 1),
+  };
+}
+
 const URL_FORMAT_HINT =
   "지원 형식:\n" +
   "  https://x.dooray.com/task/to/{postId}\n" +

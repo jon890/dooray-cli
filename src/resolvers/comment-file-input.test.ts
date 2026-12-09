@@ -47,6 +47,18 @@ describe("parseCommentFilePositional", () => {
     expect(result).toEqual({ projectArg: undefined, postNumberArg: undefined, commentId: "c", secondary: "s" });
   });
 
+  it("댓글 주소와 같은 댓글 ID 뒤에서 파일 경로를 읽는다", () => {
+    const arg1 = "https://example.dooray.com/task/to/123#comment-456";
+    const result = parseCommentFilePositional({
+      arg1,
+      arg2: "456",
+      arg3: "report.pdf",
+      requireSecondary: true,
+      secondaryLabel: fileLabel,
+    });
+    expect(result).toEqual({ projectArg: arg1, postNumberArg: undefined, commentId: "456", secondary: "report.pdf" });
+  });
+
   it("--id 모드 + --comment-id 옵션 우선", () => {
     const result = parseCommentFilePositional({
       idOpt: "post-id",

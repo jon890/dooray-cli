@@ -14,12 +14,12 @@ import { ensureMe } from "@/resolvers/me.js";
 
 export const uploadCommentFileCommand = new Command("upload")
   .description("댓글에 파일 업로드 (첨부 카드가 아닌 본문 링크로 표시)")
-  .argument("[arg1]", "프로젝트 코드, Dooray URL, 또는 (`--id`/`--url` 모드일 때) 댓글 ID")
+  .argument("[arg1]", "프로젝트 코드 또는 업무·댓글 URL 또는 --id/--url 모드의 댓글 ID")
   .argument("[arg2]", "업무 번호 또는 (`--id`/`--url` 모드일 때) 파일 경로")
   .argument("[arg3]", "댓글 ID (positional 모드)")
   .argument("[arg4]", "파일 경로 (positional 모드)")
   .option("--id <postId>", "Dooray post ID (project/post-number 대신)")
-  .option("--url <url>", "Dooray 업무 URL (project/post-number 대신)")
+  .option("--url <url>", "업무 URL. #comment-<commentId>가 있으면 댓글 ID 생략 가능")
   .option("--comment-id <logId>", "댓글 ID (positional 대체)")
   .option("--file <path>", "업로드할 파일 경로 (positional 대체)")
   .action(async (arg1, arg2, arg3, arg4, opts) => {

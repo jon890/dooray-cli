@@ -2,6 +2,7 @@ import { Command, Option } from "commander";
 import { getConfigOrThrow } from "../../../config/store.js";
 import { createClient } from "../../../api/dooray-client.js";
 import { resolvePostInput } from "../../../resolvers/post-input.js";
+import { parseCommentMutationArgs } from "./comment-lookup.js";
 import { openInEditor } from "../../../editor/index.js";
 import { startSpinner, stopSpinner } from "../../../utils/spinner.js";
 import { readBodyInputOrNull, BODY_MIME_TYPES, resolveBodyMimeType, warnUnconvertedBody } from "@/body/body-input.js";
@@ -21,11 +22,11 @@ import { addLinkCheckOptions, runLinkCheck } from "../link-check.js";
 
 export const commentEditCommand = new Command("edit")
   .description("댓글 수정 ($EDITOR 또는 --body 옵션)")
-  .argument("[arg1]", "프로젝트 코드 / Dooray URL / 댓글 ID (모드별)")
+  .argument("[arg1]", "프로젝트 코드 또는 업무·댓글 URL 또는 --id/--url 모드의 댓글 ID")
   .argument("[arg2]", "업무 번호 또는 댓글 ID (모드별)")
   .argument("[arg3]", "댓글 ID (positional 3개 모드)")
   .option("--id <postId>", "Dooray post ID (project/post-number 대신)")
-  .option("--url <url>", "Dooray 업무 URL (project/post-number 대신)")
+  .option("--url <url>", "업무 URL. #comment-<commentId>가 있으면 댓글 ID 생략 가능")
   .option("--comment-id <commentId>", "댓글 ID (positional 대체)")
   .option("--body <text>", "댓글 본문 변경 (- 입력 시 stdin, non-interactive)")
   .option("--body-file <path>", "본문 파일 경로 (- 입력 시 stdin, non-interactive)")
@@ -52,61 +53,14 @@ export const commentEditCommand = new Command("edit")
     const config = await getConfigOrThrow();
     const client = createClient(config);
 
-    let projectArg: string | undefined;
-    let postNumberArg: string | undefined;
-    let commentId: string | undefined = opts.commentId;
-
-    if (opts.id || opts.url) {
-      // 옵션 모드: arg1 = comment-id (있다면), arg2/arg3은 비어야 함
-      if (arg2 || arg3) {
-        throw new DoorayCliError(
-          "--id/--url 모드에서는 댓글 ID 외 추가 positional 인자를 받지 않습니다. --comment-id 옵션 사용을 권장합니다.",
-          EXIT_PARAM_ERROR,
-        );
-      }
-      commentId = commentId ?? arg1;
-    } else if (arg3) {
-      // positional 3개 모드 (기본 형식): project + post-number + comment-id
-      projectArg = arg1;
-      postNumberArg = arg2;
-      commentId = commentId ?? arg3;
-    } else if (arg1 && !arg2) {
-      // positional 1개 — URL positional 모드
-      projectArg = arg1;
-      if (!commentId) {
-        throw new DoorayCliError(
-          "URL/--id 모드에서는 --comment-id 옵션이 필요합니다.",
-          EXIT_PARAM_ERROR,
-        );
-      }
-    } else {
-      // positional 2개 — project + post-number, comment-id는 옵션 필수
-      projectArg = arg1;
-      postNumberArg = arg2;
-      if (!commentId) {
-        throw new DoorayCliError(
-          "<comment-id>가 필요합니다. positional 3번째 또는 --comment-id 옵션을 사용하세요.",
-          EXIT_PARAM_ERROR,
-        );
-      }
-    }
-
-    if (!commentId) {
-      throw new DoorayCliError(
-        "<comment-id>가 필요합니다.",
-        EXIT_PARAM_ERROR,
-      );
-    }
+    const { commentId, ...postInput } = parseCommentMutationArgs(arg1, arg2, arg3, opts);
 
     startSpinner("댓글 조회 중...");
     let resolved: Awaited<ReturnType<typeof resolvePostInput>>;
     let comment: PostComment | undefined;
     try {
       resolved = await resolvePostInput(client, {
-        projectArg,
-        postNumberArg,
-        idOpt: opts.id,
-        urlOpt: opts.url,
+        ...postInput,
         argv: process.argv.slice(2),
       });
       // 목록 조회는 첫 페이지만 돌려주므로 단건 조회로 가져온다. 없는 댓글이면 client 가 API 오류로 바꿔 던진다.

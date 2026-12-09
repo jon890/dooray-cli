@@ -1,6 +1,6 @@
 import type { PostClient } from "@/api/post/types.js";
 import type { ProjectClient } from "@/api/project/types.js";
-import { resolvePostInput } from "./post-input.js";
+import { parseCommentUrlInput, resolvePostInput } from "./post-input.js";
 import { DoorayCliError } from "../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../utils/exit-codes.js";
 
@@ -87,7 +87,21 @@ function parseImpl(args: CommentFileInputArgs): CommentFilePositionalResult {
   let commentId: string | undefined = args.commentIdOpt;
   let secondary: string | undefined = args.secondaryOpt;
 
-  if (isOptionMode) {
+  const linked = parseCommentUrlInput([args.arg1, args.arg2, args.arg3, args.arg4], {
+    id: args.idOpt, url: args.urlOpt, commentId: args.commentIdOpt,
+  });
+  if (linked) {
+    const allowed = args.requireSecondary ? 1 : 0;
+    if (linked.remaining.slice(allowed).some((arg) => arg !== undefined)) {
+      throw new DoorayCliError(
+        "댓글 URL 모드에서는 추가 positional 인자가 허용되지 않습니다.",
+        EXIT_PARAM_ERROR,
+      );
+    }
+    projectArg = linked.projectArg;
+    commentId = linked.commentId;
+    if (!secondary) secondary = linked.remaining[0];
+  } else if (isOptionMode) {
     // 옵션 모드: positional 은 (commentId, secondary) 순으로 폴백
     if (!commentId) commentId = args.arg1;
     if (!secondary) secondary = args.arg2;
