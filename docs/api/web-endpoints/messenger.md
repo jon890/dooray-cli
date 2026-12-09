@@ -77,8 +77,38 @@ CLI 는 쓰기 전에 조회한 메시지의 대화방 ID를 확인한다. 제�
 
 공개 API 와 같은 방의 같은 구간을 비교하는 것은 API 복구 뒤 후속 확인이다(스펙 DECISION26).
 
+## 파일 보내기와 대화방 주소
+
+2026-12-08 나와의 대화방에서 웹 메신저 요청을 확인했다. 실측 메시지는 모두 지웠다.
+
+| 요청 | 입력 | 응답 |
+| --- | --- | --- |
+| POST `/messenger/v1/api/channel/{channelId}/file` | multipart 필드 `attach`(파일 본체), `fileName`, `mimeType`, `token`(클라이언트가 만드는 UUID). 경로의 `channel` 은 단수다. 글 보내기의 `channelLogs` 와 다르다 | HTTP 200. 요청 하나가 업로드와 메시지 생성을 함께 한다. `result.content` 는 `id`(로그 id), `channelId`, `type: 4`, `text`(파일 이름), `seq`, `sentAt`, `token`, `file{id, channelId, title, fileName, fileSize, mimeType, …}` 이다 |
+| 같은 경로에 스레드 채널 id | 위와 같다 | 스레드가 없으면 화면은 먼저 `thread-channels` 로 스레드를 만들고(위 "경로와 쿼리" 표) 그 채널 id 로 올린다. 응답 `channelId` 가 스레드 채널 id 다 |
+
+- 세션 쿠키 외에 `Accept: application/json, text/plain, */*` 와 `X-Client-Request-Id`(임의 문자열)만 보였다. CSRF 헤더는 없었다.
+- 입력창에 글을 쓴 채 파일을 넣어도 파일만 바로 전송되고 글은 입력창에 남았다. 글과 파일은 한 메시지로 묶이지 않는다.
+- 파일 두 개를 한 번에 넣으면 같은 요청이 파일마다 나가고 메시지가 둘 생긴다.
+- 파일 카드에 보낸 날로부터 2주인 다운로드 기한이 보인다. 크기 상한은 화면에 안내가 없었고 큰 파일은 보내 보지 않았다.
+- 파일 메시지도 위 메시지 삭제 요청으로 지워진다.
+
+대화방 주소는 아래와 같다.
+
+| 주소 | 결과 |
+| --- | --- |
+| `/messenger` | 서버에 기록된 마지막 대화방을 연다. 목록에서 방을 눌러도 주소창은 바뀌지 않는다. 방을 열 때 `logs?setLastChannel=true` 로 마지막 대화방을 바꾼다 |
+| `/messenger/popup/{channelId}` | 대화방 메뉴의 "새 창 열기" 가 쓰는 주소다. 새 탭에서 바로 열어도 마지막 대화방과 관계없이 그 방이 메시지 목록과 입력창이 있는 단독 화면으로 열린다. 나와의 대화방과 그룹방에서 같은 꼴이었다 |
+| `/messenger/popup/{스레드 channelId}` | 빈 화면. 스레드를 바로 여는 주소는 찾지 못했다 |
+| `/messenger/{channelId}` | 오류 화면 |
+| `/messenger?channelId={channelId}` | 쿼리를 무시하고 마지막 대화방을 연다 |
+| `/messenger/channels/{channelId}` | 로그인 주소(`/auth/signin?nextUrl=…`)와 오가다 `ERR_TOO_MANY_REDIRECTS` |
+
+메시지와 대화방 메뉴에 링크 복사 항목은 없었다.
+
 ## 미실측
 
 - 다른 사람의 대화방과 그 대화방의 스레드에 보내는 것. 같은 요청이지만 실측 장소 규칙상 확인하지 못했다. 스레드 `members`·`isPublic` 값은 나와의 대화방 기준이다.
 - 대화방이 없는 상대에게 처음 보내는 경로. 웹에서 대화방을 만드는 요청을 확인하지 않았고, CLI 는 요청 전에 종료 코드 3 으로 끝낸다.
 - `type` 숫자 코드 `0`·`1`·`2`·`6`·`9` 의 문자열 대응.
+- 메신저 파일 업로드의 크기 상한과 상한을 넘었을 때의 응답.
+- 1:1 방에서 `/messenger/popup/{channelId}` 가 여는 화면.
