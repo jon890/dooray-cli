@@ -14,7 +14,7 @@ dooray post comment add --id "$POST_ID" --body "댓글"   # 올바름
 dooray post get <project> "$POST_ID"                   # 에러
 ```
 
-`--id` 와 `--url` 을 함께 주면 에러다. positional 인자와 `--id`/`--url` 을 섞어도 에러다.
+`--id` 와 `--url` 을 함께 주면 에러다. 업무를 지정하는 positional 인자와 `--id`/`--url` 을 섞어도 에러다.
 
 ## URL 이나 `--id` 모드에서는 sub-id 를 옵션으로 준다
 
@@ -30,6 +30,7 @@ dooray post file upload   --url <url> --file ./report.pdf
 ```
 
 기존 positional 형태(`comment edit <project> <number> <comment-id>`)는 그대로 쓸 수 있다.
+댓글 주소에 `#comment-<commentId>`가 있으면 댓글 ID를 생략할 수 있다. 자세한 형식은 [댓글 주소로 지정하기](comment.md#댓글-주소로-지정하기)를 참고한다.
 
 ## 업무 목록 필터링
 

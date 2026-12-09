@@ -30,7 +30,8 @@ vi.mock("../../../api/client.js", () => ({
   }),
 }));
 
-vi.mock("../../../resolvers/post-input.js", () => ({
+vi.mock("../../../resolvers/post-input.js", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../../resolvers/post-input.js")>(),
   resolvePostInput: mocks.resolvePostInput,
 }));
 

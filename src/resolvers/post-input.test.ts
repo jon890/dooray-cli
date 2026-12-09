@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { resolvePostInput, classifyPostInputToken } from "./post-input.js";
+import { resolvePostInput, classifyPostInputToken, parseCommentUrlInput } from "./post-input.js";
 import { DoorayCliError } from "../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../utils/exit-codes.js";
 
@@ -24,6 +24,21 @@ function makeClient(opts: {
     }),
   } as any;
 }
+
+describe("parseCommentUrlInput", () => {
+  it("업무 주소의 쿼리가 있어도 뒤의 댓글 앵커를 읽는다", () => {
+    const url = "https://example.dooray.com/task/1/123?tab=activities#comment-0456";
+    expect(parseCommentUrlInput([url], {})).toMatchObject({ projectArg: url, commentId: "0456" });
+  });
+
+  it.each([
+    "https://example.dooray.com/task/to/123#tab#comment-456",
+    "https://example.dooray.com/task/to/123#comment-",
+    "https://example.com/task/to/123#comment-456",
+  ])("업무 댓글을 가리키지 않는 주소는 댓글 ID로 풀지 않는다 (%s)", (url) => {
+    expect(parseCommentUrlInput([url], {})).toBeUndefined();
+  });
+});
 
 describe("resolvePostInput", () => {
   it("--id + --url 동시 → 에러", async () => {
