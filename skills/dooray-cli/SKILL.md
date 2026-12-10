@@ -290,6 +290,7 @@ dooray post get <project> <number> --json --with-tag-names
 | 2주 치 전부 | `dooray stream list --all` — 빈 페이지가 올 때까지 넘긴다 |
 | 다음 페이지 이어 받기 | `dooray stream list --before <cursor>` — 한 페이지만 받으면 다음 커서를 stderr 에 `다음 페이지: --before <cursor>` 로 알린다 |
 | 변경 기록까지 함께 | `dooray stream list --with-changes` — 웹 방식만. 업무 상태 변경, 위키 활동, 일정 삭제 알림을 함께 낸다. `--json` 은 웹 응답 모양이고 `project` 원소는 공개 API 모양과 다를 수 있다. 옵션이 없으면 뺀 건수를 stderr 로 알린다 |
+| 메일 ID 와 도착 시각 목록 | `dooray stream mail-index --since <YYYY-MM-DD\|ISO8601\|prev-<N>d>` — 웹 방식만. 시작 시각 이후 도착한 메일마다 `{id, createdAt, subject, folder{id, name}}` 를 낸다. `id` 는 웹 메일 ID(문자열), `createdAt` 은 IMAP `date` 와 같은 도착 시각이다. 시작 시각은 14일 안이어야 한다(아니면 3). 끝까지 읽지 못하면 stdout 을 비우고 0 이 아닌 코드로 끝난다. API 키 방식이면 3 |
 
 - 한 페이지가 `--size` 보다 적게 와도 끝이 아니다. 끝까지 보려면 `--all` 이나 `--since` 를 쓴다.
 - `--json` 은 API 의 원소를 그대로 배열로 낸다. 원소는 `{ "type": "post", "post": {...} }` 처럼 type 이름의 키에 모델이 들어 있고, 모델은 type 마다 다르다.
