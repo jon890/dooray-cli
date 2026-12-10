@@ -2,7 +2,7 @@
  * 저장된 메일 인증 정보로 IMAP 로그인만 한 번 시도한다. `doctor` 가 쓴다.
  *
  * 메일함을 열거나 메일을 읽지 않고, 로그인 직후 로그아웃한다.
- * 진단이 오래 멈추지 않도록 연결 단계별 시간 제한과 전체 시간 제한을 함께 둔다.
+ * 진단이 오래 멈추지 않도록 연결 단계별 시간 제한과 전체 시간 제한을 함께 둔다. 전체 기한은 로그아웃까지 포함한다.
  * 결과 메시지에는 비밀번호를 넣지 않는다. 서버 오류 원문도 인증 실패면 쓰지 않는다.
  */
 import { ImapFlow } from "imapflow";
@@ -77,7 +77,9 @@ export async function checkMailLogin(config: Config, deps: MailLoginCheckDeps = 
         fix: NETWORK_FIX,
       };
     }
-    await closeImapClient(client);
+    // 로그아웃도 같은 기한 안에 둔다. 응답이 늦으면 기다리지 않고 연결을 닫는다. 로그인은 이미 성공했다.
+    const closed = await Promise.race([closeImapClient(client).then(() => "closed" as const), timedOut]);
+    if (closed === "timeout") client.close();
     return { status: "ok", message: "메일(IMAP) 로그인에 성공했습니다." };
   } catch (error) {
     client.close();

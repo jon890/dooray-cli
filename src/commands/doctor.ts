@@ -61,11 +61,12 @@ interface DoctorCheck {
   fix?: string;
 }
 
-/** 메일은 선택 기능이라 설정하지 않은 경우는 통과로 둔다. 로그인을 시도해 안 되면 실패다. */
+/** 메일은 선택 기능이라 설정하지 않은 경우는 통과로 둔다. */
 function toMailCheck(result: MailLoginResult): DoctorCheck {
+  // 인증 실패만 사용자가 고쳐야 하는 실패다. 연결 실패와 응답 없음은 VPN 밖이나 서버의 일시 장애일 수 있어 경고로 둔다.
   const status = result.status === "ok" || result.status === "not-configured" ? "pass"
-    : result.status === "incomplete" ? "warn"
-    : "fail";
+    : result.status === "auth-failed" ? "fail"
+    : "warn";
   return { id: "mail-login", status, message: result.message, ...(result.fix && { fix: result.fix }) };
 }
 
@@ -74,8 +75,8 @@ function printMailResult(result: MailLoginResult): void {
     : result.status === "not-configured" ? chalk.gray("설정 안 됨")
     : result.status === "incomplete" ? chalk.yellow("⚠️ 설정이 덜 됨")
     : result.status === "auth-failed" ? chalk.red("❌ 인증 실패")
-    : result.status === "timeout" ? chalk.red("❌ 응답 없음")
-    : chalk.red("❌ 연결 실패");
+    : result.status === "timeout" ? chalk.yellow("⚠️ 응답 없음")
+    : chalk.yellow("⚠️ 연결 실패");
   console.log(`  메일(IMAP): ${line}`);
   if (result.status !== "ok" && result.status !== "not-configured") console.log(`  ${result.message}`);
   if (result.fix) console.log(`  할 일: ${result.fix}`);

@@ -361,6 +361,25 @@ describe("doctor 메일 연결", () => {
     expect(process.exitCode).toBe(1);
   });
 
+  it.each([
+    ["timeout", "⚠️ 응답 없음", "메일 서버(imap.dooray.com:993)가 10초 안에 응답하지 않았습니다."],
+    ["failed", "⚠️ 연결 실패", "IMAP 서버 연결에 실패했습니다 (imap.dooray.com:993)"],
+  ])("메일 서버 %s 는 경고로 보이고 할 일을 안내하며 종료 코드 0 으로 끝낸다", async (status, label, message) => {
+    mocks.getConfig.mockResolvedValue({ state: "ok", config: validConfig });
+    const fix = "네트워크와 메일 서버 주소(imap-host, imap-port)를 확인한 뒤 다시 실행하세요.";
+    mocks.checkMailLogin.mockResolvedValue({ status, message, fix });
+    const text = await runDoctor();
+    expect(text).toContain(`메일(IMAP): ${label}`);
+    expect(text).toContain(`할 일: ${fix}`);
+    expect(text).toContain("기본 설정이 완료되었습니다");
+    expect(process.exitCode).toBe(0);
+    output = [];
+    const payload = JSON.parse(await runDoctor(["--json"]));
+    expect(payload.mailLogin).toBe(status);
+    expect(payload.checks).toContainEqual({ id: "mail-login", status: "warn", message, fix });
+    expect(process.exitCode).toBe(0);
+  });
+
   it("설정 파일을 읽지 못하면 메일 로그인을 시도하지 않는다", async () => {
     mocks.getConfig.mockResolvedValue({ state: "absent" });
     const payload = JSON.parse(await runDoctor(["--json"]));

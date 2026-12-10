@@ -40,6 +40,16 @@ describe("checkMailLogin", () => {
     expect(createClient.mock.calls[0][0]).toMatchObject({ host: "imap.dooray.com", port: 993, connectionTimeout: 10_000 });
   });
 
+  it("로그아웃 응답이 멈춰도 기한 안에 연결을 닫고 성공을 돌려준다", async () => {
+    const client = fakeClient(async () => {});
+    client.logout.mockReturnValue(new Promise<void>(() => {}));
+    const started = Date.now();
+    const result = await checkMailLogin(mailConfig, { createClient: () => client, timeoutMs: 30 });
+    expect(result.status).toBe("ok");
+    expect(client.close).toHaveBeenCalled();
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+
   it("인증 실패면 앱 비밀번호 재발급을 안내하고 비밀번호를 드러내지 않는다", async () => {
     const client = fakeClient(async () => {
       throw Object.assign(new Error("Command failed"), { authenticationFailed: true, responseText: "fake-app-password rejected" });
