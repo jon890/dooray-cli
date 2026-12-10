@@ -36,6 +36,23 @@ export interface GetStreamsParams {
   withChanges?: boolean;
 }
 
+/** 웹 피드 메일 항목 하나. `createdAt` 은 서버가 준 도착 시각 문자열이고, 문자열이 아니면 비운다. 모양 검사는 호출자가 한다. */
+export interface MailIndexEntry {
+  id: string;
+  createdAt?: string;
+  subject: string;
+  folder: { id: string; name: string };
+}
+
+/** 메일만 요청한 웹 피드 한 페이지. `cards` 는 메일이 아닌 카드까지 센 원본 카드 수로, 끝(0)을 판단하는 데 쓴다. */
+export interface MailIndexPage {
+  cards: number;
+  mails: MailIndexEntry[];
+  cursor?: string;
+}
+
 export interface StreamClient {
   getStreams(params?: GetStreamsParams): Promise<StreamListResponse>;
+  /** 웹 구현만 둔다. 메일 서비스만 요청해 한 페이지를 받는다(`stream mail-index`). */
+  getMailIndexPage?(params: { size: number; before?: string }): Promise<MailIndexPage>;
 }
