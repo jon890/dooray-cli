@@ -27,13 +27,19 @@
 
 | 카드 `type` | 카드 안 | 내용을 찾는 곳(`references.…`) | 하위 항목 |
 | --- | --- | --- | --- |
-| `mail` | `mail.id` | `mailMap[id]` (`subject`, `folderId`, `folderName`, `mail.sentAt`, `users.from.emailUser`, `body`) | 없음 |
+| `mail` | `mail.id` | `mailMap[id]` (`subject`, `folderId`, `folderName`, `createdAt`(도착 시각), `mail.sentAt`, `users.from.emailUser`, `body`) | 없음 |
 | `post` | `post.id`, `post.read` | `postMap[id]` (`projectId`, `users`, `subject`, `body`, `createdAt`, `updatedAt`) | `eventList[]` (`id`, `read`, `type`) 의 내용은 `eventMap[id]` (`postId`, `creator`, `body`, `createdAt`) |
 | `page` | `page.id`, `page.read` | `pageMap[id]` (`wikiId`, `parentPageId`, `subject`, `body`, `create.dateTime`, `create.member`, `referrers`) | `eventList[]` 의 내용은 `pageEventMap`·`pageCommentMap` |
 | `schedule` | `schedule.id`, `schedule.read` | `scheduleMap[id]` (캘린더 상세와 같은 모양) | `eventList[]` |
 | `calendar` | `calendar.id`, `calendar.source`, `calendar.target`, `calendar.action`, `calendar.at` | (카드 안에 있음) | 없음 |
 
 `eventList[].type` 은 `event`·`comment`·`null` 이 왔다. 이름을 담은 사람은 `references.organizationMemberMap` 에도 있다.
+
+## 메일 색인 조회
+
+`stream mail-index` 는 같은 경로에 `services=mail`, `size`, `before` 만 보낸다. 메일만 요청하면 메일 카드만 온다(2026-11-14 실측).
+공식 원소로 바꾸지 않고 `mailMap[id]` 의 `createdAt`(도착 시각), `subject`, `folderId`, `folderName` 을 그대로 읽는다.
+공식 원소의 `sentAt` 칸은 발송 시각이 있으면 그것을 넣어 도착 시각을 알 수 없기 때문이다. 동작 규칙은 [스펙](../../features/stream-mail-index/spec.md)이 소유한다.
 
 ## 공식 응답 필드와 변환
 

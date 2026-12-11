@@ -217,3 +217,51 @@ describe("웹 스트림", () => {
     expect(res.changes).toHaveLength(fetchMock.mock.calls.length);
   });
 });
+
+describe("웹 스트림 메일 색인 페이지", () => {
+  const header = { isSuccessful: true, resultCode: 0, resultMessage: "" };
+  const mailCard = (id: string) => ({ id: `card-${id}`, type: "mail", mail: { id } });
+
+  it("메일 서비스만 요청하고 read 는 보내지 않는다", async () => {
+    const calls = respond({ header, result: { contents: [], references: {} } });
+    await client().getMailIndexPage!({ size: 200, before: "c-1" });
+    expect(calls[0].pathname).toBe("/v2/wapi/streams");
+    expect(Object.fromEntries(calls[0].searchParams)).toEqual({ services: "mail", size: "200", before: "c-1" });
+  });
+
+  it("19자리 메일 ID 와 메일함 ID 를 모든 자리 그대로 문자열로 내고, 도착 시각은 서버 값 그대로 넘긴다", async () => {
+    // JSON 숫자로 오는 19자리 값은 Number 로 읽으면 끝자리가 바뀐다. 응답 본문을 직접 써서 숫자 그대로 보낸다.
+    const raw = '{"header":{"isSuccessful":true,"resultCode":0,"resultMessage":""},"result":{"contents":[{"id":"card-1","type":"mail","mail":{"id":1234567890123456789}}],' +
+      '"references":{"nextTimestamp":1234567890123456800,"mailMap":{"1234567890123456789":{"id":1234567890123456789,"createdAt":"2026-12-10T09:00:01+09:00","subject":"안내","folderId":9876543210987654321,"folderName":"받은 편지함"}}}}}';
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(raw, { headers: { "content-type": "application/json" } })));
+    const page = await client().getMailIndexPage!({ size: 200 });
+    expect(page).toEqual({
+      cards: 1, cursor: "1234567890123456800",
+      mails: [{ id: "1234567890123456789", createdAt: "2026-12-10T09:00:01+09:00", subject: "안내", folder: { id: "9876543210987654321", name: "받은 편지함" } }],
+    });
+  });
+
+  it("메일이 아닌 카드는 건너뛰되 원본 카드 수에는 센다", async () => {
+    respond({ header, result: { contents: [{ id: "c", type: "calendar", calendar: {} }, mailCard("m-1")], references: { mailMap: { "m-1": { createdAt: "2026-12-10T09:00:00+09:00", subject: "s", folderId: 1, folderName: "f" } } } } });
+    const page = await client().getMailIndexPage!({ size: 200 });
+    expect(page.cards).toBe(2);
+    expect(page.mails.map((m) => m.id)).toEqual(["m-1"]);
+    expect(page).not.toHaveProperty("cursor");
+  });
+
+  it("제목, 메일함이 없으면 빈 문자열이고 도착 시각이 문자열이 아니면 비워 둔다", async () => {
+    respond({ header, result: { contents: [mailCard("m-1")], references: { mailMap: { "m-1": { createdAt: 1765000000000 } } } } });
+    const page = await client().getMailIndexPage!({ size: 200 });
+    expect(page.mails).toEqual([{ id: "m-1", subject: "", folder: { id: "", name: "" } }]);
+  });
+
+  it("메일 카드인데 mailMap 에 내용이 없으면 구조가 바뀐 것이라 종료 코드 1 로 멈춘다", async () => {
+    respond({ header, result: { contents: [mailCard("m-1")], references: { mailMap: {} } } });
+    await expect(client().getMailIndexPage!({ size: 200 })).rejects.toMatchObject({ exitCode: 1 });
+  });
+
+  it("메일 카드에 메일 ID 가 없으면 종료 코드 1 로 멈춘다", async () => {
+    respond({ header, result: { contents: [{ id: "card", type: "mail", mail: {} }], references: { mailMap: {} } } });
+    await expect(client().getMailIndexPage!({ size: 200 })).rejects.toMatchObject({ exitCode: 1 });
+  });
+});

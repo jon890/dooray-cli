@@ -3,8 +3,7 @@
  * 웹 카드는 종류와 id 만 담고 내용은 references 의 맵에 있다. 경로와 변환 근거는 docs/api/web-endpoints/stream.md 가 소유한다.
  * 공개 API 원소 종류에 없는 변경 기록(시스템 기록, 위키 활동, 일정 삭제 알림, 프로젝트 카드)의 모양은 ADR-083 이 정한다.
  */
-import type { StreamClient } from "./types.js";
-import type { StreamItem } from "./types.js";
+import type { MailIndexEntry, MailIndexPage, StreamClient, StreamItem } from "./types.js";
 import { date, identifier, invalidResponse, pick, row, rows, text, type Row } from "../web/convert.js";
 import type { WebContext } from "../web/context.js";
 
@@ -221,8 +220,47 @@ function memberNames(references: Row): Map<string, string> {
   return names;
 }
 
+function optionalText(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+/**
+ * 메일만 요청한 페이지의 카드를 메일 색인 항목으로 바꾼다. 메일이 아닌 카드는 건너뛴다.
+ * 메일 ID 가 없거나 `mailMap` 에 없는 메일은 구조가 바뀐 것이라 멈춘다. 제목, 메일함이 없으면 빈 문자열이다.
+ */
+export function convertMailIndexCards(cards: Row[], references: Row): MailIndexEntry[] {
+  const mails = map(references, "mailMap");
+  const out: MailIndexEntry[] = [];
+  for (const card of cards) {
+    if (card.type !== "mail") continue;
+    const id = identifier(row(card.mail).id), mail = entry(mails, id);
+    const folderId = typeof mail.folderId === "string" || typeof mail.folderId === "number" ? String(mail.folderId) : "";
+    out.push({
+      id,
+      ...(typeof mail.createdAt === "string" && { createdAt: mail.createdAt }),
+      subject: optionalText(mail.subject),
+      folder: { id: folderId, name: optionalText(mail.folderName) },
+    });
+  }
+  return out;
+}
+
+function nextCursor(references: Row): string | undefined {
+  const next = references.nextTimestamp;
+  return typeof next === "string" && next !== "" ? next : typeof next === "number" ? String(next) : undefined;
+}
+
 export function createStreamWeb(context: WebContext): StreamClient {
   return {
+    async getMailIndexPage(params): Promise<MailIndexPage> {
+      const response = await context.http.request("v2/wapi/streams", {
+        searchParams: { services: "mail", size: params.size, before: params.before },
+      });
+      const result = row(response.result), references = row(result.references ?? {});
+      const cards = rows(result.contents);
+      const cursor = nextCursor(references);
+      return { cards: cards.length, mails: convertMailIndexCards(cards, references), ...(cursor !== undefined && { cursor }) };
+    },
     async getStreams(params) {
       let before = params?.before;
       const withChanges = params?.withChanges === true;
