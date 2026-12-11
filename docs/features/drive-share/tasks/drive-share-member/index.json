@@ -1,0 +1,52 @@
+{
+  "name": "drive-share-member",
+  "description": "드라이브 파일의 사람별 공유 추가, 해제, 조회 명령",
+  "pr_scope": "drive share add|remove|list 를 웹 전용 명령으로 구현하고 테스트와 명령 문서를 더한다.",
+  "deferred": [
+    {
+      "what": "공유 URL 생성, 목록, 삭제(REQ8~REQ11)",
+      "why": "스펙 DECISION4 가 PR 을 둘로 나눴다",
+      "after": "이 PR 머지"
+    }
+  ],
+  "status": "pending",
+  "created_at": "2026-12-11",
+  "spec": "docs/features/drive-share/spec.md",
+  "design": "docs/features/drive-share/design.md",
+  "verification_plan": "verification-plan.md",
+  "requirements": [
+    "REQ1",
+    "REQ2",
+    "REQ3",
+    "REQ4",
+    "REQ5",
+    "REQ6",
+    "REQ7"
+  ],
+  "total_phases": 2,
+  "current_phase": 1,
+  "phases": [
+    {
+      "number": 1,
+      "file": "phase-01.md",
+      "execution_profile": "standard",
+      "requirements": [
+        "REQ1",
+        "REQ2",
+        "REQ3",
+        "REQ4",
+        "REQ5",
+        "REQ6",
+        "REQ7"
+      ]
+    },
+    {
+      "number": 2,
+      "file": "phase-02.md",
+      "execution_profile": "standard",
+      "requirements": [
+        "REQ6"
+      ]
+    }
+  ]
+}
