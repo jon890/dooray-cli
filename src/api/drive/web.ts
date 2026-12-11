@@ -6,7 +6,7 @@ import { WebApiResultError, WebSessionExpiredError } from "@/api/web/http.js";
 import { DoorayCliError } from "@/utils/errors.js";
 import { EXIT_AUTH_ERROR, EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
 import { collectDriveFiles, DriveDuplicateError, DriveForbiddenError, driveNotFound, driveUploadForm } from "./shared.js";
-import type { DriveClient, DriveFile } from "./types.js";
+import type { DriveClient, DriveFile, DriveFileShares, DriveShareEntry } from "./types.js";
 
 function toPublicDate(value: unknown): string | null {
   if (value === null) return null;
@@ -40,6 +40,41 @@ function toDriveFile(value: unknown): DriveFile {
     if (file.parentFile?.id != null) file.parentFile.id = identifier(file.parentFile.id);
   }
   return file;
+}
+
+function shareEntries(value: unknown): DriveShareEntry[] {
+  if (value == null) return [];
+  if (!Array.isArray(value)) return invalidResponse();
+  return value.map((entry) => {
+    const source = row(entry);
+    if (source.member == null) return { ...source };
+    const member = row(source.member);
+    return { ...source, member: { ...member, organizationMemberId: identifier(member.organizationMemberId) } };
+  });
+}
+
+function toDriveFileShares(result: unknown): DriveFileShares {
+  const { content, references } = row(result);
+  const source = row(content);
+  const type = source.type;
+  if (type !== "file" && type !== "folder") return invalidResponse();
+  const users = source.users == null ? {} : row(source.users);
+  const permissions = source.me == null ? undefined : row(source.me).permissions;
+  const memberMap = references == null ? {} : row(row(references).organizationMemberMap ?? {});
+  const members: DriveFileShares["members"] = {};
+  for (const value of Object.values(memberMap)) {
+    const member = row(value);
+    const id = member.organizationMemberId ?? member.id;
+    if (id == null) continue;
+    const email = member.emailAddress ?? member.externalEmailAddress;
+    members[identifier(id)] = { name: typeof member.name === "string" ? member.name : "", ...(typeof email === "string" && email ? { email } : {}) };
+  }
+  return {
+    type,
+    users: { to: shareEntries(users.to), cc: shareEntries(users.cc) },
+    canShare: Array.isArray(permissions) && permissions.includes("share"),
+    members,
+  };
 }
 
 async function driveRequest<T>(request: Promise<T>): Promise<T> {
@@ -137,6 +172,23 @@ export function createDriveWeb({ http }: WebContext): DriveClient {
     },
     downloadDriveFile(driveId, fileId) {
       return driveRequest(http.requestBytes(apiPath`drive/v1/downloads/${driveId}/${fileId}`));
+    },
+    async getDriveFileShares(driveId, fileId) {
+      const { result } = await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files/${fileId}`));
+      return toDriveFileShares(result);
+    },
+    async updateDriveFileShares(driveId, fileId, users) {
+      // 웹 공유 창도 두 목록만 담아 같은 경로로 저장한다. 다른 필드는 보내지 않는다.
+      // 저장 응답의 result 모양은 쓰지 않으므로 없어도 받는다. 저장 뒤 상태는 호출자가 다시 조회한다.
+      await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files/${fileId}`, {
+        method: "PUT", json: { users }, retry: 0,
+      }, { resultOptional: true }));
+    },
+    async getDriveMemberIds(driveId) {
+      const { result } = await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}`));
+      const drive = row(result).content;
+      if (drive == null) throw driveNotFound();
+      return rows(row(drive).members ?? []).map(({ organizationMemberId }) => identifier(organizationMemberId));
     },
   };
 }

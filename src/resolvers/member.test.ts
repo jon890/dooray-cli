@@ -4,6 +4,7 @@ import {
   resolveMember,
   resolveMemberByIdOrEmail,
   resolveOrganizationMember,
+  resolveShareMember,
 } from "./member.js";
 import type { DoorayApiClient } from "../api/client.js";
 import { DoorayCliError } from "../utils/errors.js";
@@ -391,5 +392,73 @@ describe("resolveOrganizationMember", () => {
       expect(error.message).not.toContain("찾은 정확일치");
       expect(search).toHaveBeenCalledTimes(5);
     });
+  });
+});
+
+describe("resolveShareMember (드라이브 공유 대상)", () => {
+  const page = (result: object[], totalCount = result.length) => Promise.resolve({ result, totalCount });
+
+  it("@ 가 있으면 이메일로 찾고, 대소문자가 달라도 같은 주소면 고른다", async () => {
+    const client = searchClient(() => page([{ id: ID_A, name: "홍길동", externalEmailAddress: "hong@example.com" }]));
+    expect(await resolveShareMember(client, "HONG@example.com")).toEqual({ id: ID_A, name: "홍길동", email: "hong@example.com" });
+    expect(client.searchMembers).toHaveBeenCalledWith({ externalEmailAddresses: "HONG@example.com" });
+  });
+
+  it("도메인에 점이 없어도 @ 가 있으면 이메일로 보고, 조직에 없으면 조직 밖 주소라고 알린다", async () => {
+    const client = searchClient(() => page([]));
+    await expect(resolveShareMember(client, "user@host")).rejects.toMatchObject({
+      exitCode: EXIT_PARAM_ERROR, message: expect.stringContaining("조직 밖 메일 주소는 공유할 수 없음"),
+    });
+  });
+
+  it("서버가 다른 주소를 돌려주면 일치로 치지 않는다", async () => {
+    const client = searchClient(() => page([{ id: ID_A, name: "홍길동", externalEmailAddress: "other@example.com" }]));
+    await expect(resolveShareMember(client, "hong@example.com")).rejects.toMatchObject({ exitCode: EXIT_PARAM_ERROR });
+  });
+
+  it("15자리 이상 숫자는 멤버 id 로 상세 조회해 쓴다", async () => {
+    const client = searchClient(vi.fn());
+    expect(await resolveShareMember(client, ID_A)).toEqual({ id: ID_A, name: "홍길동" });
+    expect(client.searchMembers).not.toHaveBeenCalled();
+  });
+
+  it("이름 정확일치가 한 명이면 부분일치가 여럿이어도 그 사람을 고른다", async () => {
+    const client = searchClient(() => page([{ id: ID_A, name: "홍길동" }, { id: ID_B, name: "홍길동2" }]));
+    expect((await resolveShareMember(client, "홍길동")).id).toBe(ID_A);
+  });
+
+  it("정확일치가 없고 부분일치가 한 명이면 그 사람을 고른다", async () => {
+    const client = searchClient(() => page([{ id: ID_B, name: "홍길동2" }]));
+    expect((await resolveShareMember(client, "길동")).id).toBe(ID_B);
+  });
+
+  it("부분일치가 여럿이면 이름과 이메일 후보를 보이고 종료 코드 3으로 멈춘다", async () => {
+    const client = searchClient(() => page([
+      { id: ID_A, name: "홍길동", externalEmailAddress: "a@example.com" },
+      { id: ID_B, name: "김길동", externalEmailAddress: "b@example.com" },
+    ]));
+    const error = await resolveShareMember(client, "길동").catch((e: DoorayCliError) => e);
+    expect(error).toMatchObject({ exitCode: EXIT_PARAM_ERROR });
+    expect(String((error as Error).message)).toContain("홍길동 <a@example.com>");
+    expect(String((error as Error).message)).toContain("김길동 <b@example.com>");
+  });
+
+  it("정확일치가 둘이면 고르지 않고 멈춘다", async () => {
+    const client = searchClient(() => page([{ id: ID_A, name: "홍길동" }, { id: ID_B, name: "홍길동" }]));
+    await expect(resolveShareMember(client, "홍길동")).rejects.toMatchObject({ exitCode: EXIT_PARAM_ERROR });
+  });
+
+  it("이름으로 아무도 못 찾으면 조직에서 찾을 수 없다고 알린다", async () => {
+    const client = searchClient(() => page([]));
+    await expect(resolveShareMember(client, "없는사람")).rejects.toMatchObject({
+      exitCode: EXIT_PARAM_ERROR, message: expect.stringContaining("조직에서 찾을 수 없음"),
+    });
+  });
+
+  it("검색이 쪽 상한에 닿으면 정확일치가 있어도 고르지 않는다", async () => {
+    const full = Array.from({ length: 100 }, (_, i) => ({ id: String(i), name: i === 0 ? "김" : `김${i}` }));
+    const client = searchClient(() => page(full, 1000));
+    await expect(resolveShareMember(client, "김")).rejects.toMatchObject({ exitCode: EXIT_PARAM_ERROR });
+    expect(client.searchMembers).toHaveBeenCalledTimes(5);
   });
 });

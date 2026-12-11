@@ -22,7 +22,7 @@ web 방식의 설정, 쿠키 다루기, 지원 범위는 [common.md](references/
 | 메일 원본 선택, 답장 전 확인, 첨부 저장 | [mail.md](references/mail.md) |
 | 메신저 대화방 찾기, 메시지·스레드 읽기, 파일 받기, 스레드 보고 | [messenger.md](references/messenger.md) |
 | 캘린더 기간 조회, 일정 상세, 참석자, 일정 생성·수정·삭제 | [calendar.md](references/calendar.md) |
-| 프로젝트·개인 드라이브 목록, 파일 전송, 폴더 만들기, 이동과 삭제 | [drive.md](references/drive.md) |
+| 프로젝트·개인 드라이브 목록, 파일 전송, 폴더 만들기, 이동과 삭제, 사람별 공유 | [drive.md](references/drive.md) |
 | 최근 활동(알림) 피드 읽기 | 이 파일의 「활동 피드」 절 |
 
 ## 대상 지정 방법
@@ -306,6 +306,7 @@ dooray post get <project> <number> --json --with-tag-names
 | 폴더 만들기 | `dooray drive mkdir <project> '영수증' --folder <id>` |
 | 파일·폴더 이동 | `dooray drive move <project> <id> --to <folder-id>` |
 | 휴지통으로 이동 | `dooray drive delete --private <id>` |
+| 파일을 사람에게 공유 | `dooray drive share add <file-id> <project> --viewer <이름\|이메일>` (`--editor` 는 편집, `remove --member` 로 빼기, `list` 로 확인) — 저장된 웹 세션을 쓴다. API 키 방식에서도 `dooray config set session-cookie -` 로 쿠키를 설정하면 된다. 공식 API 문서에 없는 경로라 예고 없이 막힐 수 있다 |
 
 메일 첨부를 받은 뒤 드라이브에 올릴 때는 `mail attachment` 의 저장 경로를 `drive upload --file` 에 넘긴다. 같은 이름을 덮어쓸 의도가 확인됐을 때만 `--new-version` 을 붙인다.
 

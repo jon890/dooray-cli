@@ -6,9 +6,9 @@ import type { Project } from "@/api/project/types.js";
 import { assertPublicApiSuccess, fileStatusExitCode, PublicApiResultError, type PublicHttp } from "@/api/public/http.js";
 import { normalizeDoorayMessage } from "@/utils/dooray-message.js";
 import { DoorayCliError } from "@/utils/errors.js";
-import { EXIT_API_ERROR, EXIT_AUTH_ERROR } from "@/utils/exit-codes.js";
+import { EXIT_API_ERROR, EXIT_AUTH_ERROR, EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
 import { collectDriveFiles, DriveDuplicateError, DriveForbiddenError, driveNotFound, driveUploadForm } from "./shared.js";
-import type { DriveClient, DriveFile, DriveUploadResult, DriveVersionResult } from "./types.js";
+import { DRIVE_SHARE_WEB_ONLY_MESSAGE, type DriveClient, type DriveFile, type DriveUploadResult, type DriveVersionResult } from "./types.js";
 
 type FileList = DoorayApiResponse<DriveFile[]> & { totalCount: number };
 type DriveSummary = { id: string; type: string };
@@ -159,6 +159,16 @@ export function createDrivePublic(http: PublicHttp): DriveClient {
       const response = await http.followDownloadRedirect(initial, "파일 다운로드", undefined, [401, 403, 404]);
       await rejectBadStatus(response, "파일 다운로드");
       return response;
+    },
+    // 공식 API 에 사람별 공유 경로가 없고, 공개 API 방식의 비공식 쓰기는 ADR-062 가 막는다.
+    async getDriveFileShares() {
+      throw new DoorayCliError(DRIVE_SHARE_WEB_ONLY_MESSAGE, EXIT_PARAM_ERROR);
+    },
+    async updateDriveFileShares() {
+      throw new DoorayCliError(DRIVE_SHARE_WEB_ONLY_MESSAGE, EXIT_PARAM_ERROR);
+    },
+    async getDriveMemberIds() {
+      throw new DoorayCliError(DRIVE_SHARE_WEB_ONLY_MESSAGE, EXIT_PARAM_ERROR);
     },
   };
 }

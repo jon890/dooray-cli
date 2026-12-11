@@ -62,15 +62,15 @@ dooray --version
 4. 토큰이 맞으면 `✓ API 연결 성공 (<내 이름>)` 이 나오고, 마지막에 `✓ 설정 완료` 가 나와요.
    토큰이 틀리면 `✗ 연결 실패` 가 나오고 API Key 를 다시 물어요.
 
-### API 키 방식에서 댓글 리액션 쓰기
+### API 키 방식에서 댓글 리액션과 드라이브 공유 쓰기
 
-`auth-mode` 를 API 키 방식으로 두고 아래 설정을 추가하면 `post comment react` 를 쓸 수 있어요.
+`auth-mode` 를 API 키 방식으로 두고 아래 설정을 추가하면 `post comment react` 와 `drive share` 를 쓸 수 있어요.
 
 1. `dooray config set tenant-name <tenant>` 로 로그인한 테넌트 이름을 설정해요.
 2. 아래 [SESSION 쿠키 찾기](#웹-로그인-세션으로-연결하기) 절을 따라 같은 테넌트의 쿠키를 복사하고 `dooray config set session-cookie -` 에 파이프로 넘겨 저장해요.
 3. `dooray doctor` 에서 쿠키가 설정됐는지 확인해요. 연결 테스트는 API 키로 실행해요.
 
-쿠키가 없거나 만료되면 리액션 명령은 종료 코드 3 과 함께 쿠키를 다시 넣는 방법을 알려 줘요.
+쿠키가 없거나 만료되면 이 명령들은 종료 코드 3 과 함께 쿠키를 다시 넣는 방법을 알려 줘요.
 
 ### 웹 로그인 세션으로 연결하기
 
@@ -462,6 +462,9 @@ dooray post comment add --id "$POST_ID" --body "시작합니다"
 | `drive mkdir` | 없음 |
 | `drive move` | 없음 |
 | `drive delete` | 없음 |
+| `drive share add` | 없음 |
+| `drive share remove` | 없음 |
+| `drive share list` | 없음 |
 
 웹 방식으로 내려받거나 옮기거나 삭제할 때는 프로젝트 코드, 드라이브 링크, `--private` 중 하나를 함께 지정해요.
 
