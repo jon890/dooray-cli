@@ -44,3 +44,6 @@ node scripts/check-doc-paths.mjs --strict
 | `docs/guide/setup.md` | 수정 |
 | `skills/dooray-cli/SKILL.md` | 수정 |
 | `CLAUDE.md` | 수정 |
+| `docs/code-architecture.md` | 수정 (출력 원칙의 웹 모양 예외) |
+| `docs/features/drive-share/design.md` | 수정 (쓰기 실측 생략 결정) |
+| `docs/features/drive-share/tasks/drive-share-member/verification-plan.md` | 수정 |
