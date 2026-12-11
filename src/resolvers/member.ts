@@ -1,4 +1,4 @@
-import type { MemberClient } from "../api/member/types.js";
+import type { MemberClient, MemberDetail } from "../api/member/types.js";
 import type { CachedMember } from "../cache/types.js";
 import { getMembers, setMembers, isExpired } from "../cache/store.js";
 import { MEMBERS_TTL_MS } from "../cache/types.js";
@@ -227,6 +227,94 @@ const NAME_SEARCH_PAGE_SIZE = 100;
 const NAME_SEARCH_MAX_PAGES = 5;
 
 /**
+ * 조직 전체에서 이름(부분일치)으로 멤버를 찾는다. 쪽 상한까지만 넘기고, 상한에 닿으면 `truncated` 를 켠다.
+ * 캘린더 참석자와 드라이브 공유가 함께 쓴다.
+ */
+export async function searchOrganizationMembersByName(
+  client: MemberClient,
+  name: string,
+): Promise<{ hits: MemberDetail[]; truncated: boolean }> {
+  const hits: MemberDetail[] = [];
+  for (let page = 0; ; page++) {
+    if (page >= NAME_SEARCH_MAX_PAGES) return { hits, truncated: true };
+    const res = await client.searchMembers({ name, page, size: NAME_SEARCH_PAGE_SIZE });
+    const pageHits = res.result ?? [];
+    hits.push(...pageHits);
+    if (pageHits.length === 0) break;
+    // totalCount 가 없는 응답에서 첫 쪽만 보고 끝내면 다음 쪽의 동명이인을 놓친다.
+    // 그때는 쪽이 덜 찼을 때를 마지막 쪽으로 본다 (Issue #228).
+    if (res.totalCount != null ? hits.length >= res.totalCount : pageHits.length < NAME_SEARCH_PAGE_SIZE) break;
+  }
+  return { hits, truncated: false };
+}
+
+/** 공유할 사람. 이메일은 후보 표시와 출력에 쓴다. */
+export interface ShareMember {
+  id: string;
+  name: string;
+  email?: string;
+}
+
+/** 모호할 때 보이는 후보 수. 나머지는 수만 적는다. */
+const SHARE_CANDIDATE_LIMIT = 10;
+
+function shareMember(m: MemberDetail): ShareMember {
+  return { id: m.id, name: m.name ?? "", ...(m.externalEmailAddress ? { email: m.externalEmailAddress } : {}) };
+}
+
+function shareCandidates(input: string, members: MemberDetail[], more: boolean): DoorayCliError {
+  const shown = members.slice(0, SHARE_CANDIDATE_LIMIT).map((m) => `  - ${sanitizeForTerminal(`${m.name} <${m.externalEmailAddress ?? m.id}>`)}`);
+  const rest = members.length - shown.length;
+  const tail = rest > 0 || more ? `\n  … 외 ${more ? `${rest}명 이상` : `${rest}명`}` : "";
+  return new DoorayCliError(
+    `"${sanitizeForTerminal(input)}" 에 맞는 사람이 여럿입니다. 이메일로 지정하세요:\n${shown.join("\n")}${tail}`,
+    EXIT_PARAM_ERROR,
+  );
+}
+
+/**
+ * 드라이브 공유 대상 하나를 조직 전체에서 찾는다(스펙 docs/features/drive-share/spec.md 의 REQ2).
+ *
+ * 1. 15자리 이상 숫자 → 멤버 id (`drive share list --quiet` 출력을 다시 넣을 수 있게)
+ * 2. `@` 가 있으면 이메일 정확일치. 서버 결과를 대소문자를 무시한 같음으로 한 번 더 비교한다.
+ *    `EMAIL_RE` 를 쓰지 않는 것은 스펙이 `@` 만으로 이메일로 보기 때문이다.
+ * 3. 그 밖은 이름. 정확일치 한 명 → 그 사람, 없으면 부분일치 한 명 → 그 사람, 그 밖은 후보와 함께 멈춘다.
+ *    쪽 상한에 닿으면 보지 못한 쪽에 같은 이름이 있을 수 있어 고르지 않는다.
+ */
+export async function resolveShareMember(client: MemberClient, input: string): Promise<ShareMember> {
+  if (MEMBER_ID_RE.test(input)) {
+    try {
+      return shareMember((await client.getMemberDetail(input)).result);
+    } catch (err) {
+      if (err instanceof DoorayCliError && err.exitCode === EXIT_API_ERROR) {
+        throw new DoorayCliError(`조직에서 찾을 수 없음: ${input}`, EXIT_PARAM_ERROR, { cause: err });
+      }
+      throw err;
+    }
+  }
+
+  if (input.includes("@")) {
+    const res = await client.searchMembers({ externalEmailAddresses: input });
+    const wanted = input.toLowerCase();
+    const hits = (res.result ?? []).filter((m) => m.externalEmailAddress?.toLowerCase() === wanted);
+    if (hits.length === 0) {
+      throw new DoorayCliError(`조직 밖 메일 주소는 공유할 수 없음: ${sanitizeForTerminal(input)}`, EXIT_PARAM_ERROR);
+    }
+    if (hits.length > 1) throw shareCandidates(input, hits, false);
+    return shareMember(hits[0]!);
+  }
+
+  const { hits, truncated } = await searchOrganizationMembersByName(client, input);
+  const exact = hits.filter((m) => m.name === input);
+  if (truncated) throw shareCandidates(input, exact.length ? exact : hits, true);
+  if (exact.length === 1) return shareMember(exact[0]!);
+  if (exact.length > 1) throw shareCandidates(input, exact, false);
+  if (hits.length === 1) return shareMember(hits[0]!);
+  if (hits.length === 0) throw new DoorayCliError(`조직에서 찾을 수 없음: ${sanitizeForTerminal(input)}`, EXIT_PARAM_ERROR);
+  throw shareCandidates(input, hits, false);
+}
+
+/**
  * 프로젝트 스코프 없이 조직 멤버 하나를 organizationMemberId 로 해석한다. 캘린더 참석자처럼
  * 프로젝트 멤버 목록을 쓸 수 없는 곳에서 쓴다.
  *
@@ -247,34 +335,22 @@ export async function resolveOrganizationMember(
   const byIdOrEmail = await resolveMemberByIdOrEmail(client, input);
   if (byIdOrEmail !== null) return byIdOrEmail;
 
-  const exact: { id: string; name: string }[] = [];
-  let seen = 0;
-  for (let page = 0; ; page++) {
-    if (page >= NAME_SEARCH_MAX_PAGES) {
-      // 보지 못한 쪽에 같은 이름의 사람이 더 있을 수 있다. 일정 초대는 상대에게 알림이 가서
-      // 틀린 사람을 고르면 되돌릴 수 없으므로, 정확일치를 찾았어도 고르지 않는다.
-      // 대신 찾은 후보를 보여줘 id 로 바로 다시 실행할 수 있게 한다.
-      const found =
-        exact.length > 0
-          ? `\n상한까지 찾은 정확일치 (이 밖에도 더 있을 수 있습니다):\n` +
-            exact.map((m) => `  - ${memberLabel(m.name, m.id)}`).join("\n")
-          : "";
-      throw new DoorayCliError(
-        `이름 "${sanitizeForTerminal(input)}" 의 검색 결과가 너무 많아 끝까지 보지 못했습니다. organizationMemberId 나 이메일로 지정하세요 ` +
-          `(dooray member search 로 확인)${found}`,
-        EXIT_PARAM_ERROR,
-      );
-    }
-    const res = await client.searchMembers({ name: input, page, size: NAME_SEARCH_PAGE_SIZE });
-    const hits = res.result ?? [];
-    for (const m of hits) {
-      if (m.name === input) exact.push({ id: m.id, name: m.name });
-    }
-    seen += hits.length;
-    if (hits.length === 0) break;
-    // totalCount 가 없는 응답에서 첫 쪽만 보고 끝내면 다음 쪽의 동명이인을 놓친다.
-    // 그때는 쪽이 덜 찼을 때를 마지막 쪽으로 본다 (Issue #228).
-    if (res.totalCount != null ? seen >= res.totalCount : hits.length < NAME_SEARCH_PAGE_SIZE) break;
+  const { hits, truncated } = await searchOrganizationMembersByName(client, input);
+  const exact = hits.filter((m) => m.name === input).map((m) => ({ id: m.id, name: m.name }));
+  if (truncated) {
+    // 보지 못한 쪽에 같은 이름의 사람이 더 있을 수 있다. 일정 초대는 상대에게 알림이 가서
+    // 틀린 사람을 고르면 되돌릴 수 없으므로, 정확일치를 찾았어도 고르지 않는다.
+    // 대신 찾은 후보를 보여줘 id 로 바로 다시 실행할 수 있게 한다.
+    const found =
+      exact.length > 0
+        ? `\n상한까지 찾은 정확일치 (이 밖에도 더 있을 수 있습니다):\n` +
+          exact.map((m) => `  - ${memberLabel(m.name, m.id)}`).join("\n")
+        : "";
+    throw new DoorayCliError(
+      `이름 "${sanitizeForTerminal(input)}" 의 검색 결과가 너무 많아 끝까지 보지 못했습니다. organizationMemberId 나 이메일로 지정하세요 ` +
+        `(dooray member search 로 확인)${found}`,
+      EXIT_PARAM_ERROR,
+    );
   }
 
   if (exact.length === 0) {

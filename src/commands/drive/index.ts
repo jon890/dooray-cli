@@ -6,6 +6,7 @@ import { driveDownloadCommand } from "./download.js";
 import { driveMkdirCommand } from "./mkdir.js";
 import { driveMoveCommand } from "./move.js";
 import { driveDeleteCommand } from "./delete.js";
+import { driveShareCommand } from "./share.js";
 
 export const driveCommand = new Command("drive")
   .description("프로젝트·개인 드라이브 파일 조회, 전송 및 정리")
@@ -14,4 +15,5 @@ export const driveCommand = new Command("drive")
   .addCommand(driveDownloadCommand)
   .addCommand(driveMkdirCommand)
   .addCommand(driveMoveCommand)
-  .addCommand(driveDeleteCommand);
+  .addCommand(driveDeleteCommand)
+  .addCommand(driveShareCommand);

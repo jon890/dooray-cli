@@ -91,3 +91,4 @@ pnpm test
 | `src/commands/web-support/drive.ts` | 수정 |
 | `src/commands/web-support.ts` | 수정 |
 | `docs/guide/setup.md` | 수정 (드라이브 지원 표 세 줄) |
+| `src/commands/command-trees.test.ts` | 수정 (drive 하위 명령에 share 추가) |
