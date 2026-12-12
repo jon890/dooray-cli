@@ -50,6 +50,25 @@ export interface DriveFileShares {
 export const DRIVE_SHARE_WEB_ONLY_MESSAGE =
   "드라이브 사람별 공유는 웹 API 에서만 지원합니다. dooray config set session-cookie - 로 SESSION 쿠키를 저장하세요.";
 
+/** 공식 공유 링크 범위. CLI 의 `member|guest|external` 을 이 값으로 옮긴다. */
+export type DriveLinkScope = "member" | "memberAndGuest" | "memberAndGuestAndExternal";
+
+/** 파일 공유 링크. 공개 API 단건 조회의 `result` 모양이고, 목록 응답에 없는 필드는 빠진다. */
+export interface DriveSharedLink {
+  id: string;
+  sharedLink: string;
+  scope: string;
+  createdAt?: string | null;
+  expiredAt?: string | null;
+  creator?: { organizationMemberId: string } | null;
+}
+
+export interface DriveSharedLinkInput {
+  scope: DriveLinkScope;
+  /** 오프셋을 붙인 ISO 8601 시각. */
+  expiredAt: string;
+}
+
 export interface DriveClient {
   getDriveByProject(projectId: string): Promise<string>;
   getPrivateDrive(): Promise<string>;
@@ -69,4 +88,9 @@ export interface DriveClient {
   updateDriveFileShares(driveId: string, fileId: string, users: DriveShareUsers): Promise<void>;
   /** 웹 전용. 드라이브 멤버의 조직 멤버 id. */
   getDriveMemberIds(driveId: string): Promise<string[]>;
+  /** 공유 링크를 만들고 만든 링크 하나를 돌려준다. */
+  createDriveSharedLink(driveId: string, fileId: string, input: DriveSharedLinkInput): Promise<DriveSharedLink>;
+  /** `valid` 가 false 면 만료된 링크만 받는다. */
+  listDriveSharedLinks(driveId: string, fileId: string, valid: boolean): Promise<DriveSharedLink[]>;
+  deleteDriveSharedLink(driveId: string, fileId: string, linkId: string): Promise<void>;
 }

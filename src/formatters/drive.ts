@@ -1,5 +1,5 @@
 /** 드라이브의 파일과 하위 폴더를 표, 공개 API 모양의 JSON 또는 ID로 출력한다. */
-import type { DriveFile, DriveFileShares, DriveShareEntry } from "@/api/drive/types.js";
+import type { DriveFile, DriveFileShares, DriveShareEntry, DriveSharedLink } from "@/api/drive/types.js";
 import { formatSize } from "@/utils/format-size.js";
 import { sanitizeForTerminal } from "@/utils/sanitize.js";
 import { formatSentAt } from "./datetime.js";
@@ -47,5 +47,49 @@ export function printDriveShares(shares: DriveFileShares, opts: OutputOptions): 
       ...to.map((e) => shareRow("편집", e, shares.members)),
       ...cc.map((e) => shareRow("보기", e, shares.members)),
     ]);
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** 링크 시각을 로컬 `YYYY-MM-DD HH:mm` 으로 보인다. 읽지 못하면 받은 값 그대로다. */
+function linkTime(value?: string | null): string {
+  if (!value) return "-";
+  const time = new Date(value);
+  if (Number.isNaN(time.getTime())) return value;
+  return `${time.getFullYear()}-${pad(time.getMonth() + 1)}-${pad(time.getDate())} ${pad(time.getHours())}:${pad(time.getMinutes())}`;
+}
+
+/** 만든 공유 링크 하나. `--json` 은 공개 API 조회 모양, `--quiet` 은 링크 주소다. */
+export function printDriveSharedLink(link: DriveSharedLink, opts: OutputOptions): void {
+  if (opts.json) {
+    printJson(link);
+  } else if (opts.quiet) {
+    printQuiet([link.sharedLink]);
+  } else {
+    process.stdout.write([
+      `공유 링크: ${sanitizeForTerminal(link.sharedLink)}`,
+      `범위: ${sanitizeForTerminal(link.scope)}`,
+      `만료: ${sanitizeForTerminal(linkTime(link.expiredAt))}`,
+      `ID: ${link.id}`,
+    ].join("\n") + "\n");
+  }
+}
+
+/** 공유 링크 목록. `--json` 은 공개 API 목록 모양, `--quiet` 은 링크 id 다. */
+export function printDriveSharedLinks(links: DriveSharedLink[], opts: OutputOptions, expired: boolean): void {
+  if (opts.json) {
+    printJson(links);
+  } else if (opts.quiet) {
+    if (links.length) printQuiet(links.map(({ id }) => id));
+  } else if (links.length === 0) {
+    process.stdout.write(expired ? "만료된 공유 링크가 없습니다.\n" : "유효한 공유 링크가 없습니다.\n");
+  } else {
+    printTable(["ID", "주소", "범위", "만료 시각"], links.map((link) => [
+      link.id,
+      sanitizeForTerminal(link.sharedLink),
+      sanitizeForTerminal(link.scope),
+      sanitizeForTerminal(linkTime(link.expiredAt)),
+    ]));
   }
 }

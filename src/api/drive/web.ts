@@ -4,9 +4,9 @@ import type { WebContext } from "@/api/web/context.js";
 import { count, identifier, invalidResponse, row, rows, text } from "@/api/web/convert.js";
 import { WebApiResultError, WebSessionExpiredError } from "@/api/web/http.js";
 import { DoorayCliError } from "@/utils/errors.js";
-import { EXIT_AUTH_ERROR, EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
-import { collectDriveFiles, DriveDuplicateError, DriveForbiddenError, driveNotFound, driveUploadForm } from "./shared.js";
-import type { DriveClient, DriveFile, DriveFileShares, DriveShareEntry } from "./types.js";
+import { EXIT_API_ERROR, EXIT_AUTH_ERROR, EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
+import { collectDriveFiles, DriveDuplicateError, DriveForbiddenError, driveNotFound, driveUploadForm, sharedLinkReadError } from "./shared.js";
+import type { DriveClient, DriveFile, DriveFileShares, DriveShareEntry, DriveSharedLink } from "./types.js";
 
 function toPublicDate(value: unknown): string | null {
   if (value === null) return null;
@@ -77,6 +77,27 @@ function toDriveFileShares(result: unknown): DriveFileShares {
   };
 }
 
+function toLinkDate(value: unknown): string | null {
+  const date = toPublicDate(value);
+  return date === null ? null : date.replace(/\.\d{3}Z$/, "Z");
+}
+
+/** 웹 링크 원소를 공개 API 모양으로 옮긴다. 웹은 주소 대신 경로를 준다. */
+function toSharedLink(value: unknown, origin: string): DriveSharedLink {
+  const source = row(value);
+  const path = text(source.sharedLink);
+  const link: DriveSharedLink = {
+    id: identifier(source.id),
+    sharedLink: path.startsWith("/") ? `${origin}${path}` : path,
+    scope: text(source.scope),
+  };
+  // 공식 API 는 초 단위 UTC(`2025-12-14T14:59:59Z`)로 준다(2026-12-12 실측). 웹은 +09:00 을 붙여 준다.
+  if ("createdAt" in source) link.createdAt = toLinkDate(source.createdAt);
+  if ("expiredAt" in source) link.expiredAt = toLinkDate(source.expiredAt);
+  if (source.createOrganizationMemberId != null) link.creator = { organizationMemberId: identifier(source.createOrganizationMemberId) };
+  return link;
+}
+
 async function driveRequest<T>(request: Promise<T>): Promise<T> {
   try {
     return await request;
@@ -103,6 +124,19 @@ async function listPage(http: WebContext["http"], driveId: string, parentId: str
 }
 
 export function createDriveWeb({ http }: WebContext): DriveClient {
+  async function listSharedLinks(driveId: string, fileId: string, valid: boolean): Promise<DriveSharedLink[]> {
+    const all: DriveSharedLink[] = [];
+    for (let page = 0; ; page++) {
+      const { result } = await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files/${fileId}/shared-links`, {
+        searchParams: { valid, page, size: 100 },
+      }));
+      const { contents, totalCount } = row(result);
+      const links = rows(contents).map((link) => toSharedLink(link, http.origin));
+      all.push(...links);
+      if (links.length === 0 || all.length >= count(totalCount)) return all;
+    }
+  }
+
   return {
     async getDriveByProject(projectId) {
       const { result } = await driveRequest(http.request(apiPath`v2/wapi/drives/${projectId}`));
@@ -182,6 +216,33 @@ export function createDriveWeb({ http }: WebContext): DriveClient {
       // 저장 응답의 result 모양은 쓰지 않으므로 없어도 받는다. 저장 뒤 상태는 호출자가 다시 조회한다.
       await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files/${fileId}`, {
         method: "PUT", json: { users }, retry: 0,
+      }, { resultOptional: true }));
+    },
+    async createDriveSharedLink(driveId, fileId, { scope, expiredAt }) {
+      const before = new Set((await listSharedLinks(driveId, fileId, true)).map(({ id }) => id));
+      // 웹 화면과 같은 본문이다. 범위를 사람으로 좁히지 않으므로 accessPermission 은 비운다.
+      await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files/${fileId}/shared-links`, {
+        method: "POST", retry: 0,
+        json: [{ scope, expiredAt, part: "file", accessPermission: { restricted: { departmentIds: [], memberIds: [] } } }],
+      }, { resultOptional: true }));
+      // 웹 화면도 생성 응답을 쓰지 않고 목록을 다시 읽는다. 쓰기 응답은 실측하지 않아 전후 목록을 비교한다.
+      let created: DriveSharedLink[];
+      try {
+        created = (await listSharedLinks(driveId, fileId, true)).filter(({ id }) => !before.has(id));
+      } catch (error) {
+        throw sharedLinkReadError(undefined, error);
+      }
+      if (created.length !== 1) {
+        throw new DoorayCliError(`공유 링크는 만들었고 새 링크를 하나로 찾지 못했습니다(새 링크 ${created.length}개). drive link list 로 확인하세요.`, EXIT_API_ERROR);
+      }
+      return created[0]!;
+    },
+    listDriveSharedLinks(driveId, fileId, valid) {
+      return listSharedLinks(driveId, fileId, valid);
+    },
+    async deleteDriveSharedLink(driveId, fileId, linkId) {
+      await driveRequest(http.request(apiPath`v2/wapi/drives/${driveId}/files/${fileId}/shared-links/${linkId}`, {
+        method: "DELETE", retry: 0,
       }, { resultOptional: true }));
     },
     async getDriveMemberIds(driveId) {

@@ -44,3 +44,11 @@ export class DriveForbiddenError extends DoorayCliError {
 export function driveNotFound(message = "드라이브에서 대상을 찾을 수 없습니다."): DoorayCliError {
   return new DoorayCliError(message, EXIT_API_ERROR);
 }
+
+/** 링크는 만들었고 그 뒤 조회가 실패했음을 알린다. 링크 id 를 남겨 사용자가 지울 수 있게 한다. */
+export function sharedLinkReadError(id: string | undefined, error: unknown): DoorayCliError {
+  const detail = error instanceof Error ? error.message : String(error);
+  const code = error instanceof DoorayCliError ? error.exitCode : EXIT_API_ERROR;
+  const link = id ? `공유 링크(${id})` : "공유 링크";
+  return new DoorayCliError(`${link}는 만들었고 링크 정보를 읽지 못했습니다: ${detail}`, code, { cause: error });
+}
