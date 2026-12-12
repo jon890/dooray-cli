@@ -60,12 +60,12 @@ API 키 방식에서는 이동·삭제도 파일 또는 폴더 ID만으로 대�
 ## 사람에게 파일 공유하기
 
 ```bash
-dooray drive share add <file-id> <project> --viewer 홍길동 --editor user@example.com
-dooray drive share list <file-id> <project>
-dooray drive share remove <file-id> <project> --member 홍길동
+dooray drive share add <project> <file-id> --viewer 홍길동 --editor user@example.com
+dooray drive share list <project> <file-id>
+dooray drive share remove <project> <file-id> --member 홍길동
 ```
 
-파일 ID 를 먼저, 프로젝트 코드나 드라이브 링크를 뒤에 써요. 개인 드라이브면 `--private` 를 붙여요.
+다른 드라이브 명령처럼 프로젝트 코드나 드라이브 링크를 먼저, 파일 ID 를 뒤에 써요. 개인 드라이브면 파일 ID 하나에 `--private` 를 붙여요.
 사람은 조직 전체에서 이름이나 이메일로 찾아요. 이름이 여러 사람에게 맞으면 후보를 보여 주고 아무것도 바꾸지 않으니, 이메일로 다시 지정하세요.
 이미 다른 권한으로 공유한 사람을 다시 넣으면 그 권한으로 옮겨요. 같은 명령을 다시 실행해도 공유 상태는 그대로예요.
 `--editor` 는 웹 오피스로 여는 문서면 편집 권한, 그 밖의 파일이면 이름 바꾸기 권한이에요.

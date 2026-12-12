@@ -223,12 +223,6 @@ describe("drive share add", () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it("드라이브를 지정하지 않으면 설정을 읽기 전에 안내와 함께 종료 코드 3이다", async () => {
-    await expect(run(["drive", "share", "add", FILE, "--viewer", "홍길동"]))
-      .rejects.toMatchObject({ exitCode: 3, message: expect.stringContaining("--private") });
-    expect(getConfig).not.toHaveBeenCalled();
-  });
-
   it("공유 권한이 없는 파일이면 사람을 찾지 않고 저장하지 않은 채 종료 코드 2다", async () => {
     on("GET", filePath, () => ok(fileResult([], [], { share: false })));
     await expect(run(["drive", "share", "add", FILE, "--private", "--viewer", "홍길동"]))
@@ -271,7 +265,7 @@ describe("drive share add", () => {
     }));
     on("GET", `/v2/wapi/drives/${project}`, () => ok({ content: { id: DRIVE } }));
     on("GET", filePath, () => ok(fileResult([], [A])));
-    await run(["drive", "share", "list", FILE, "my-project"]);
+    await run(["drive", "share", "list", "my-project", FILE]);
     expect(stdout).toContain("홍길동");
   });
 
@@ -279,7 +273,7 @@ describe("drive share add", () => {
     const link = "https://example.dooray.com/drive/30";
     on("GET", "/v2/wapi/drives/30", () => ok({ content: { id: DRIVE } }));
     on("GET", filePath, () => ok(fileResult([], [A])));
-    await run(["drive", "share", "add", FILE, link, "--viewer", "홍길동"]);
+    await run(["drive", "share", "add", link, FILE, "--viewer", "홍길동"]);
     expect(stderr).toContain("이미 공유됨");
   });
 });
@@ -297,6 +291,28 @@ describe.each([
     await expect(run(["drive", "share", "list", FILE, "--private"])).rejects.toMatchObject({
       exitCode: 3, message: expect.stringContaining("dooray config set session-cookie -"),
     });
+  });
+});
+
+describe("drive share 인자 순서", () => {
+  it("드라이브와 파일 id 두 인자를 주면 첫 인자를 드라이브, 둘째 인자를 파일 id 로 읽는다", async () => {
+    on("GET", "/v2/wapi/drives/30", () => ok({ content: { id: DRIVE } }));
+    on("GET", filePath, () => ok(fileResult([], [A])));
+    await run(["drive", "share", "list", "https://example.dooray.com/drive/30", FILE]);
+    expect(stdout).toContain("홍길동");
+  });
+
+  it("--private 와 파일 id 한 인자를 주면 그 인자를 파일 id 로 읽는다", async () => {
+    on("GET", filePath, () => ok(fileResult([], [A])));
+    await run(["drive", "share", "list", FILE, "--private"]);
+    expect(stdout).toContain("홍길동");
+  });
+
+  it.each(["add", "remove", "list"])("드라이브 없이 파일 id 하나만 주면 %s 는 API 를 부르기 전에 종료 코드 3이다", async (sub) => {
+    const extra = sub === "add" ? ["--viewer", "홍길동"] : sub === "remove" ? ["--member", "홍길동"] : [];
+    await expect(run(["drive", "share", sub, FILE, ...extra]))
+      .rejects.toMatchObject({ exitCode: 3, message: expect.stringContaining("--private") });
+    expect(getConfig).not.toHaveBeenCalled();
   });
 });
 

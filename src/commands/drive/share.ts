@@ -14,7 +14,7 @@ import { EXIT_API_ERROR, EXIT_AUTH_ERROR, EXIT_PARAM_ERROR } from "@/utils/exit-
 import { sanitizeForTerminal } from "@/utils/sanitize.js";
 import { startSpinner, stopSpinner } from "@/utils/spinner.js";
 import { planShareChange, type ShareChange, type ShareRequest, type ShareRole } from "./share-plan.js";
-import { driveTarget } from "./target.js";
+import { driveFileArgs, driveTarget } from "./target.js";
 
 interface ShareOptions {
   private?: boolean;
@@ -128,8 +128,8 @@ async function runChange(command: Command, fileId: string, target: string | unde
 
 const shareAddCommand = new Command("add")
   .description("파일을 조직 안의 사람에게 보기 또는 편집 권한으로 공유한다. 이미 다른 권한이면 그 권한으로 옮긴다")
-  .argument("<fileId>", "공유할 파일 ID")
-  .argument("[target]", "프로젝트 코드 또는 드라이브 링크 (--private 면 생략)")
+  .argument("<targetOrId>", "파일 ID, 또는 프로젝트 코드나 드라이브 링크 (--private 면 파일 ID 하나)")
+  .argument("[fileId]", "드라이브를 지정할 때 파일 ID")
   .option("--private", "개인 드라이브")
   .option("--editor <사람>", "편집 권한으로 공유할 사람 (반복 가능)", collect)
   .option("--viewer <사람>", "보기 권한으로 공유할 사람 (반복 가능)", collect)
@@ -138,10 +138,11 @@ const shareAddCommand = new Command("add")
     "--editor 는 웹 오피스로 여는 문서면 편집 권한, 그 밖의 파일이면 이름 바꾸기 권한입니다.",
     "",
     "예:",
-    "  dooray drive share add <fileId> <project> --viewer 홍길동",
+    "  dooray drive share add <project> <fileId> --viewer 홍길동",
     "  dooray drive share add <fileId> --private --editor user@example.com --viewer 김철수",
   ].join("\n"))
-  .action(async (fileId: string, target: string | undefined, opts: ShareOptions, command: Command) => {
+  .action(async (first: string, second: string | undefined, opts: ShareOptions, command: Command) => {
+    const { target, fileId } = driveFileArgs(first, second);
     const editors = opts.editor ?? [];
     const viewers = opts.viewer ?? [];
     if (editors.length === 0 && viewers.length === 0) {
@@ -159,17 +160,18 @@ const shareAddCommand = new Command("add")
 
 const shareRemoveCommand = new Command("remove")
   .description("파일 공유에서 사람을 뺀다. 확인을 묻지 않는다")
-  .argument("<fileId>", "파일 ID")
-  .argument("[target]", "프로젝트 코드 또는 드라이브 링크 (--private 면 생략)")
+  .argument("<targetOrId>", "파일 ID, 또는 프로젝트 코드나 드라이브 링크 (--private 면 파일 ID 하나)")
+  .argument("[fileId]", "드라이브를 지정할 때 파일 ID")
   .option("--private", "개인 드라이브")
   .option("--member <사람>", "공유에서 뺄 사람 (반복 가능)", collect)
   .addHelpText("after", [
     ...WEB_HELP,
     "",
     "예:",
-    "  dooray drive share remove <fileId> <project> --member 홍길동",
+    "  dooray drive share remove <project> <fileId> --member 홍길동",
   ].join("\n"))
-  .action(async (fileId: string, target: string | undefined, opts: ShareOptions, command: Command) => {
+  .action(async (first: string, second: string | undefined, opts: ShareOptions, command: Command) => {
+    const { target, fileId } = driveFileArgs(first, second);
     const members = opts.member ?? [];
     if (members.length === 0) throw new DoorayCliError("--member 로 뺄 사람을 지정하세요.", EXIT_PARAM_ERROR);
     requireTarget(target, opts);
@@ -178,17 +180,19 @@ const shareRemoveCommand = new Command("remove")
 
 const shareListCommand = new Command("list")
   .description("파일을 누가 어떤 권한으로 공유받았는지 본다")
-  .argument("<fileId>", "파일 ID")
-  .argument("[target]", "프로젝트 코드 또는 드라이브 링크 (--private 면 생략)")
+  .argument("<targetOrId>", "파일 ID, 또는 프로젝트 코드나 드라이브 링크 (--private 면 파일 ID 하나)")
+  .argument("[fileId]", "드라이브를 지정할 때 파일 ID")
   .option("--private", "개인 드라이브")
   .addHelpText("after", [
     ...WEB_HELP,
     "--json 은 웹 응답의 {to, cc} 를 그대로 냅니다. to 가 편집, cc 가 보기입니다. --quiet 은 멤버 id 를 한 줄씩 냅니다.",
     "",
     "예:",
-    "  dooray drive share list <fileId> <project>",
+    "  dooray drive share list <project> <fileId>",
+    "  dooray drive share list <fileId> --private",
   ].join("\n"))
-  .action(async (fileId: string, target: string | undefined, opts: ShareOptions, command: Command) => {
+  .action(async (first: string, second: string | undefined, opts: ShareOptions, command: Command) => {
+    const { target, fileId } = driveFileArgs(first, second);
     requireTarget(target, opts);
     const shares = await runWebOnlyCommand(command, async (client, useProjectCache) => {
       startSpinner("공유 상태 조회 중...");
