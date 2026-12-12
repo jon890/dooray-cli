@@ -30,3 +30,15 @@
 - 웹 공유 창은 저장할 때 두 목록 전체를 같은 꼴로 PUT 본문에 담는다. 다른 파일 필드는 보내지 않는다. 저장 응답의 모양은 쓰지 않고 다시 조회한다. 사용자 결정(2026-12-11)으로 실제 계정의 쓰기 실측은 하지 않았다.
 - 드라이브 조회 응답의 `members` 는 개인 드라이브와 프로젝트 드라이브의 driveId 로 받는 것을 확인했다. 큰 프로젝트에서 100명이 왔는데, 그 이상을 잘랐는지는 확인하지 못했다. 그래서 드라이브 멤버 안내는 일부 사람에게 빠질 수 있다. 공유 저장에는 영향이 없다.
 - 웹 공유 창은 외부 메일 주소를 빼고 저장하고, 이미 드라이브 멤버인 사람은 넣을지 묻는다. CLI 는 조직에 없는 주소를 받지 않고, 드라이브 멤버는 넣은 뒤 알린다.
+
+공유 링크(`drive link`)의 웹 경로는 2026-12-12 에 웹 화면 코드와 읽기 호출로 확인했다. 쓰기(생성, 삭제)는 사용자 결정(2026-12-11)으로 실측하지 않았다.
+
+| 동작 | 웹 요청 | 사용하는 응답 |
+| --- | --- | --- |
+| 공유 링크 목록 | GET `/v2/wapi/drives/{driveId}/files/{fileId}/shared-links?valid=&page=&size=` | `result.contents`, `result.totalCount` |
+| 공유 링크 생성 | POST `/v2/wapi/drives/{driveId}/files/{fileId}/shared-links` | 배열 본문 `[{scope, expiredAt, part: "file", accessPermission: {restricted: {departmentIds: [], memberIds: []}}}]`. 응답은 쓰지 않는다 |
+| 공유 링크 삭제 | DELETE `/v2/wapi/drives/{driveId}/files/{fileId}/shared-links/{linkId}` | 성공 헤더 |
+
+- 웹 목록 원소는 `createOrganizationMemberId`, 경로만 담은 `sharedLink`, `+09:00` 시각을 준다. CLI 는 `creator.organizationMemberId`, 웹 origin 을 붙인 주소, 초 단위 UTC 로 옮긴다. 같은 링크를 공식 API 로 읽어 id 와 주소가 같은 것을 확인했다.
+- 웹 화면은 생성 응답을 쓰지 않고 목록을 다시 읽는다. CLI 도 생성 전후의 유효 목록을 비교해 새 링크를 찾는다.
+- 공식 목록 원소에는 만료 시각이 없어(공식 문서와 같다) API 키 방식은 링크마다 단건 조회로 채운다.

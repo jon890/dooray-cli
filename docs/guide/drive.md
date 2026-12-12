@@ -73,3 +73,19 @@ dooray drive share remove <file-id> <project> --member 홍길동
 공식 API 에 사람별 공유가 없어서 이 명령은 웹 경로와 저장된 SESSION 쿠키를 써요. API 키 방식에서도 쿠키를 저장해 두면 돼요([설정 안내](setup.md#api-키-방식에서-댓글-리액션과-드라이브-공유-쓰기)).
 
 자동화에서 쓰는 출력 형식은 [드라이브 명령 참조](../../skills/dooray-cli/references/drive.md)에 있어요.
+
+## 공유 링크 만들기
+
+```bash
+dooray drive link create <file-id>
+dooray drive link create <project> <file-id> --scope guest --expire 2026-12-31
+dooray drive link list <file-id>
+dooray drive link delete <file-id> <link-id>
+```
+
+링크를 아는 사람이 파일을 받을 수 있는 주소를 만들어요. 기본은 손님을 뺀 조직 멤버만 받을 수 있고, 7일 뒤 만료돼요.
+`--scope` 는 `member`(손님 제외 조직 멤버), `guest`(손님 포함), `external`(외부 포함) 중에서 골라요. `external` 은 링크를 아는 누구나 받을 수 있어요.
+`--expire` 는 `30d` 같은 일 단위 기간이나 `YYYY-MM-DD` 날짜예요. 날짜면 그날 23:59:59 에 만료돼요.
+링크는 프로젝트 관리자와 파일 생성자만 만들 수 있어요. 목록은 프로젝트 관리자가 아니면 내가 만든 링크만 보여요. 만료된 링크는 `--expired` 로 봐요.
+지운 링크는 되살릴 수 없어서 삭제 전에 확인을 물어요. 스크립트에서는 `-y` 를 붙여요.
+API 키 방식은 파일 ID 만으로 되고, 웹 방식은 프로젝트 코드, 드라이브 링크, `--private` 중 하나가 필요해요.
