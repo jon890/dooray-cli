@@ -5,6 +5,11 @@ import { resolveDriveTarget, type DriveTargetInput } from "@/resolvers/drive-tar
 import { DoorayCliError } from "@/utils/errors.js";
 import { EXIT_API_ERROR, EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
 
+/** `[target] <fileId>` 꼴의 두 인자를 푼다. 인자가 둘이면 첫 인자가 드라이브 지정이다. */
+export function driveFileArgs(first: string, second: string | undefined) {
+  return second ? { target: first, fileId: second } : { target: undefined, fileId: first };
+}
+
 export async function driveTarget(client: DoorayClient, input: DriveTargetInput) {
   const target = await resolveDriveTarget(client, input);
   if (target.ignored.length) {

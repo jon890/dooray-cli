@@ -9,7 +9,7 @@ import { printJson, printQuiet, type OutputOptions } from "@/formatters/table.js
 import { authorizeDeletion, promptDeletion } from "@/utils/delete-confirmation.js";
 import { sanitizeForTerminal } from "@/utils/sanitize.js";
 import { DEFAULT_LINK_EXPIRE, parseLinkExpire, parseLinkScope } from "./link-options.js";
-import { driveFile } from "./target.js";
+import { driveFile, driveFileArgs } from "./target.js";
 
 const FORBIDDEN_HINT = "공유 링크는 프로젝트 관리자와 파일 생성자만 만들고 지울 수 있습니다.";
 const TARGET_HELP = "웹 방식에서는 프로젝트 코드, 드라이브 링크 또는 --private 가 필요합니다. API 키 방식은 파일 ID 만으로 됩니다.";
@@ -22,11 +22,6 @@ async function withLinkHint<T>(run: () => Promise<T>): Promise<T> {
     if (error instanceof DriveForbiddenError) throw new DriveForbiddenError(error.detail, FORBIDDEN_HINT);
     throw error;
   }
-}
-
-/** `[target] <fileId>` 꼴의 두 인자를 푼다. 인자가 둘이면 첫 인자가 드라이브 지정이다. */
-function fileArgs(first: string, second: string | undefined) {
-  return second ? { target: first, fileId: second } : { target: undefined, fileId: first };
 }
 
 const linkCreateCommand = new Command("create")
@@ -50,7 +45,7 @@ const linkCreateCommand = new Command("create")
   .action(async (first: string, second: string | undefined, opts: { private?: boolean; scope: string; expire: string }) => {
     const scope = parseLinkScope(opts.scope);
     const expiredAt = parseLinkExpire(opts.expire, new Date());
-    const { target, fileId } = fileArgs(first, second);
+    const { target, fileId } = driveFileArgs(first, second);
     const link = await withLinkHint(async () => {
       const { client, driveId } = await driveFile(fileId, { private: opts.private, target });
       return client.createDriveSharedLink(driveId, fileId, { scope, expiredAt });
@@ -71,7 +66,7 @@ const linkListCommand = new Command("list")
     "--json 은 공개 API 목록 모양, --quiet 은 링크 ID 를 한 줄씩 냅니다.",
   ].join("\n"))
   .action(async (first: string, second: string | undefined, opts: { private?: boolean; expired?: boolean }) => {
-    const { target, fileId } = fileArgs(first, second);
+    const { target, fileId } = driveFileArgs(first, second);
     const links = await withLinkHint(async () => {
       const { client, driveId } = await driveFile(fileId, { private: opts.private, target });
       return client.listDriveSharedLinks(driveId, fileId, !opts.expired);
