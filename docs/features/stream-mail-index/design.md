@@ -12,13 +12,13 @@
 | REQ4 | 모으는 함수가 다 읽지 못한 경우를 모두 `DoorayCliError` 로 던진다. 명령은 결과를 다 모은 뒤에만 stdout 에 쓴다 |
 | REQ5 | `stream list` 의 파일(`list.ts`, `feed.ts`)과 웹 `getStreams` 를 고치지 않는다. 새 코드는 `feed.ts` 의 공개 상수와 `cursorToMs`, `list.ts` 의 `resolveSinceMs` 만 가져다 쓴다 |
 | REQ6 | 명령이 설정을 읽기 전에 시작 시각을 풀고 14×24시간 경계를 검사한다. 지금 시각은 한 번만 읽어 `resolveSinceMs(value, now)` 와 경계 검사에 같이 쓴다. 그래야 `prev-14d` 가 정확히 경계에 놓여 통과한다 |
-| REQ7 | 명령이 설정을 읽은 뒤 클라이언트를 만들기 전에 `authMode` 를 보고 웹 방식이 아니면 종료 코드 3 으로 끝낸다 |
+| REQ7 | `web-support/stream.ts` 의 웹 전용 목록에 넣고 `runWebOnlyCommand` 로 실행한다. 쿠키 확인과 종료 코드 3 안내는 그 함수가 맡는다 |
 | REQ8 | 메일 카드의 `createdAt` 이 문자열이 아니거나 모양이 맞지 않으면 종료 코드 1 로 끝낸다 |
 
 ## 책임과 경계
 
 - `src/api/stream/web.ts` 가 웹 응답(`/v2/wapi/streams`)을 읽고 메일 카드 한 장을 `{id, createdAt, subject, folder}` 로 바꾼다. 웹 응답 모양을 아는 곳은 여기 하나다.
-- `src/api/stream/types.ts` 의 `StreamClient` 에 선택 메서드 `getMailIndexPage?` 를 더한다. 공개 API 구현은 이 메서드를 두지 않는다. `MemberClient` 의 선택 메서드 `getMemberNameFromList?` 와 같은 방식이다. 메서드가 없는 클라이언트를 받으면 모으는 함수가 종료 코드 1 로 던진다(명령이 먼저 API 키 방식을 거절하므로 방어용이다).
+- `src/api/stream/types.ts` 의 `StreamClient` 에 선택 메서드 `getMailIndexPage?` 를 더한다. 공개 API 구현은 이 메서드를 두지 않는다. `MemberClient` 의 선택 메서드 `getMemberNameFromList?` 와 같은 방식이다. 메서드가 없는 클라이언트를 받으면 모으는 함수가 종료 코드 1 로 던진다(명령이 늘 웹 클라이언트를 만들므로 방어용이다).
 - `src/commands/stream/mail-feed.ts` 가 페이지를 넘기는 규칙(끝 판단, 시작 시각 필터, 중복 제거, 실패 판단)과 도착 시각 모양 맞추기를 맡는다. `feed.ts` 와 같은 자리이고, `stream list` 의 규칙과 섞지 않으려고 파일을 나눈다.
 - `src/commands/stream/mail-index.ts` 가 옵션 검사, 인증 방식 검사, 출력을 맡고 `src/commands/stream/index.ts` 가 이 명령을 등록한다. 표 출력에서 결과가 없으면 `조건에 맞는 메일이 없습니다.` 를 낸다.
 - `src/commands/web-support/stream.ts` 에 `stream mail-index` 를 더해 웹 방식의 명령 검사를 통과시킨다.
@@ -67,7 +67,7 @@ interface StreamClient {
 ## 검증 전략
 
 - 단위 테스트(`src/api/stream/web.test.ts` 에 더함): 메일 카드 변환, 19자리 ID 문자열 보존, 메일이 아닌 카드 건너뛰기, 맵에 없는 메일의 실패, 요청 쿼리.
-- 단위 테스트(`src/commands/stream/mail-index.test.ts` 새 파일): 페이지 넘기기와 끝 판단, 시작 시각 경계, 중복 제거, 도착 시각 모양, 실패 경우마다의 종료 코드와 빈 stdout, 14일 경계, API 키 방식 거절, 표와 `--quiet` 출력. 가짜 클라이언트와 가짜 설정만 쓴다.
+- 단위 테스트(`src/commands/stream/mail-index.test.ts` 새 파일): 페이지 넘기기와 끝 판단, 시작 시각 경계, 중복 제거, 도착 시각 모양, 실패 경우마다의 종료 코드와 빈 stdout, 14일 경계, API 키 방식의 쿠키 있음과 없음, 표와 `--quiet` 출력. 가짜 클라이언트와 가짜 설정만 쓴다.
 - REQ5 는 `src/commands/stream/list.test.ts` 를 고치지 않고 `pnpm test` 가 통과하는지로 본다.
 - 실제 응답 모양은 웹 방식의 읽기 전용 실측(`stream mail-index --since prev-1d --json`)으로 한 번 확인한다.
   실측할 때 페이지마다 `nextTimestamp` 와 그 페이지에서 가장 이른 `createdAt` 을 비교해, 여유 60초가 메일 도착 시각에도 충분한지 본다. 여유의 근거(ADR-078 의 29초)는 공개 API 의 섞인 원소로 잰 값이기 때문이다.
@@ -80,6 +80,6 @@ interface StreamClient {
 | --- | --- | --- | --- | --- |
 | DECISION1 | 웹 조회를 둘 자리 | 기존 `getStreams` 를 고치지 않고 `StreamClient` 에 선택 메서드를 더한다 | 작성자 | `getStreams` 는 공개 API 모양으로 바꾸며 도착 시각을 버린다. 고치면 `stream list` 출력에 영향이 간다(스펙 REQ5) |
 | DECISION2 | 페이지 넘기기 코드 | `feed.ts` 의 `fetchStreams` 를 쓰지 않고 `mail-feed.ts` 에 새로 둔다. 상수와 커서 해석만 가져온다 | 작성자 | `fetchStreams` 는 상한에서 경고만 내고 성공하며, 커서가 없으면 끝으로 본다. 스펙 DECISION5, DECISION14 와 규칙이 반대라 옵션으로 섞으면 `stream list` 에 분기가 생긴다 |
-| DECISION3 | 웹 전용 실행 방식 | `runWebOnlyCommand` 를 쓰지 않고 `getConfigOrThrow` 뒤 `authMode` 를 직접 본다 | 작성자 | `runWebOnlyCommand` 는 API 키 방식이어도 세션 쿠키가 있으면 웹으로 부른다. 스펙 DECISION4 는 API 키 방식이면 호출 없이 거절한다 |
+| DECISION3 | 웹 전용 실행 방식 | `runWebOnlyCommand` 로 실행한다. 웹 방식의 세션 만료는 지금처럼 종료 코드 2 로 둔다(`sessionErrorInWebMode` 를 켜지 않는다) | 작성자 | 스펙 DECISION4 가 2026-12-11 에 웹 전용 명령 방식으로 바뀌었다. 같은 장치를 쓰면 쿠키 확인과 안내, `doctor` 표시가 다른 웹 전용 명령과 같아진다 |
 | DECISION4 | 메일함 ID 가 없을 때 | 빈 문자열로 낸다 | 작성자 | 짝짓기에 쓰지 않는 칸이라 스펙 DECISION15 의 제목, 메일함 이름과 같게 둔다 |
 | DECISION5 | 시작 시각 비교에 쓰는 값 | 서버가 준 원래 시각(소수 초 포함)으로 비교하고, 출력만 초 단위로 맞춘다 | 작성자 | 스펙 DECISION12 의 밀리초 비교를 지킨다 |

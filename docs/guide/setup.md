@@ -33,7 +33,7 @@ dooray --version
 
 | 방식 | 접속 경로 | 이럴 때 골라요 |
 | --- | --- | --- |
-| API 키 | 공개 API | 인증 토큰을 만들 수 있을 때. 기본값이고 웹 전용 명령(`stream mail-index` 등)을 뺀 모든 명령을 쓸 수 있어요 |
+| API 키 | 공개 API | 인증 토큰을 만들 수 있을 때. 기본값이고 모든 명령을 쓸 수 있어요. 웹 전용 명령(`stream mail-index` 등)은 [SESSION 쿠키를 함께 저장](#api-키-방식에서-웹-전용-명령-쓰기)해야 해요 |
 | 웹 로그인 세션 | 비공식 웹 API | API 키를 쓸 수 없을 때. 쓸 수 있는 명령이 일부예요 |
 
 둘 중 하나만 따라 하면 돼요. 나중에 바꾸는 방법은 [설정 값 바꾸기](#설정-값-바꾸기)에 있어요.
@@ -62,9 +62,9 @@ dooray --version
 4. 토큰이 맞으면 `✓ API 연결 성공 (<내 이름>)` 이 나오고, 마지막에 `✓ 설정 완료` 가 나와요.
    토큰이 틀리면 `✗ 연결 실패` 가 나오고 API Key 를 다시 물어요.
 
-### API 키 방식에서 댓글 리액션과 드라이브 공유 쓰기
+### API 키 방식에서 웹 전용 명령 쓰기
 
-`auth-mode` 를 API 키 방식으로 두고 아래 설정을 추가하면 `post comment react` 와 `drive share` 를 쓸 수 있어요.
+`auth-mode` 를 API 키 방식으로 두고 아래 설정을 추가하면 공식 API 로 할 수 없어 웹 경로를 쓰는 명령(`post comment react`, `messenger react`, `drive share`, `stream mail-index`)을 쓸 수 있어요.
 
 1. `dooray config set tenant-name <tenant>` 로 로그인한 테넌트 이름을 설정해요.
 2. 아래 [SESSION 쿠키 찾기](#웹-로그인-세션으로-연결하기) 절을 따라 같은 테넌트의 쿠키를 복사하고 `dooray config set session-cookie -` 에 파이프로 넘겨 저장해요.
@@ -332,7 +332,7 @@ dooray post comment add --id "$POST_ID" --body "시작합니다"
 - 외부 이메일 참여자(`emailUser`)가 있는 업무나 템플릿에는 쓰지 못하고 종료 코드 3 으로 멈춰요. 쓰기 요청 형식을 확인하지 못했기 때문이에요. 참여자를 조용히 빼지 않고 API 키 방식으로 바꾸라고 안내해요.
 - 완료 기한 없음(`dueDateFlag` 가 false)으로 새로 바꾸는 요청은 서버가 무시해서 종료 코드 3 으로 멈춰요. 이미 false 인 업무의 본문을 고칠 때는 이 필드를 보내지 않고 그대로 둬요.
 - 멤버·그룹 참여자와 HTML·Markdown 본문은 지원해요. 본문 합성·미리보기 옵션은 API 방식과 같아요.
-- `post comment react` 는 웹 API 를 써요. API 키 방식에서도 [웹 세션을 저장](#api-키-방식에서-댓글-리액션-쓰기)하면 동작해요.
+- `post comment react` 는 웹 API 를 써요. API 키 방식에서도 [웹 세션을 저장](#api-키-방식에서-웹-전용-명령-쓰기)하면 동작해요.
 - 댓글 목록을 오름차순으로 읽으면 이전 댓글을 모아야 해서 큰 업무는 첫 조회가 오래 걸릴 수 있어요. 최신 댓글과 내림차순 첫 페이지는 최신 구간만 읽어요.
 
 #### 웹 응답에서 빠질 수 있는 필드
@@ -444,7 +444,7 @@ dooray post comment add --id "$POST_ID" --body "시작합니다"
 | 지원 명령 | 지원하지 않는 옵션 |
 | --- | --- |
 | `stream list` | 없음 |
-| `stream mail-index` | 없음 (웹 방식에서만 동작해요) |
+| `stream mail-index` | 없음 (API 키 방식에서도 [SESSION 쿠키를 저장](#api-키-방식에서-웹-전용-명령-쓰기)하면 동작해요) |
 
 #### 웹 응답에서 빠질 수 있는 필드
 

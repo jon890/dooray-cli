@@ -8,12 +8,16 @@ import { MAX_PAGES } from "./feed.js";
 import { normalizeArrivalTime } from "./mail-feed.js";
 
 const mocks = vi.hoisted(() => ({
-  getConfigOrThrow: vi.fn(),
+  getConfig: vi.fn(),
   createClient: vi.fn(),
   getMailIndexPage: vi.fn(),
 }));
 
-vi.mock("@/config/store.js", () => ({ getConfigOrThrow: mocks.getConfigOrThrow }));
+vi.mock("@/config/store.js", () => ({
+  getConfig: mocks.getConfig,
+  configReadErrorMessage: () => "설정 파일을 읽을 수 없습니다.",
+  warnConfigFileSecurity: vi.fn(),
+}));
 vi.mock("@/api/dooray-client.js", () => ({ createClient: mocks.createClient }));
 vi.mock("@/utils/spinner.js", () => ({ startSpinner: vi.fn(), stopSpinner: vi.fn() }));
 
@@ -49,7 +53,7 @@ let stderr: string;
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
-  mocks.getConfigOrThrow.mockReset().mockResolvedValue({ authMode: "web" });
+  mocks.getConfig.mockReset().mockResolvedValue({ state: "ok", config: { authMode: "web", sessionCookie: "SESSION=s" } });
   mocks.getMailIndexPage.mockReset();
   mocks.createClient.mockReset().mockReturnValue({ getMailIndexPage: mocks.getMailIndexPage });
   stdout = "";
@@ -240,7 +244,7 @@ describe("stream mail-index 명령 — 끝까지 읽지 못하면 실패하고 s
 describe("stream mail-index 명령 — 호출 전 거절", () => {
   it("지금에서 15일 전 시작 시각은 설정을 읽거나 API 를 부르지 않고 종료 코드 3", async () => {
     await expect(run(["stream", "mail-index", "--since", "prev-15d"])).rejects.toMatchObject({ exitCode: EXIT_PARAM_ERROR });
-    expect(mocks.getConfigOrThrow).not.toHaveBeenCalled();
+    expect(mocks.getConfig).not.toHaveBeenCalled();
     expect(mocks.getMailIndexPage).not.toHaveBeenCalled();
     expect(stdout).toBe("");
   });
@@ -259,22 +263,53 @@ describe("stream mail-index 명령 — 호출 전 거절", () => {
     expect(JSON.parse(stdout)).toEqual([]);
   });
 
-  it("API 키 방식 설정이면 API 를 부르지 않고 웹 방식 안내와 함께 종료 코드 3", async () => {
-    mocks.getConfigOrThrow.mockResolvedValue({ authMode: "api-key", apiKey: "k" });
-    const err = await run(["stream", "mail-index", "--since", "prev-1d"]).catch((e: unknown) => e);
-    expect(err).toMatchObject({ exitCode: EXIT_PARAM_ERROR });
-    expect((err as Error).message).toContain("웹 방식에서만");
-    expect(mocks.createClient).not.toHaveBeenCalled();
-    expect(mocks.getMailIndexPage).not.toHaveBeenCalled();
-    expect(stdout).toBe("");
-  });
-
   it("읽을 수 없는 --since 는 종료 코드 3", async () => {
     await expect(run(["stream", "mail-index", "--since", "어제"])).rejects.toMatchObject({ exitCode: EXIT_PARAM_ERROR });
   });
 
   it("--since 가 없으면 명령이 실행되지 않는다", async () => {
     await expect(run(["stream", "mail-index"])).rejects.toMatchObject({ code: "commander.missingMandatoryOptionValue" });
-    expect(mocks.getConfigOrThrow).not.toHaveBeenCalled();
+    expect(mocks.getConfig).not.toHaveBeenCalled();
+  });
+});
+
+describe("stream mail-index 명령 — 인증 방식", () => {
+  const SINCE = ["--quiet", "stream", "mail-index", "--since", "2026-12-10T10:00:00+09:00"];
+  const SETUP_HINT = "dooray config set session-cookie -";
+
+  function useConfig(config: Record<string, unknown>): void {
+    mocks.getConfig.mockResolvedValue({ state: "ok", config });
+  }
+
+  it("API 키 방식이어도 저장된 SESSION 쿠키가 있으면 웹 클라이언트로 메일을 읽는다", async () => {
+    useConfig({ authMode: "api-key", apiKey: "k", sessionCookie: "SESSION=s" });
+    servePages(page([mail("m-1", "2026-12-10T11:00:00+09:00")], ns("2026-12-10T09:00:00+09:00")));
+    await run(SINCE);
+    expect(mocks.createClient).toHaveBeenCalledWith(expect.objectContaining({ authMode: "web", sessionCookie: "SESSION=s" }));
+    expect(stdout).toBe("m-1\n");
+  });
+
+  it("API 키 방식에 SESSION 쿠키가 없으면 API 를 부르지 않고 쿠키 저장 안내와 함께 종료 코드 3", async () => {
+    useConfig({ authMode: "api-key", apiKey: "k" });
+    const err = await run(SINCE).catch((e: unknown) => e);
+    expect(err).toMatchObject({ exitCode: EXIT_PARAM_ERROR });
+    expect((err as Error).message).toContain(SETUP_HINT);
+    expect(mocks.createClient).not.toHaveBeenCalled();
+    expect(stdout).toBe("");
+  });
+
+  it("API 키 방식에서 SESSION 쿠키가 만료됐으면 쿠키 저장 안내와 함께 종료 코드 3", async () => {
+    useConfig({ authMode: "api-key", apiKey: "k", sessionCookie: "SESSION=old" });
+    servePages(new WebSessionExpiredError());
+    const err = await run(SINCE).catch((e: unknown) => e);
+    expect(err).toMatchObject({ exitCode: EXIT_PARAM_ERROR });
+    expect((err as Error).message).toContain(SETUP_HINT);
+    expect(stdout).toBe("");
+  });
+
+  it("웹 방식에서 SESSION 쿠키가 만료되면 지금처럼 인증 실패 종료 코드 2", async () => {
+    servePages(new WebSessionExpiredError());
+    await expect(run(SINCE)).rejects.toMatchObject({ exitCode: EXIT_AUTH_ERROR });
+    expect(stdout).toBe("");
   });
 });

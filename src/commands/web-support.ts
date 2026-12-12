@@ -11,7 +11,7 @@ import { postWebSupport, postWebAreaName, postWebOnlySupport } from "./web-suppo
 import { wikiWebSupport, wikiWebAreaName } from "./web-support/wiki.js";
 import { messengerWebSupport, messengerWebAreaName, messengerWebOnlySupport } from "./web-support/messenger.js";
 import { calendarWebSupport, calendarWebAreaName } from "./web-support/calendar.js";
-import { streamWebSupport, streamWebAreaName } from "./web-support/stream.js";
+import { streamWebSupport, streamWebAreaName, streamWebOnlySupport } from "./web-support/stream.js";
 import { driveWebSupport, driveWebAreaName, driveWebOnlySupport } from "./web-support/drive.js";
 export const WEB_AREA_NAMES = { project: projectWebAreaName, member: memberWebAreaName, post: postWebAreaName, wiki: wikiWebAreaName, messenger: messengerWebAreaName, calendar: calendarWebAreaName, stream: streamWebAreaName, drive: driveWebAreaName };
 
@@ -27,7 +27,7 @@ export const WEB_SUPPORTED_COMMANDS: Readonly<Record<string, readonly string[]>>
   ...postWebSupport, ...wikiWebSupport, ...messengerWebSupport, ...calendarWebSupport, ...streamWebSupport,
   ...driveWebSupport,
 };
-export const WEB_ONLY_COMMANDS = Object.keys({ ...postWebOnlySupport, ...messengerWebOnlySupport, ...driveWebOnlySupport });
+export const WEB_ONLY_COMMANDS = Object.keys({ ...postWebOnlySupport, ...messengerWebOnlySupport, ...streamWebOnlySupport, ...driveWebOnlySupport });
 const exempt = new Set(["setup", "config", "doctor", "cache", "skill", "feedback", "mail"]);
 export function isWebSupportExempt(path: string): boolean { return exempt.has(path.split(" ")[0]); }
 
