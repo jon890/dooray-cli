@@ -8,9 +8,9 @@
 | `dooray drive mkdir` | `[대상] <이름> [--private] [--folder <상위 폴더 ID>]` | `{id}` | 폴더 ID |
 | `dooray drive move` | `[대상] <파일·폴더 ID> --to <목적지 폴더 ID> [--private] [--new-version]` | `{id, destinationFileId}`. 합치면 `{id, version}` | 이동 뒤 파일·폴더 ID |
 | `dooray drive delete` | `[대상] <파일·폴더 ID> [--private] [--permanent] [-y, --yes]` | `{id, trashed, permanent}` | 파일·폴더 ID |
-| `dooray drive share add` | `<파일 ID> [대상] [--private] --editor <사람>... --viewer <사람>...` | 저장 뒤 웹 응답 `{to, cc}` | 바뀐 멤버 ID |
-| `dooray drive share remove` | `<파일 ID> [대상] [--private] --member <사람>...` | 저장 뒤 웹 응답 `{to, cc}` | 바뀐 멤버 ID |
-| `dooray drive share list` | `<파일 ID> [대상] [--private]` | 웹 응답 `{to, cc}` 그대로. `to` 가 편집, `cc` 가 보기 | 멤버 ID 한 줄씩 |
+| `dooray drive share add` | `[대상] <파일 ID> [--private] --editor <사람>... --viewer <사람>...` | 저장 뒤 웹 응답 `{to, cc}` | 바뀐 멤버 ID |
+| `dooray drive share remove` | `[대상] <파일 ID> [--private] --member <사람>...` | 저장 뒤 웹 응답 `{to, cc}` | 바뀐 멤버 ID |
+| `dooray drive share list` | `[대상] <파일 ID> [--private]` | 웹 응답 `{to, cc}` 그대로. `to` 가 편집, `cc` 가 보기 | 멤버 ID 한 줄씩 |
 | `dooray drive link create` | `[대상] <파일 ID> [--private] [--scope member\|guest\|external] [--expire <Nd\|YYYY-MM-DD>]` | 만든 링크의 공개 API 단건 조회 모양 | 링크 주소 |
 | `dooray drive link list` | `[대상] <파일 ID> [--private] [--expired]` | 공개 API 링크 배열 | 링크 ID 한 줄씩 |
 | `dooray drive link delete` | `[대상] <파일 ID> <링크 ID> [--private] [-y]` | `{id, deleted}` | 링크 ID |

@@ -306,7 +306,7 @@ dooray post get <project> <number> --json --with-tag-names
 | 폴더 만들기 | `dooray drive mkdir <project> '영수증' --folder <id>` |
 | 파일·폴더 이동 | `dooray drive move <project> <id> --to <folder-id>` |
 | 휴지통으로 이동 | `dooray drive delete --private <id>` |
-| 파일을 사람에게 공유 | `dooray drive share add <file-id> <project> --viewer <이름\|이메일>` (`--editor` 는 편집, `remove --member` 로 빼기, `list` 로 확인) — 저장된 웹 세션을 쓴다. API 키 방식에서도 `dooray config set session-cookie -` 로 쿠키를 설정하면 된다. 공식 API 문서에 없는 경로라 예고 없이 막힐 수 있다 |
+| 파일을 사람에게 공유 | `dooray drive share add <project> <file-id> --viewer <이름\|이메일>` (`--editor` 는 편집, `remove --member` 로 빼기, `list` 로 확인) — 저장된 웹 세션을 쓴다. API 키 방식에서도 `dooray config set session-cookie -` 로 쿠키를 설정하면 된다. 공식 API 문서에 없는 경로라 예고 없이 막힐 수 있다 |
 | 파일 공유 링크 만들기 | `dooray drive link create <file-id>` (기본 조직 멤버, 7일. `--scope guest\|external`, `--expire 30d\|YYYY-MM-DD`). `list` 로 확인, `delete <file-id> <link-id> -y` 로 지우기. 프로젝트 관리자와 파일 생성자만 만들 수 있다 |
 
 메일 첨부를 받은 뒤 드라이브에 올릴 때는 `mail attachment` 의 저장 경로를 `drive upload --file` 에 넘긴다. 같은 이름을 덮어쓸 의도가 확인됐을 때만 `--new-version` 을 붙인다.
