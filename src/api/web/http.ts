@@ -28,7 +28,8 @@ export class WebApiResultError extends DoorayCliError {
 
 export class WebHttp {
   private readonly api;
-  private readonly origin: string;
+  /** 웹 주소의 origin. 경로만 주는 웹 응답을 주소로 바꿀 때 쓴다. */
+  readonly origin: string;
   private readonly bucket = createTokenBucket();
   constructor(baseUrl: string, private readonly cookie: string, private readonly publicApiBaseUrl: string) {
     this.origin = new URL(baseUrl).origin;

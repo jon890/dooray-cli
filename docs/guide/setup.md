@@ -462,6 +462,9 @@ dooray post comment add --id "$POST_ID" --body "시작합니다"
 | `drive mkdir` | 없음 |
 | `drive move` | 없음 |
 | `drive delete` | 없음 |
+| `drive link create` | 없음 |
+| `drive link list` | 없음 |
+| `drive link delete` | 없음 |
 | `drive share add` | 없음 |
 | `drive share remove` | 없음 |
 | `drive share list` | 없음 |

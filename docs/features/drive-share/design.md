@@ -1,6 +1,6 @@
 # 드라이브 파일 공유 기술 설계
 
-[스펙](spec.md)의 PR 1(사람별 공유)을 설계한다. 공유 URL(REQ8 부터 REQ11)은 PR 2 에서 이 문서에 절을 더해 설계한다.
+[스펙](spec.md)의 PR 1(사람별 공유)과 PR 2(공유 URL, REQ8 부터 REQ11)를 설계한다. 공유 URL 은 [공유 URL](#공유-url) 절이 다룬다.
 
 ## 요구사항 연결
 
@@ -13,10 +13,10 @@
 | REQ5 | `drive share list` 가 웹 파일 조회의 `users` 와 `references.organizationMemberMap` 으로 표를 만든다 |
 | REQ6 | 세 명령을 웹 전용 명령으로 등록하고 `runWebOnlyCommand(..., { sessionErrorInWebMode: true })` 안에서 실행한다. 그래서 두 인증 방식 모두 세션이 없거나 만료되면 `dooray config set session-cookie -` 안내와 종료 코드 3 이다(`messenger react` 와 같다). 드라이브 지정은 기존 `driveTarget` 에 `web: !useProjectCache` 를 넘겨 API 키 방식에서 프로젝트 캐시를 건너뛴다(ADR-081). 지정이 없으면 설정을 읽기 전에 종료 코드 3 이다 |
 | REQ7 | 파일 조회의 `me.permissions` 에 `share` 가 없으면 add, remove 는 쓰기 전에 종료 코드 2 다. 없는 파일은 기존 드라이브 오류 변환(`-100201`, 404)이 종료 코드 1 로 바꾼다 |
-| REQ8 | PR 2 에서 설계한다 |
-| REQ9 | PR 2 에서 설계한다 |
-| REQ10 | PR 2 에서 설계한다 |
-| REQ11 | PR 2 에서 설계한다 |
+| REQ8 | `drive link create` 가 범위와 만료를 API 호출 전에 검사해 공식 값으로 바꾸고, 계약의 `createDriveSharedLink` 로 만든 뒤 링크 하나를 공개 API 모양으로 받아 낸다 |
+| REQ9 | `drive link list` 가 `listDriveSharedLinks(valid)` 로 링크를 모두 받아 표로 낸다. `--expired` 면 `valid=false` 다 |
+| REQ10 | `drive link delete` 가 ADR-036 의 `authorizeDeletion` 으로 확인한 뒤 `deleteDriveSharedLink` 를 부른다 |
+| REQ11 | 공개 구현은 공식 shared-links 경로, 웹 구현은 같은 꼴의 `/v2/wapi` 경로를 부르고 응답을 공개 API 모양으로 옮긴다. 권한 거절은 두 구현 모두 기존 드라이브 오류 변환으로 종료 코드 2 다 |
 
 ## 책임과 경계
 
@@ -100,3 +100,72 @@ runWebOnlyCommand ─ 세션 없음이나 만료면 종료 코드 3
 | DECISION7 | 세션 오류 | 두 방식 모두 종료 코드 3 과 설정 안내 | 작성자 | 스펙 REQ6 의 문구와 `messenger react` 선례를 따른다 |
 | DECISION8 | 멤버 id 입력 | 받는다 | 작성자 | `share list --quiet` 출력을 다시 넣는 쓰임이 있고 기존 resolver 도 받는다 |
 | DECISION9 | 쓰기 실측 | 하지 않는다. 단위 테스트와 읽기 실측으로 PR 을 낸다 | 사용자 2026-12-11 | 실제 동료에게 공유 알림이 갈 수 있다. 저장 경로는 웹 화면 코드로 확인했다 |
+
+## 공유 URL
+
+PR 2 의 설계다. 공식 경로는 2026-12-12 에 공식 문서로, 웹 경로는 같은 날 웹 화면 코드와 읽기 호출로 확인했다.
+
+### 책임과 경계
+
+| 자리 | 맡는 일 |
+| --- | --- |
+| `api/drive/types.ts` | `DriveSharedLink`(공개 API 단건 조회 모양)와 계약 메서드 `createDriveSharedLink`, `listDriveSharedLinks`, `deleteDriveSharedLink` |
+| `api/drive/public.ts` | 공식 shared-links 경로 호출. 생성 응답은 id 만 주므로 단건 조회로 링크를 채운다 |
+| `api/drive/web.ts` | 웹 shared-links 경로 호출과 공개 API 모양으로의 변환 |
+| `commands/drive/link-options.ts` | `--scope`, `--expire` 를 공식 값과 시각으로 바꾸는 순수 함수 |
+| `commands/drive/link.ts` | `link create|list|delete` 명령. 입력 검사, 대상 지정, 확인, 출력 |
+| `commands/web-support/drive.ts` | 세 명령을 웹 방식에서도 제공하는 명령(`driveWebSupport`)에 더한다. 웹 전용 명령이 아니다 |
+| `formatters/drive.ts` | 링크 목록 표와 생성 결과 |
+
+### 인터페이스와 데이터
+
+| 동작 | 공식 API | 웹 요청 |
+| --- | --- | --- |
+| 생성 | POST `/drive/v1/drives/{driveId}/files/{fileId}/shared-links` 본문 `{scope, expiredAt}`. 응답 `result.id` | POST `/v2/wapi/drives/{driveId}/files/{fileId}/shared-links` 본문 `[{scope, expiredAt, part: "file", accessPermission: {restricted: {departmentIds: [], memberIds: []}}}]` |
+| 단건 조회 | GET `.../shared-links/{linkId}` | 쓰지 않는다 |
+| 목록 | GET `.../shared-links?valid=`. 원소에 만료 시각이 없어 링크마다 단건 조회로 채운다 | GET `/v2/wapi/drives/{driveId}/files/{fileId}/shared-links?valid=&page=&size=`. `result.contents`, `result.totalCount` |
+| 삭제 | DELETE `.../shared-links/{linkId}` | DELETE `/v2/wapi/drives/{driveId}/files/{fileId}/shared-links/{linkId}` |
+
+- `DriveSharedLink` 는 `{id, sharedLink, scope, createdAt?, expiredAt?, creator?}` 다. `--json` 은 이 모양을 그대로 낸다.
+- 공식 목록 원소는 `{id, sharedLink, scope}` 뿐이다(2026-12-12 공식 문서와 읽기 실측). 그래서 공개 구현의 목록은 링크마다 단건 조회를 부른다. 공식 시각은 초 단위 UTC(`2025-12-14T14:59:59Z`)다.
+- 웹 원소는 `createOrganizationMemberId` 를 `creator.organizationMemberId` 로, 경로만 오는 `sharedLink` 를 웹 주소(웹 origin + 경로)로, `+09:00` 시각을 초 단위 UTC 로 옮긴다. 같은 링크를 두 방식으로 읽어 주소와 id 가 같은 것을 확인했다. `part`, `serviceType`, `drive`, `file` 같은 웹 필드는 뺀다.
+- 웹 화면은 생성 응답을 쓰지 않고 목록을 다시 읽는다. 쓰기를 실측하지 않아 응답 모양을 모르므로, 웹 구현은 생성 전후의 유효 링크 목록을 비교해 새 링크 하나를 찾는다. 하나로 정해지지 않으면 "링크는 만들었고 주소를 찾지 못했다" 를 알리고 종료 코드 1 이다.
+- 명령 꼴은 기존 드라이브 명령과 같다(스펙 DECISION16). `create <targetOrId> [fileId]`, `list <targetOrId> [fileId]`, `delete <targetOrId> <fileIdOrLinkId> [linkId]` 다. 인자가 하나 더 있으면 첫 인자가 드라이브 지정이다. 파일과 드라이브는 기존 `driveFile` 로 찾는다. 그래서 API 키 방식은 파일 id 만으로 되고, 웹 방식은 드라이브 지정이 없으면 설정을 읽은 뒤 종료 코드 3 이다.
+- `--expire` 의 기간은 지금부터 N일 뒤 같은 시각, 날짜는 그날 로컬 23:59:59 다. 보낼 때는 로컬 오프셋을 붙인 ISO 8601(`2026-12-19T23:59:59+09:00`)로 쓴다. 웹 화면도 같은 꼴로 보낸다.
+- 출력은 세 모드다. 생성은 표 대신 주소, 범위, 만료, id 를 한 줄씩, `--quiet` 은 주소다. 목록은 id, 주소, 범위, 만료 시각 표이고 `--json` 은 링크 배열, `--quiet` 은 링크 id 다(`delete` 에 다시 넣는 값). 삭제는 `--json` 이 `{id, deleted}`, `--quiet` 이 링크 id 다. 시각은 로컬 시각으로 보인다.
+- 링크 삭제 확인 문구에는 링크 id 를 쓴다. 확인 전에 링크를 조회하지 않는다. non-TTY 에서 `-y` 가 없으면 설정을 읽기 전에 종료 코드 3 이다(`drive delete` 와 같이 `guardWebCommand` 가 설정을 열지 않는다).
+
+명령 흐름:
+
+```
+입력 검사(--scope, --expire) ─ 실패면 설정도 읽지 않고 종료 코드 3
+driveFile ─ 드라이브와 파일 확인(없는 파일 1)
+  create: createDriveSharedLink → 링크 하나
+  list:   listDriveSharedLinks(valid)
+  delete: deleteDriveSharedLink
+출력
+
+delete 만 driveFile 앞에서 확인(authorizeDeletion)을 받는다. 그래서 non-TTY 거절과 사용자 취소는 설정을 읽지 않는다.
+```
+
+### 실패와 일관성
+
+- 권한 거절(403, 드라이브 권한 결과 코드)은 기존 드라이브 오류 변환으로 종료 코드 2 이고, 명령이 "공유 링크는 프로젝트 관리자와 파일 생성자만 만들고 지울 수 있다" 는 안내를 붙인다. shared-links 경로가 HTTP 200 본문의 권한 결과 코드를 쓰는지는 쓰기를 실측하지 않아 확인하지 못했다.
+- 공개 구현에서 생성은 됐고 단건 조회가 실패하면 "링크는 만들었고 링크 정보를 읽지 못했다" 와 링크 id 를 알리고 원래 종료 코드를 낸다(`drive delete` 의 부분 실패와 같은 꼴).
+- 만료 상한은 검사하지 않고 서버 오류를 그대로 전한다(스펙 DECISION23). 조직 정책이 비밀번호를 요구해 서버가 거절해도 그대로 전한다. 비밀번호는 공식 API 에 없다.
+
+### 검증 전략
+
+- 순수 함수: 범위 세 값과 잘못된 값, 기간(`7d`, `0d`, 숫자가 아닌 값), 날짜(오늘, 지난 날, 형식 오류)를 고정 시각으로 본다.
+- 클라이언트: 공개 구현의 생성 뒤 단건 조회, 목록의 `valid` 값, 웹 구현의 배열 본문과 전후 비교, 응답 변환을 `fetch` mock 으로 본다.
+- 명령: 출력 세 모드, 잘못된 입력이 API 호출 전에 종료 코드 3 인 것, 삭제의 non-TTY 거절과 `-y`, 권한 거절이 종료 코드 2 인 것을 본다.
+- 실제 계정: 목록만 두 방식의 읽기 호출로 보고 `--json` 필드를 비교한다. 생성과 삭제는 사용자 결정(2026-12-11)으로 실측하지 않는다.
+
+### 결정
+
+| ID | 결정 | 답 | 누가 | 근거 |
+| --- | --- | --- | --- | --- |
+| DECISION10 | 생성의 `--json` 과 출력 | 생성 뒤 받은 링크 하나를 공개 API 단건 조회 모양으로 낸다 | 사용자 2026-12-12 | 공식 생성 응답은 id 만 있어 주소, 범위, 만료를 낼 수 없다. 스펙 REQ8 을 단건 조회 `result` 로 고쳤다 |
+| DECISION11 | 웹 생성 뒤 링크 찾기 | 생성 전후 유효 목록을 비교한다 | 작성자 | 웹 화면도 생성 응답을 쓰지 않고 목록을 다시 읽는다. 쓰기 응답은 실측하지 않았다 |
+| DECISION12 | 위치 인자 순서 | 기존 드라이브 명령과 같이 드라이브 지정이 앞이고 생략할 수 있다 | 작성자 | 스펙 DECISION16 이 기존 드라이브 명령과 같은 규칙을 정했다. 공유 명령과 달리 API 키 방식에서 드라이브 지정이 선택이다 |
+| DECISION13 | 웹 방식 지원 | 웹 전용이 아니라 두 방식 모두 제공하는 명령으로 등록한다 | 작성자 | 스펙 REQ11 이 API 키 방식에 공식 API 를 쓰게 정했다 |

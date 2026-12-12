@@ -7,8 +7,8 @@ import { assertPublicApiSuccess, fileStatusExitCode, PublicApiResultError, type 
 import { normalizeDoorayMessage } from "@/utils/dooray-message.js";
 import { DoorayCliError } from "@/utils/errors.js";
 import { EXIT_API_ERROR, EXIT_AUTH_ERROR, EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
-import { collectDriveFiles, DriveDuplicateError, DriveForbiddenError, driveNotFound, driveUploadForm } from "./shared.js";
-import { DRIVE_SHARE_WEB_ONLY_MESSAGE, type DriveClient, type DriveFile, type DriveUploadResult, type DriveVersionResult } from "./types.js";
+import { collectDriveFiles, DriveDuplicateError, DriveForbiddenError, driveNotFound, driveUploadForm, sharedLinkReadError } from "./shared.js";
+import { DRIVE_SHARE_WEB_ONLY_MESSAGE, type DriveClient, type DriveFile, type DriveSharedLink, type DriveUploadResult, type DriveVersionResult } from "./types.js";
 
 type FileList = DoorayApiResponse<DriveFile[]> & { totalCount: number };
 type DriveSummary = { id: string; type: string };
@@ -67,6 +67,17 @@ async function listPage(http: PublicHttp, driveId: string, parentId: string, pag
   await rejectBadStatus(response, "드라이브 목록 조회");
   const { result, totalCount } = await readEnvelope<FileList>(response);
   return { files: result, totalCount };
+}
+
+function toSharedLink(link: DriveSharedLink): DriveSharedLink {
+  const result: DriveSharedLink = { ...link, id: String(link.id) };
+  if (link.creator?.organizationMemberId != null) result.creator = { organizationMemberId: String(link.creator.organizationMemberId) };
+  return result;
+}
+
+async function getSharedLink(http: PublicHttp, driveId: string, fileId: string, id: string): Promise<DriveSharedLink> {
+  const response = await http.api.get(apiPath`drive/v1/drives/${driveId}/files/${fileId}/shared-links/${id}`, { throwHttpErrors: false });
+  return toSharedLink(await readResult<DriveSharedLink>(response, "공유 링크 조회"));
 }
 
 export function createDrivePublic(http: PublicHttp): DriveClient {
@@ -159,6 +170,32 @@ export function createDrivePublic(http: PublicHttp): DriveClient {
       const response = await http.followDownloadRedirect(initial, "파일 다운로드", undefined, [401, 403, 404]);
       await rejectBadStatus(response, "파일 다운로드");
       return response;
+    },
+    async createDriveSharedLink(driveId, fileId, input) {
+      const response = await http.api.post(apiPath`drive/v1/drives/${driveId}/files/${fileId}/shared-links`, {
+        json: input, retry: 0, throwHttpErrors: false,
+      });
+      // 공식 생성 응답은 id 만 준다(2026-12-12 공식 문서). 주소와 만료는 단건 조회로 채운다.
+      const id = String((await readResult<{ id: string }>(response, "공유 링크 생성")).id);
+      try {
+        return await getSharedLink(http, driveId, fileId, id);
+      } catch (error) {
+        throw sharedLinkReadError(id, error);
+      }
+    },
+    async listDriveSharedLinks(driveId, fileId, valid) {
+      const response = await http.api.get(apiPath`drive/v1/drives/${driveId}/files/${fileId}/shared-links`, {
+        searchParams: { valid }, throwHttpErrors: false,
+      });
+      const links = await readResult<DriveSharedLink[]>(response, "공유 링크 목록 조회");
+      // 공식 목록 원소에는 만료 시각이 없다(2026-12-12 실측, 공식 문서와 같다). 단건 조회로 채운다.
+      return Promise.all(links.map(({ id }) => getSharedLink(http, driveId, fileId, String(id))));
+    },
+    async deleteDriveSharedLink(driveId, fileId, linkId) {
+      const response = await http.api.delete(apiPath`drive/v1/drives/${driveId}/files/${fileId}/shared-links/${linkId}`, {
+        retry: 0, throwHttpErrors: false,
+      });
+      await readResult(response, "공유 링크 삭제");
     },
     // 공식 API 에 사람별 공유 경로가 없고, 공개 API 방식의 비공식 쓰기는 ADR-062 가 막는다.
     async getDriveFileShares() {

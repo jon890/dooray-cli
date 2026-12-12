@@ -14,5 +14,8 @@ export const driveWebSupport: Readonly<Record<string, readonly string[]>> = {
   "drive mkdir": [],
   "drive move": [],
   "drive delete": [],
+  "drive link create": [],
+  "drive link list": [],
+  "drive link delete": [],
   ...driveWebOnlySupport,
 };

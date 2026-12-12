@@ -11,6 +11,9 @@
 | `dooray drive share add` | `<파일 ID> [대상] [--private] --editor <사람>... --viewer <사람>...` | 저장 뒤 웹 응답 `{to, cc}` | 바뀐 멤버 ID |
 | `dooray drive share remove` | `<파일 ID> [대상] [--private] --member <사람>...` | 저장 뒤 웹 응답 `{to, cc}` | 바뀐 멤버 ID |
 | `dooray drive share list` | `<파일 ID> [대상] [--private]` | 웹 응답 `{to, cc}` 그대로. `to` 가 편집, `cc` 가 보기 | 멤버 ID 한 줄씩 |
+| `dooray drive link create` | `[대상] <파일 ID> [--private] [--scope member\|guest\|external] [--expire <Nd\|YYYY-MM-DD>]` | 만든 링크의 공개 API 단건 조회 모양 | 링크 주소 |
+| `dooray drive link list` | `[대상] <파일 ID> [--private] [--expired]` | 공개 API 링크 배열 | 링크 ID 한 줄씩 |
+| `dooray drive link delete` | `[대상] <파일 ID> <링크 ID> [--private] [-y]` | `{id, deleted}` | 링크 ID |
 
 - 대상은 프로젝트 코드나 웹 드라이브 링크다. 개인 드라이브는 `--private` 로 지정한다. 목록, 업로드, 폴더 생성에서 폴더를 지정하지 않으면 최상위를 쓴다. 링크와 `--folder`, `--private` 를 함께 주면 링크를 쓴다는 경고가 나온다.
 - 링크는 `/drive/<projectId>[/<folderId>]` 와 공유받은 폴더 주소를 받는다. 공유 폴더 목록에서 연 화면 주소(`/drive/shared/views/<folderId>?...&driveId=<driveId>`)는 주소의 드라이브를 그대로 써서 프로젝트 멤버가 아니어도 된다. 폴더 안 주소(`/drive/shared/<projectId>/<folderId>`)는 프로젝트로 드라이브를 찾으므로 멤버가 아니면 권한 오류가 나고, 화면 주소를 넘기라고 안내한다.
@@ -31,3 +34,12 @@
 - 바뀐 사람은 stdout 에 한 줄씩(`보기 공유: …`, `보기에서 편집(으)로: …`, `공유 해제(보기): …`) 나온다.
 - `--editor` 는 웹 오피스 문서면 편집, 그 밖의 파일이면 이름 바꾸기 권한이다.
 - `list` 표 머리는 `전체 N명(편집 a, 보기 b)` 이다. 이름을 찾지 못한 대상은 ID 만 보인다. 공유 권한이 없어도 볼 수 있는 파일이면 조회된다.
+
+## 공유 링크
+
+- `drive link` 는 API 키 방식이면 공식 API, 웹 방식이면 웹 경로를 쓴다. `--json` 은 두 방식 모두 공개 API 모양(`id`, `sharedLink`, `scope`, `createdAt`, `expiredAt`, `creator`)이고 시각은 UTC 다.
+- 대상은 다른 드라이브 명령처럼 앞에 두고 생략할 수 있다. API 키 방식은 파일 ID 만으로 되고, 웹 방식은 대상이나 `--private` 가 없으면 종료 코드 3이다.
+- `create` 기본값은 범위 `member`(손님 제외 조직 멤버), 만료 7일이다. `--scope guest` 는 `memberAndGuest`, `external` 은 `memberAndGuestAndExternal` 로 보낸다. `--expire` 는 `7d` 같은 일 단위 기간이나 `YYYY-MM-DD`(그날 로컬 23:59:59)다. 0 이하 기간, 지난 날짜, 모르는 범위는 요청 전에 종료 코드 3이다. 오늘 날짜는 받는다.
+- 링크는 프로젝트 관리자와 파일 생성자만 만들고 지울 수 있다. 권한이 없으면 종료 코드 2다.
+- `list` 는 유효한 링크만 보이고 `--expired` 면 만료된 링크만 보인다. 프로젝트 관리자가 아니면 자기가 만든 링크만 나온다. 링크가 없으면 stdout 안내와 종료 코드 0이다.
+- `delete` 는 확인을 묻고 `-y` 로 생략한다. non-TTY 에서 `-y` 가 없으면 설정을 읽기 전에 종료 코드 3이다.
