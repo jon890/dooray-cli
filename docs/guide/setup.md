@@ -480,7 +480,13 @@ dooray post comment add --id "$POST_ID" --body "시작합니다"
 **메일(IMAP) 에 `인증 실패` 가 나와요.**
 API 연결은 정상이어도 메일만 실패할 수 있어요. 메일은 API 토큰이 아니라 메일 앱 비밀번호를 쓰기 때문이에요.
 비밀번호를 바꾼 뒤라면 Dooray 메일 설정에서 앱 비밀번호를 새로 발급해요.
-그다음 `dooray setup` 으로 다시 저장하거나, 비밀번호만 `dooray config set imap-password -` 로 바꿔요.
+그다음 `dooray setup` 으로 다시 저장하거나, 비밀번호만 아래처럼 stdin 으로 넘겨 바꿔요.
+
+```bash
+printf '%s' "$PW" | dooray config set imap-password -
+```
+
+`-` 는 파이프로 넘긴 값만 받아요. 터미널에서 이 명령만 치면 종료 코드 3 으로 끝나요.
 메일 인증 정보를 저장하지 않았으면 `설정 안 됨` 으로 나오고 진단은 실패로 보지 않아요.
 `연결 실패` 나 `응답 없음` 은 경고로 나와요. 네트워크와 메일 서버 주소를 확인한 뒤 다시 실행해요.
 

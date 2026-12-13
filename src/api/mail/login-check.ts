@@ -34,7 +34,7 @@ export interface MailLoginCheckDeps {
 const SETUP_FIX = "dooray setup 에서 메일을 사용하도록 하고 메일 주소와 앱 비밀번호를 저장하세요.";
 const AUTH_FIX =
   "Dooray 메일 설정에서 앱 비밀번호를 새로 발급한 뒤 dooray setup 으로 다시 저장하세요. " +
-  "비밀번호만 바꾸려면 dooray config set imap-password - 로 입력하세요.";
+  "비밀번호만 바꾸려면 printf '%s' \"$PW\" | dooray config set imap-password - 처럼 stdin 으로 넘기세요.";
 const NETWORK_FIX = "네트워크와 메일 서버 주소(imap-host, imap-port)를 확인한 뒤 다시 실행하세요.";
 
 export async function checkMailLogin(config: Config, deps: MailLoginCheckDeps = {}): Promise<MailLoginResult> {

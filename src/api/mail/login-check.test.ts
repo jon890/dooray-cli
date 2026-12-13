@@ -58,6 +58,7 @@ describe("checkMailLogin", () => {
     expect(result.status).toBe("auth-failed");
     expect(result.fix).toContain("앱 비밀번호를 새로 발급");
     expect(result.fix).toContain("dooray setup");
+    expect(result.fix).toContain(`printf '%s' "$PW" | dooray config set imap-password -`);
     expect(JSON.stringify(result)).not.toContain("fake-app-password");
     expect(client.close).toHaveBeenCalled();
   });
