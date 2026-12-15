@@ -131,13 +131,13 @@ beforeEach(() => {
 describe("messenger logs", () => {
   it("기본 개수 20을 size 로 전달한다", async () => {
     await run(["messenger", "logs", CHANNEL_ID]);
-    expect(mocks.client.getChannelLogs).toHaveBeenCalledWith(CHANNEL_ID, 20);
+    expect(mocks.client.getChannelLogs).toHaveBeenCalledWith(CHANNEL_ID, 20, undefined);
   });
 
   it("-n 으로 준 개수를 size 로 전달한다", async () => {
     await run(["messenger", "logs", "대화방이름", "-n", "50"]);
     expect(mocks.resolveMessengerChannel).toHaveBeenCalledWith(mocks.client, "대화방이름");
-    expect(mocks.client.getChannelLogs).toHaveBeenCalledWith(CHANNEL_ID, 50);
+    expect(mocks.client.getChannelLogs).toHaveBeenCalledWith(CHANNEL_ID, 50, undefined);
   });
 
   it("1000 초과는 거부하고 API 를 부르지 않는다", async () => {
@@ -149,7 +149,17 @@ describe("messenger logs", () => {
 
   it("1000 은 허용한다", async () => {
     await run(["messenger", "logs", CHANNEL_ID, "-n", "1000"]);
-    expect(mocks.client.getChannelLogs).toHaveBeenCalledWith(CHANNEL_ID, 1000);
+    expect(mocks.client.getChannelLogs).toHaveBeenCalledWith(CHANNEL_ID, 1000, undefined);
+  });
+
+  it("--before 로 준 메시지 ID 를 커서로 전달한다", async () => {
+    await run(["messenger", "logs", CHANNEL_ID, "--before", "2222333344445555666"]);
+    expect(mocks.client.getChannelLogs).toHaveBeenCalledWith(CHANNEL_ID, 20, "2222333344445555666");
+  });
+
+  it.each(["abc", "", "123", "2222333344445555666x"])("--before %j 는 거부하고 API 를 부르지 않는다", async (before) => {
+    await expect(run(["messenger", "logs", CHANNEL_ID, "--before", before])).rejects.toMatchObject({ exitCode: 3 });
+    expect(mocks.client.getChannelLogs).not.toHaveBeenCalled();
   });
 
   it("숫자가 아닌 개수는 거부한다", async () => {
@@ -242,6 +252,13 @@ describe("messenger logs", () => {
     it("true 면 stderr 로 알린다", async () => {
       await run(["messenger", "logs", CHANNEL_ID]);
       expect(lastStderr).toContain("오래된 메시지가 더 있지만");
+    });
+
+    it("이어 받을 커서로 가장 오래된 메시지 ID 를 알린다", async () => {
+      for (const flags of [[], ["--json"], ["--quiet"]]) {
+        await run([...flags, "messenger", "logs", CHANNEL_ID]);
+        expect(lastStderr).toContain("--before log-1 ");
+      }
     });
 
     it("--json 과 --quiet 에서도 stderr 안내가 나가고 stdout 은 깨끗하다", async () => {

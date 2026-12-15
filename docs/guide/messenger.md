@@ -114,8 +114,8 @@ dooray messenger my-messages --type private --json
 ```
 
 - 기본은 대화방 5곳, 방마다 최근 30건이에요. 호출은 목록 1회와 로그 5회이고, 내 정보가 캐시에 없으면 1회가 더해져 6회 또는 7회예요.
-- `--channels` 는 1 이상 500 이하, `--per-channel` 는 1 이상 1000 이하예요. 로그는 페이지가 없어요.
-- `--since` 는 대화방의 수정 시각과 메시지의 보낸 시각에 같이 적용돼요. 최근 N건이 그 시각까지 닿지 않으면 그 이전은 가져올 수 없다고 stderr 로 알려 줘요.
+- `--channels` 는 1 이상 500 이하, `--per-channel` 는 1 이상 1000 이하예요. 그 이전은 이어 받지 않아요.
+- `--since` 는 대화방의 수정 시각과 메시지의 보낸 시각에 같이 적용돼요. 최근 N건이 그 시각까지 닿지 않으면 stderr 로 알려 줘요. 그 이전은 `logs --before` 로 이어 받아요.
 - `--type` 은 `channels` 와 같은 `direct`, `private`, `me`, `bot` 이에요. 보관된 방, 숨긴 방, 상태가 `normal` 이 아닌 방은 기본으로 빠지고 `--all` 로 포함해요.
 - 봇이나 웹훅이 보낸 메시지, 다른 사람이 보낸 메시지는 빠져요. 나는 `members/me` 의 멤버 id 로 가려요. 그 응답은 캐시를 써요.
 - `--json` 은 배열이에요. 각 항목에 `channelId`, 대화방 `type`, 제목이 있으면 `title`, `sentAt`, `text`, 스레드가 있으면 `thread` 가 들어가요.
@@ -131,6 +131,17 @@ dooray messenger my-messages --type private --json
 ```bash
 dooray messenger logs <스레드 channelId>
 ```
+
+## 메시지 삭제하기
+
+```bash
+dooray messenger delete "<channel>" <messageId>
+dooray messenger delete "<channel>" <messageId> -y   # 확인 없이 삭제
+```
+
+메시지 ID 는 `messenger logs --json` 에서 찾아요. 스레드 답글은 스레드의 channelId 를 줘요.
+삭제는 되돌릴 수 없어요. 터미널에서는 먼저 확인을 받고, 터미널이 아니면 `-y` 가 있어야 실행돼요.
+지워졌는지는 `logs` 로 다시 조회해서 확인하세요. 웹 방식에서는 지원하지 않아요.
 
 ## 메시지에 리액션 달고 떼기
 
@@ -163,11 +174,12 @@ dooray messenger file download "배포알림" <fileId> --output-file ./보고서
 
 ## 알아 둘 점
 
-**가져올 수 있는 메시지는 최근 1000건까지예요.**
-그 이전으로 거슬러 갈 방법이 API 에 없어요. 날짜로 필터링하는 옵션도 없어요.
+**한 번에 가져올 수 있는 메시지는 1000건까지예요.**
+그 이전은 `--before <messageId>` 로 이어 받아요. 날짜로 필터링하는 옵션은 없어요.
 
 - `-n` 에 1000 을 넘기면 조용히 잘리는 대신 에러로 끝나요.
-- 가져온 것보다 오래된 메시지가 남아 있으면 그 사실만 stderr 로 알려 줘요. stdout 에는 데이터만 담아요.
+- 가져온 것보다 오래된 메시지가 남아 있으면 `--before` 에 넣을 메시지 ID 를 stderr 로 알려 줘요. stdout 에는 데이터만 담아요.
+- `--before` 에 그 대화방에 없는 메시지 ID 를 주면 에러 대신 빈 결과가 와요. 빈 결과만 보고 끝까지 읽었다고 판단하지 마세요.
 
 **`logs` 와 `file download` 는 Dooray 공식 API 문서에 없는 경로를 써요.**
 같은 경로로 메시지를 보내는 쪽은 문서에 있지만 읽는 쪽과 파일을 받는 쪽은 없어요.
