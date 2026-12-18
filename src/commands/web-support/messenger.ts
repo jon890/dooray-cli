@@ -4,7 +4,7 @@ export const messengerWebOnlySupport = { "messenger react": [] } as const;
 export const messengerWebSupport: Readonly<Record<string, readonly string[]>> = {
   "messenger channels": [],
   "messenger my-messages": [],
-  "messenger logs": [],
+  "messenger logs": ["before"],
   "messenger send": [],
   "messenger channel-send": [],
   "messenger thread-send": [],

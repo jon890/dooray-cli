@@ -46,11 +46,13 @@ function referenceOf(log: MessengerLog): string {
   return refs.map(sanitizeForTerminal).join("\n");
 }
 
-// 더 오래된 메시지가 있어도 이 API 로는 갈 수 없다 (ADR-061). 데이터가 아니라 안내이므로 stderr.
-function warnHasMore(hasMore: boolean | undefined): void {
+// 데이터가 아니라 안내이므로 stderr. logs 는 서버 순서(최신이 앞)라 마지막이 가장 오래된 메시지다.
+function warnHasMore(hasMore: boolean | undefined, logs: MessengerLog[]): void {
   if (hasMore !== true) return;
+  const oldest = logs.at(-1);
+  const next = oldest ? ` 이어서 보려면 --before ${sanitizeForTerminal(oldest.id)} 를 붙이세요.` : "";
   process.stderr.write(
-    `⚠  이보다 오래된 메시지가 더 있지만 이 API 는 그 이전으로 갈 수단을 주지 않습니다.\n`,
+    `⚠  이보다 오래된 메시지가 더 있지만 가져오지 않았습니다.${next}\n`,
   );
 }
 
@@ -68,13 +70,14 @@ function hintThreadReplies(logs: MessengerLog[]): void {
 
 export const messengerLogsCommand = new Command("logs")
   .description(
-    "메신저 대화방·스레드 메시지 조회 (최근 N건, 최대 1000건). " +
+    "메신저 대화방·스레드 메시지 조회 (최근 N건, 한 번에 최대 1000건). 그 이전은 --before 로 이어 받는다. " +
       "스레드 답글은 참조 열의 스레드 channelId 를 <channel> 로 넣어 읽고, 파일 id 는 file download 로 받는다. " +
       "공식 API 문서에 없는 endpoint 라 예고 없이 막힐 수 있다",
   )
   .argument("<channel>", "대화방 channelId 또는 이름 (부분일치). 스레드 답글은 스레드 channelId")
   .option("-n, --count <n>", `가져올 개수 (기본 ${DEFAULT_LOG_COUNT})`, String(DEFAULT_LOG_COUNT))
-  .action(async (channel: string, opts: { count: string }) => {
+  .option("--before <messageId>", "이 메시지보다 오래된 것만 조회 (그 메시지는 빠진다). 대화방에 없는 ID 면 빈 결과가 온다")
+  .action(async (channel: string, opts: { count: string; before?: string }) => {
     const globalOpts = messengerLogsCommand.optsWithGlobals() as OutputOptions;
 
     // 검증은 spinner 시작 전 (comment latest 와 동일 순서)
@@ -84,9 +87,13 @@ export const messengerLogsCommand = new Command("logs")
     }
     if (n > MAX_LOG_COUNT) {
       throw new DoorayCliError(
-        `--count는 최대 ${MAX_LOG_COUNT}까지 지원합니다. 이 API는 그 이전 메시지로 거슬러 갈 수단이 없습니다.`,
+        `--count는 최대 ${MAX_LOG_COUNT}까지 지원합니다. 그 이전 메시지는 --before 로 이어서 조회하세요.`,
         EXIT_PARAM_ERROR,
       );
+    }
+    // 서버는 숫자가 아닌 ID 에 500 을 준다.
+    if (opts.before !== undefined && !/^\d{15,}$/.test(opts.before)) {
+      throw new DoorayCliError("--before 에는 messenger logs 에 나온 숫자 메시지 ID를 입력하세요.", EXIT_PARAM_ERROR);
     }
 
     const config = await getConfigOrThrow();
@@ -98,7 +105,7 @@ export const messengerLogsCommand = new Command("logs")
     let logs: MessengerLog[];
     let hasMore: boolean | undefined;
     try {
-      const res = await client.getChannelLogs(channelId, n);
+      const res = await client.getChannelLogs(channelId, n, opts.before);
       logs = res.result ?? [];
       hasMore = res.hasMore;
     } catch (e) {
@@ -110,7 +117,7 @@ export const messengerLogsCommand = new Command("logs")
       // 서버 응답 result 원형 (ADR-031 의 raw 출력과 같은 취지) — 이름을 끼워넣지 않는다.
       stopSpinner(true, "조회 완료");
       printJson(logs);
-      warnHasMore(hasMore);
+      warnHasMore(hasMore, logs);
       return;
     }
 
@@ -123,14 +130,14 @@ export const messengerLogsCommand = new Command("logs")
       if (ordered.length > 0) {
         output(globalOpts, { headers: [], rows: [], raw: ordered, ids: ordered.map((l) => l.id) });
       }
-      warnHasMore(hasMore);
+      warnHasMore(hasMore, logs);
       return;
     }
 
     if (ordered.length === 0) {
       stopSpinner(true, "메시지 없음");
       process.stdout.write("메시지가 없습니다.\n");
-      warnHasMore(hasMore);
+      warnHasMore(hasMore, logs);
       return;
     }
 
@@ -160,6 +167,6 @@ export const messengerLogsCommand = new Command("logs")
       raw: ordered,
       ids: ordered.map((l) => l.id),
     });
-    warnHasMore(hasMore);
+    warnHasMore(hasMore, logs);
     hintThreadReplies(ordered);
   });

@@ -119,13 +119,18 @@ export function createMessengerWeb(context: WebContext): MessengerClient & Messe
       const result = rows(content.channels).map(channel);
       return { header: response.header, result, totalCount: result.length } as Awaited<ReturnType<MessengerClient["getMessengerChannels"]>>;
     },
-    async getChannelLogs(channelId, size) {
+    async getChannelLogs(channelId, size, beforeLogId) {
+      // 웹 경로의 이전 메시지 커서는 실측하지 않았다. 무시하면 최근 메시지를 이전 것으로 오해하므로 막는다.
+      if (beforeLogId !== undefined) throw new DoorayCliError("웹 방식에서는 이전 메시지를 이어 받을 수 없습니다.", EXIT_PARAM_ERROR);
       const response = await http.request(apiPath`messenger/v1/api/channel/${channelId}/logs`, { searchParams: { limit: size, setLastChannel: false } });
       const content = row(row(response.result).content);
       if (!Array.isArray(content.logs)) return invalidResponse();
       // 웹은 오래된 것이 앞이다. 공개 API 와 같이 최신이 앞이 되게 뒤집는다.
       const result = rows(content.logs).map(log).reverse();
       return { header: response.header, result, ...(typeof content.hasPrev === "boolean" && { hasMore: content.hasPrev }) };
+    },
+    async deleteChannelLog() {
+      throw new DoorayCliError("메신저 메시지 삭제는 API 키 방식에서만 지원합니다.", EXIT_PARAM_ERROR);
     },
     async addMessengerReaction(channelId, logId, emoji) {
       await reactionTarget(channelId, logId);
