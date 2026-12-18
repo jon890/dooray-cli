@@ -55,6 +55,24 @@ dooray post comment file download --url "https://example.dooray.com/project/task
 
 3번의 `--no-confirm` 은 첨부 보호 확인을 건너뛴다. 본문에서 기존 첨부 markdown 을 지우지 않았을 때만 쓴다.
 
+## 공개 API 의 댓글 첨부 제약
+
+공개 API 로 파일을 올릴 수 있는 단위는 업무, 드라이브, 위키다. 댓글에 파일을 붙이는 API 는 없다.
+그래서 `post comment file upload` 는 파일을 업무에 올린 뒤 댓글 본문 끝에 그 파일 링크를 추가한다.
+이미지는 `![이름](/files/<fileId>)`, 그 밖의 파일은 `[이름](dooray://<orgId>/files/<fileId>)` 형식이다.
+웹 화면에서는 첨부 카드가 아니라 본문 안의 링크나 이미지로 보이고, 파일은 업무 첨부 목록에도 나온다.
+본문에서 링크만 지우면 파일은 업무에 남는다. 링크와 파일을 함께 지우려면 `post comment file delete` 를 쓴다.
+
+댓글을 고치면서 `files` 나 `fileIds` 를 넘기면 성공 응답이 오지만 저장되지 않는다.
+오류가 나지 않아 실패를 알아챌 수 없으므로, 댓글 첨부는 API 를 직접 부르지 말고 CLI 명령으로 다룬다.
+배경은 [댓글 첨부 설계 기록](https://github.com/jon890/dooray-cli/blob/main/docs/adr/024-comment-file-synthesis.md)에 있다.
+
+CLI 밖에서 `curl` 로 파일 API 를 부르면 업로드와 다운로드가 다른 호스트로 리다이렉트된다.
+`curl -L` 은 호스트가 바뀌면 `Authorization` 헤더를 빼서 401 이 난다.
+`--location-trusted` 는 리다이렉트된 어느 호스트에도 토큰을 보내므로 쓰지 않는다.
+첫 응답의 `Location` 이 API 주소와 같은 도메인의 https 주소인지 확인한 뒤 그 주소에 인증 헤더를 붙여 다시 요청하거나, CLI 명령을 쓴다.
+CLI 는 같은 확인을 거쳐 리다이렉트를 직접 처리한다([파일 리다이렉트 처리 기록](https://github.com/jon890/dooray-cli/blob/main/docs/adr/074-file-redirect-hardening.md)).
+
 ## 댓글 첨부와 본문 형식
 
 댓글 본문의 형식에 따라 두 명령이 멈추는 조건이 있다.

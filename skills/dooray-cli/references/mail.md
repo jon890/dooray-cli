@@ -1,5 +1,33 @@
 # mail
 
+## IMAP 접속 준비
+
+Dooray 에는 메일 API 가 없다. CLI 의 메일 명령은 IMAP(`imap.dooray.com:993`, SSL/TLS)으로 읽고 SMTP 로 보낸다.
+IMAP 아이디는 메일 주소 전체이고, 비밀번호는 Dooray 로그인 비밀번호가 아닌 IMAP 전용 비밀번호다.
+
+IMAP 은 두 곳에서 켜야 한다.
+
+- 조직: 관리자 화면의 `조직 서비스 관리 > 공통 설정 > 서비스 사용 및 제한 > 메일 > IMAP`
+- 개인: `설정 > 메일 > IMAP`. 같은 화면에서 전용 비밀번호를 발급한다. 본인만 발급할 수 있어 다른 사람이 대신 받아 줄 수 없다
+
+받은 값을 CLI 에 넣는 방법은 [설정 가이드](https://github.com/jon890/dooray-cli/blob/main/docs/guide/setup.md)의 `dooray setup` 을 따른다.
+
+Dooray 도움말에 적힌 제약은 아래와 같다.
+
+- IMAP 으로 조회할 수 있는 메일은 최대 5,000건이다. 폴더마다의 한도인지 계정 전체의 한도인지는 확인되지 않았다
+- 메일 발송 승인 기능을 쓰는 조직은 IMAP 을 쓸 수 없다
+- 공공기관용 테넌트는 IMAP 을 지원하지 않는다
+
+## IMAP 서버 특성
+
+2026년 실측과 [IMAP 연동 설계 기록](https://github.com/jon890/dooray-cli/blob/main/docs/adr/012-imap-mail.md) 기준이다. IMAP 을 직접 다루는 스크립트를 쓸 때도 같다.
+
+- `THREAD` 와 `SORT` 를 지원하지 않아 메일 스레드 식별자가 없다. `mail list` 는 UID 역순을 최신순으로 쓴다
+- `Message-ID` 로는 검색된다. `In-Reply-To` 와 `References` 검색은 오류 없이 조건이 무시된 적이 있어 결과를 그대로 믿지 않는다
+- 본문을 `BODY[]` 로 받으면 메일이 읽음으로 바뀌고 `BODY.PEEK[]` 로 받으면 그대로다. `mail list` 는 본문을 받지 않고, `mail get` 과 `mail attachment` 는 PEEK 방식으로 받아 읽음 상태를 바꾸지 않는다
+- 한글 폴더 이름은 modified UTF-7 로 온다. 폴더를 열 때는 받은 이름을 그대로 넘긴다
+- UID 는 폴더마다 따로 매긴다. 같은 UID 라도 폴더가 다르면 다른 메일이다
+
 ## 원본 선택과 답장 확인
 
 메일 웹 주소와 mail id 는 도착 시각으로 원본을 추정하므로 다른 메일이 선택될 수 있다.

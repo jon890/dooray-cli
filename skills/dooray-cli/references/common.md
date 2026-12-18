@@ -179,6 +179,24 @@ CLI 에러 발생 시 복구 방법:
 | `본문의 업무 링크 N개가 형식에 맞지 않아 보내지 않았습니다` (종료 코드 7) | 직접 조립한 업무 링크의 대괄호·웹 주소·postId 문제 | `고친 꼴:` 줄대로 본문을 고치거나 `--fix-links` 로 다시 실행 ([mention-link.md](mention-link.md)) |
 | non-TTY 삭제 실행이 종료 코드 3으로 중단됨 | 삭제 확인용 yes 플래그가 없음 | `-y` 또는 `--yes`를 붙여 다시 실행 |
 
+## API 호출 제한
+
+Dooray API 는 토큰 버킷 방식으로 호출 수를 제한하고, 현재 값을 응답 헤더로 알려 준다.
+
+| 헤더 | 뜻 | 2026년 실측 |
+| --- | --- | --- |
+| `x-ratelimit-replenish-rate` | 초당 충전되는 횟수 | 5 |
+| `x-ratelimit-burst-capacity` | 한 번에 몰아 쓸 수 있는 횟수 | 20 |
+| `x-ratelimit-remaining` | 지금 남은 횟수 | 0 이상 |
+
+공식 문서는 숫자가 예고 없이 바뀔 수 있으니 헤더 값을 기준으로 삼으라고 한다.
+CLI 는 헤더 값에 맞춰 호출 간격을 조절하고, 429 를 받으면 재시도한 뒤 그래도 실패하면 종료 코드 6 으로 끝난다.
+
+업무 하나를 본문, 댓글 목록, 첨부 목록, 첨부 내려받기까지 읽으면 평균 12.8회를 호출했다(2026년 한 서비스의 운영 로그 실측).
+초당 5회 기준으로 업무 하나에 약 2.6초가 든다. 많은 업무를 읽는 자동화는 이 값으로 걸릴 시간을 어림한다.
+
+설계 배경은 [호출 제한 대응 기록](https://github.com/jon890/dooray-cli/blob/main/docs/adr/039-rate-limit-token-bucket.md)과 [일괄 조회 명령 기록](https://github.com/jon890/dooray-cli/blob/main/docs/adr/087-bulk-read-commands.md)에 있다.
+
 ---
 
 ## projectId 직접 입력 시나리오
