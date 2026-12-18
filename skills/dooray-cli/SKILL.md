@@ -13,13 +13,13 @@ web 방식의 설정, 쿠키 다루기, 지원 범위는 [common.md](references/
 
 | 하려는 일 | reference |
 | --- | --- |
-| 설치·초기 설정, 출력 모드, API 제약, 에러 처리, 캐시, 피드백 등록 | [common.md](references/common.md) |
+| 설치와 초기 설정, 출력 모드, API 제약, 에러 처리, API 호출 제한, 캐시, 피드백 등록 | [common.md](references/common.md) |
 | 업무 식별·생성·수정·삭제, 목록 필터링, 본문 일부 치환, 참조자·담당자 변경, 첨부 보호, 부모 지정, 태그 | [post.md](references/post.md) |
-| 업무 댓글 추가·필터·조회 | [comment.md](references/comment.md) |
+| 업무 댓글 추가, 필터, 조회, 공개 API 의 댓글 첨부 제약 | [comment.md](references/comment.md) |
 | 위키 페이지 조회·트리·삭제, 본문 일부 치환, 첨부와 인라인 이미지, 위키 댓글 | [wiki.md](references/wiki.md) |
 | 그룹 멘션·cc 판단, 멘션·링크 자동 삽입, Dooray 마크다운 링크 | [mention-link.md](references/mention-link.md) |
 | 워크플로우 판단 기준, 정형 task 자동화, 명령 체이닝 | [workflow.md](references/workflow.md) |
-| 메일 원본 선택, 답장 전 확인, 첨부 저장 | [mail.md](references/mail.md) |
+| IMAP 접속 준비와 서버 특성, 메일 원본 선택, 답장 전 확인, 첨부 저장 | [mail.md](references/mail.md) |
 | 메신저 대화방 찾기, 메시지·스레드 읽기, 파일 받기, 스레드 보고 | [messenger.md](references/messenger.md) |
 | 캘린더 기간 조회, 일정 상세, 참석자, 일정 생성·수정·삭제 | [calendar.md](references/calendar.md) |
 | 프로젝트·개인 드라이브 목록, 파일 전송, 폴더 만들기, 이동과 삭제, 사람별 공유, 공유 링크 | [drive.md](references/drive.md) |
