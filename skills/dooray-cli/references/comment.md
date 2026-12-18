@@ -68,8 +68,10 @@ dooray post comment file download --url "https://example.dooray.com/project/task
 배경은 [댓글 첨부 설계 기록](https://github.com/jon890/dooray-cli/blob/main/docs/adr/024-comment-file-synthesis.md)에 있다.
 
 CLI 밖에서 `curl` 로 파일 API 를 부르면 업로드와 다운로드가 다른 호스트로 리다이렉트된다.
-`curl -L` 은 호스트가 바뀌면 `Authorization` 헤더를 빼서 401 이 나므로 `--location-trusted` 를 쓴다.
-CLI 는 이 리다이렉트를 직접 처리한다([파일 리다이렉트 처리 기록](https://github.com/jon890/dooray-cli/blob/main/docs/adr/015-file-attachment-307-redirect.md)).
+`curl -L` 은 호스트가 바뀌면 `Authorization` 헤더를 빼서 401 이 난다.
+`--location-trusted` 는 리다이렉트된 어느 호스트에도 토큰을 보내므로 쓰지 않는다.
+첫 응답의 `Location` 이 API 주소와 같은 도메인의 https 주소인지 확인한 뒤 그 주소에 인증 헤더를 붙여 다시 요청하거나, CLI 명령을 쓴다.
+CLI 는 같은 확인을 거쳐 리다이렉트를 직접 처리한다([파일 리다이렉트 처리 기록](https://github.com/jon890/dooray-cli/blob/main/docs/adr/074-file-redirect-hardening.md)).
 
 ## 댓글 첨부와 본문 형식
 
