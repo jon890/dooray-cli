@@ -16,10 +16,12 @@ dooray config set api-key <YOUR_API_TOKEN>   # https://{org}.dooray.com/setting/
 dooray doctor                                 # 설정 검증
 ```
 
-`doctor` 는 설정 손상·읽기 실패·미설정, API 연결 실패, 설정 파일 보안 실패가 있으면 종료 코드 1 로 끝난다.
+`doctor` 는 설정 손상, 읽기 실패, 미설정, API 연결 실패, 메일 인증 실패, 설정 파일 보안 실패가 있으면 종료 코드 1 로 끝난다.
 경고만 있거나 스킬 미설치만 있으면 0 이다.
 `doctor --json` 은 기존 평면 키를 유지하고 `checks` 배열에 `{ id, status, message, fix? }` 를 추가한다.
 `status` 는 `pass`, `warn`, `fail` 이고 스킬 상태는 `checks` 에 포함하지 않는다.
+메일은 저장된 인증 정보로 IMAP 로그인만 확인하고 메일은 읽지 않는다. 메일 서버 연결 실패와 응답 없음(10초), 메일 주소나 앱 비밀번호 중 하나만 있는 설정은 경고이고, 둘 다 없으면 통과다.
+`doctor --json` 의 `mailLogin` 값은 `ok`, `auth-failed`, `failed`(연결 실패 등), `timeout`, `incomplete`, `not-configured`, `skipped`(설정 파일을 쓸 수 없어 확인하지 않음)다.
 보안 실패 시 `fix` 에 나온 `config set track-last-run` 명령은 현재 실행 기록 값을 유지하며 파일을 다시 저장한다.
 읽기 명령은 파일이나 키체인을 자동으로 고치지 않는다.
 

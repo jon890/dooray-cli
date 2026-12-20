@@ -14,7 +14,7 @@ web 방식의 설정, 쿠키 다루기, 지원 범위는 [common.md](references/
 | 하려는 일 | reference |
 | --- | --- |
 | 설치와 초기 설정, 출력 모드, API 제약, 에러 처리, API 호출 제한, 캐시, 피드백 등록 | [common.md](references/common.md) |
-| 업무 식별·생성·수정·삭제, 목록 필터링, 본문 일부 치환, 참조자·담당자 변경, 첨부 보호, 부모 지정, 태그 | [post.md](references/post.md) |
+| 업무 식별, 생성, 수정, 삭제, 목록 필터링, 본문 일부 치환, 표 칸 안의 체크박스, 참조자와 담당자 변경, 첨부 보호, 부모 지정, 태그 | [post.md](references/post.md) |
 | 업무 댓글 추가, 필터, 조회, 공개 API 의 댓글 첨부 제약 | [comment.md](references/comment.md) |
 | 위키 페이지 조회·트리·삭제, 본문 일부 치환, 첨부와 인라인 이미지, 위키 댓글 | [wiki.md](references/wiki.md) |
 | 그룹 멘션·cc 판단, 멘션·링크 자동 삽입, Dooray 마크다운 링크 | [mention-link.md](references/mention-link.md) |
@@ -155,6 +155,8 @@ dooray post edit <project> 42 --mime-type text/html
 
 값은 `text/x-markdown` 과 `text/html` 둘뿐이고 다른 값은 거부된다.
 본문을 바꾸지 않고 형식만 바꾸면 CLI 가 본문을 변환하지 않는다는 경고를 stderr 로 낸다.
+
+마크다운 본문의 표 칸에 체크박스나 목록을 넣는 방법은 [표 칸 안의 체크박스와 목록](references/post.md#표-칸-안의-체크박스와-목록)에 있다.
 
 ## 업무 메타 변경
 
