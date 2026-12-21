@@ -78,5 +78,5 @@
 - **`messenger download` 평면 명령** — 업무·위키 첨부는 `post file download`, `wiki page file download` 처럼 `file` 그룹 아래에 있다.
   메신저만 평면으로 두면 같은 일의 명령 구조가 영역마다 달라진다. 목록·업로드가 생길 때 자리도 마땅치 않다.
 - **log id 로 받기** — log id 에서 파일 id 를 얻으려면 로그 조회 호출이 하나 더 붙는다.
-  그 조회도 최근 1000건까지라([ADR-061](061-messenger-logs-read.md)) 오래된 메시지의 파일은 찾지 못한다.
+  그 조회는 한 번에 1000건까지라([ADR-061](061-messenger-logs-read.md)) 오래된 메시지의 파일은 `--before` 로 여러 번 이어 받아야 찾을 수 있다.
 - **`logs --with-threads` 로 스레드 댓글 펼치기** — 스레드 수만큼 호출이 늘어난다. 참조 칸의 channelId 를 다시 `logs` 에 넣으면 되므로 이번에는 미룬다.

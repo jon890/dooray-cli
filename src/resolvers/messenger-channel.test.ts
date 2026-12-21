@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveMessengerChannel } from "./messenger-channel.js";
+import { resolveMessengerChannel, resolveMessengerChannelTarget } from "./messenger-channel.js";
 import type { DoorayApiClient } from "../api/client.js";
 import { DoorayCliError } from "../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../utils/exit-codes.js";
@@ -68,5 +68,18 @@ describe("resolveMessengerChannel", () => {
     await expect(resolveMessengerChannel(client, "없는방")).rejects.toThrow(
       /dooray messenger channels/,
     );
+  });
+});
+
+describe("resolveMessengerChannelTarget", () => {
+  it("이름으로 찾으면 골라진 방의 title 을 함께 돌려준다", async () => {
+    const client = mockClient(fixture);
+    expect(await resolveMessengerChannelTarget(client, "공지")).toEqual({ id: "1111222233334444555", title: "공지방" });
+  });
+
+  it("channelId 를 직접 넣으면 목록을 조회하지 않고 title 없이 돌려준다", async () => {
+    const client = mockClient(fixture);
+    expect(await resolveMessengerChannelTarget(client, "9999999999999999999")).toEqual({ id: "9999999999999999999" });
+    expect(client.getMessengerChannels).not.toHaveBeenCalled();
   });
 });

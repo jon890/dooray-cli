@@ -17,10 +17,9 @@ vi.mock("../../config/store.js", () => ({
   getConfigOrThrow: mocks.getConfigOrThrow,
 }));
 
-vi.mock("../../api/client.js", () => ({
-  DoorayApiClient: vi.fn(function MockDoorayApiClient() {
-    return mocks.client;
-  }),
+// 웹 방식 설정에서도 실제 웹 클라이언트를 만들지 않도록 진입점을 바꾼다.
+vi.mock("../../api/dooray-client.js", () => ({
+  createClient: () => mocks.client,
 }));
 
 vi.mock("../../resolvers/messenger-channel.js", () => ({
@@ -141,8 +140,9 @@ describe("messenger logs", () => {
   });
 
   it("1000 초과는 거부하고 API 를 부르지 않는다", async () => {
+    // 설정을 읽기 전이라 웹 방식에서도 같은 문구가 나오므로 --before 가 API 키 방식 전용임을 밝힌다.
     await expect(run(["messenger", "logs", CHANNEL_ID, "-n", "1001"])).rejects.toThrow(
-      /최대 1000/,
+      /최대 1000.*API 키 방식에서는 .*--before/,
     );
     expect(mocks.client.getChannelLogs).not.toHaveBeenCalled();
   });
@@ -269,6 +269,15 @@ describe("messenger logs", () => {
       const quietOut = await run(["--quiet", "messenger", "logs", CHANNEL_ID]);
       expect(lastStderr).toContain("오래된 메시지가 더 있지만");
       expect(quietOut.trim().split("\n")).toEqual(["log-1", "log-2", "log-3"]);
+    });
+
+    it("웹 방식이면 --before 를 권하지 않고 더 있다는 사실만 알린다", async () => {
+      mocks.getConfigOrThrow.mockResolvedValue({ authMode: "web", baseUrl: "https://example.dooray.com" });
+      for (const flags of [[], ["--json"], ["--quiet"]]) {
+        await run([...flags, "messenger", "logs", CHANNEL_ID]);
+        expect(lastStderr).toContain("오래된 메시지가 더 있지만");
+        expect(lastStderr).not.toContain("--before");
+      }
     });
 
     it("false 거나 없으면 아무 안내도 하지 않는다", async () => {

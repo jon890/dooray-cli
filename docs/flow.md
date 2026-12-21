@@ -929,7 +929,7 @@ flowchart TD
 - 개수는 1에서 1000 사이의 정수여야 하며 아니면 종료 코드 3으로 끝난다.
 - 멤버 이름 조회가 실패하면 ID를 남긴다. 발신자가 멤버가 아니면 `sender.type`을 표시한다.
 - `--before`는 숫자 메시지 ID만 받아 `logId` 쿼리로 보내고 그보다 오래된 메시지를 조회한다. 웹 방식은 지원하지 않는다 ([ADR-061](adr/061-messenger-logs-read.md)).
-- API가 `hasMore=true`를 돌려주면 다음 `--before`에 넣을 메시지 ID를 stderr로 알린다.
+- API가 `hasMore=true`를 돌려주면 다음 `--before`에 넣을 메시지 ID를 stderr로 알린다. 웹 방식은 더 있다는 사실만 알린다.
 - 표의 내용 칸은 `file` 필드가 있는 메시지를 `[파일] <이름> (<크기>)` 로 보인다. 마지막 `참조` 컬럼은 파일 ID와 스레드 channelId를 자르지 않고 보인다 ([ADR-072](adr/072-messenger-file-download.md)).
 
 ### `messenger my-messages`
@@ -955,15 +955,21 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["대화방·메시지 ID 입력"] --> B{"삭제 확인"}
-    B -->|거절| C["취소"]
-    B -->|승인| D["메시지 ID 검증"]
-    D --> E["대화방 해석"]
-    E --> F["DELETE channels/{channelId}/logs/{logId}"]
-    F --> G["결과 출력"]
+    A["대화방·메시지 ID 입력"] --> B{"메시지 ID 형식"}
+    B -->|숫자 아님| X["종료 코드 3"]
+    B -->|숫자| C{"yes 지정"}
+    C -->|아니오, 비대화형| X
+    C -->|아니오, TTY| D["대화방 해석"]
+    D --> E["대화방 제목·channelId·메시지 ID 확인"]
+    E -->|거절| F["취소 출력"]
+    E -->|승인| G["DELETE channels/{channelId}/logs/{logId}"]
+    C -->|예| H["대화방 해석"]
+    H --> G
+    G --> I["삭제 결과 출력"]
 ```
 
 - 확인과 non-TTY 동작은 [ADR-036](adr/036-delete-confirmation-policy.md) 을 따른다. 웹 방식은 지원하지 않는다.
+- TTY 에서는 확인 안에서 설정을 읽고 대화방을 해석해, 확인 문구에 대화방 제목(이름으로 찾은 경우)과 channelId, 메시지 ID 를 보인다. 비대화형에서 `-y` 가 없으면 설정을 읽기 전에 끝난다. 완료 메시지에도 channelId 를 넣는다.
 
 ### `messenger channels`
 

@@ -47,10 +47,11 @@ function referenceOf(log: MessengerLog): string {
 }
 
 // 데이터가 아니라 안내이므로 stderr. logs 는 서버 순서(최신이 앞)라 마지막이 가장 오래된 메시지다.
-function warnHasMore(hasMore: boolean | undefined, logs: MessengerLog[]): void {
+// 웹 방식은 --before 를 거절하므로(web-support/messenger.ts) 그때는 더 있다는 사실만 알린다.
+function warnHasMore(hasMore: boolean | undefined, logs: MessengerLog[], canUseBefore: boolean): void {
   if (hasMore !== true) return;
   const oldest = logs.at(-1);
-  const next = oldest ? ` 이어서 보려면 --before ${sanitizeForTerminal(oldest.id)} 를 붙이세요.` : "";
+  const next = oldest && canUseBefore ? ` 이어서 보려면 --before ${sanitizeForTerminal(oldest.id)} 를 붙이세요.` : "";
   process.stderr.write(
     `⚠  이보다 오래된 메시지가 더 있지만 가져오지 않았습니다.${next}\n`,
   );
@@ -87,7 +88,8 @@ export const messengerLogsCommand = new Command("logs")
     }
     if (n > MAX_LOG_COUNT) {
       throw new DoorayCliError(
-        `--count는 최대 ${MAX_LOG_COUNT}까지 지원합니다. 그 이전 메시지는 --before 로 이어서 조회하세요.`,
+        // 설정을 읽기 전이라 인증 방식을 모른다. 웹 방식은 --before 를 거절하므로 문구에 방식을 밝힌다.
+        `--count는 최대 ${MAX_LOG_COUNT}까지 지원합니다. API 키 방식에서는 그 이전 메시지를 --before 로 이어서 조회할 수 있습니다.`,
         EXIT_PARAM_ERROR,
       );
     }
@@ -98,6 +100,7 @@ export const messengerLogsCommand = new Command("logs")
 
     const config = await getConfigOrThrow();
     const client = createClient(config);
+    const canUseBefore = config.authMode !== "web";
 
     const channelId = await resolveMessengerChannel(client, channel);
 
@@ -117,7 +120,7 @@ export const messengerLogsCommand = new Command("logs")
       // 서버 응답 result 원형 (ADR-031 의 raw 출력과 같은 취지) — 이름을 끼워넣지 않는다.
       stopSpinner(true, "조회 완료");
       printJson(logs);
-      warnHasMore(hasMore, logs);
+      warnHasMore(hasMore, logs, canUseBefore);
       return;
     }
 
@@ -130,14 +133,14 @@ export const messengerLogsCommand = new Command("logs")
       if (ordered.length > 0) {
         output(globalOpts, { headers: [], rows: [], raw: ordered, ids: ordered.map((l) => l.id) });
       }
-      warnHasMore(hasMore, logs);
+      warnHasMore(hasMore, logs, canUseBefore);
       return;
     }
 
     if (ordered.length === 0) {
       stopSpinner(true, "메시지 없음");
       process.stdout.write("메시지가 없습니다.\n");
-      warnHasMore(hasMore, logs);
+      warnHasMore(hasMore, logs, canUseBefore);
       return;
     }
 
@@ -167,6 +170,6 @@ export const messengerLogsCommand = new Command("logs")
       raw: ordered,
       ids: ordered.map((l) => l.id),
     });
-    warnHasMore(hasMore, logs);
+    warnHasMore(hasMore, logs, canUseBefore);
     hintThreadReplies(ordered);
   });

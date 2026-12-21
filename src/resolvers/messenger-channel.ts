@@ -14,8 +14,19 @@ export async function resolveMessengerChannel(
   client: MessengerClient,
   input: string,
 ): Promise<string> {
+  return (await resolveMessengerChannelTarget(client, input)).id;
+}
+
+/**
+ * resolveMessengerChannel 과 같은 해석에 이름으로 찾은 방의 title 을 더한다 (삭제 확인 문구용).
+ * channelId 를 직접 넣으면 목록을 조회하지 않으므로 title 은 없다.
+ */
+export async function resolveMessengerChannelTarget(
+  client: MessengerClient,
+  input: string,
+): Promise<{ id: string; title?: string }> {
   if (CHANNEL_ID_RE.test(input)) {
-    return input;
+    return { id: input };
   }
 
   const res = await client.getMessengerChannels();
@@ -26,5 +37,5 @@ export async function resolveMessengerChannel(
     helpHint:
       "dooray messenger channels --all — 여기서 찾은 channelId 직접 입력 (1:1 방은 제목이 없어 id 로만 넘길 수 있다. --all 이 없으면 숨긴 방과 보관된 방은 목록에서 빠진다)",
   });
-  return match.id;
+  return { id: match.id, title: match.name };
 }
