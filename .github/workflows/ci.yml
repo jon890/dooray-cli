@@ -32,6 +32,17 @@ jobs:
       - name: Check for exposed identifiers
         run: node scripts/check-pii.mjs
 
+      # 작성자 정보는 파일 검사에 걸리지 않는다. main 이력에는 예전 위반이 남아 있어 PR 에서만 돌린다.
+      # 체크아웃은 커밋 하나뿐이라 이력을 더 받는다. 파일 내용(blob)은 필요 없다.
+      - name: Check commit authors
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags --unshallow --filter=blob:none origin "$BASE_SHA" "$HEAD_SHA"
+          node scripts/check-commit-authors.mjs "$BASE_SHA" "$HEAD_SHA"
+
       - name: Check public docs for internal references
         run: node scripts/check-public-refs.mjs
 

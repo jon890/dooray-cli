@@ -103,6 +103,8 @@ dooray                # 글로벌 링크 시
 검사 범위와 화이트리스트, 종료 코드는 그 스크립트가 소유한다.
 가상 예시를 새로 쓰려면 스크립트의 `OK_PROJECTS` 나 `OK_DOMAINS` 에 먼저 추가한다.
 
+PR 의 커밋 작성자, 커미터, `Co-Authored-By` 줄도 CI 가 `scripts/check-commit-authors.mjs` 로 검사한다.
+
 ## Git
 
 커밋 메시지와 PR 제목·본문은 한국어로 작성한다.

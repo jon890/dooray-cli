@@ -47,6 +47,8 @@ export const OK_DOMAINS = [
   "helpdesk.dooray.com",
   "my-org.dooray.com",
   "other.example.com",
+  // GitHub noreply 커밋 메일 안내
+  "users.noreply.github.com",
   "www.anthropic.com",
   "www.npmjs.com",
   "www.youtube.com",
