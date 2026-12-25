@@ -28,7 +28,7 @@
 | `src/cache/store.ts`, `src/cache/last-run.ts` | 각자의 파일 쓰기 권한을 맞춘다 |
 
 `file-security.ts` 는 `secret-store.ts` 의 `SECRET_FIELDS`·`SecretField`·`isStorableSecret` 만 가져온다. `store.ts` 를 가져오지 않으므로 순환 의존이 없다.
-계층과 의존 방향은 바뀌지 않는다(`docs/code-architecture.md` 「모듈 의존 관계」).
+계층과 의존 방향은 바뀌지 않는다(`docs/code-architecture.md` 「의존 방향」).
 `store.ts` 가 stderr 에 쓰는 선례는 이미 있다(`writeConfig` 의 키체인 이전 실패 경고).
 판정을 순수 함수로 떼는 이유는 OS 와 권한의 조합을 실제 파일 없이 테스트하기 위해서다.
 

@@ -24,7 +24,7 @@
 - `src/commands/web-support/stream.ts` 에 `stream mail-index` 를 더해 웹 방식의 명령 검사를 통과시킨다.
 - 문서: `docs/guide/setup.md` 의 웹 지원 표(`src/commands/web-support.test.ts` 가 지원 목록과 대조한다)와 API 키 방식 설명, `skills/dooray-cli/SKILL.md` 의 활동 피드 표, `docs/api/web-endpoints/stream.md` 의 `mailMap` 필드와 메일 색인 조회 절을 고친다.
 
-의존 방향은 기존 규칙(`docs/code-architecture.md` "의존 규칙")을 그대로 따른다. 새 계층이나 영역은 없다.
+의존 방향은 기존 규칙(`docs/code-architecture.md` 「의존 방향」)을 그대로 따른다. 새 계층이나 영역은 없다.
 
 ## 인터페이스와 데이터
 

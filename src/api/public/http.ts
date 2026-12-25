@@ -2,6 +2,7 @@
  * 공개 API 구현이 영역마다 나누어 쓰는 공용 부분이다.
  * ky 인스턴스, 토큰 버킷, 오류 변환, 파일 서버 요청과 다운로드 리다이렉트를 맡는다.
  * 영역 구현(`api/<영역>/public.ts`)은 PublicHttp 하나를 받아 쓴다 (ADR-082).
+ * 영역 구현은 ky 예외를 밖으로 내보내지 않고 toDoorayCliError 로 DoorayCliError 로 바꾼다.
  */
 import ky, { type KyInstance, HTTPError } from "ky";
 import { DoorayCliError } from "@/utils/errors.js";

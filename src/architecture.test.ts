@@ -1,6 +1,6 @@
 /**
  * 계층·영역 의존 규칙을 import 문으로 검사한다 (ADR-082).
- * 규칙의 뜻과 목표 구조는 docs/code-architecture.md 「의존 규칙」 이 소유하고, 이 파일은 그 표를 코드로 옮긴 것이다.
+ * 규칙의 뜻과 목표 구조는 docs/code-architecture.md 「의존 방향」 이 소유하고, 이 파일은 그 표를 코드로 옮긴 것이다.
  * 새 의존성 없이 node:fs 로 src 의 .ts 파일을 읽는다. 테스트 파일(*.test.ts)은 검사하지 않는다.
  * ALLOWED_VIOLATIONS 는 R4 에서 비웠다. 새 위반은 목록에 더하지 않고 고친다.
  */
@@ -191,7 +191,7 @@ describe("의존 규칙", () => {
 
   it("허용 목록 밖의 위반이 없다", () => {
     const unexpected = [...violations].filter(([key]) => !ALLOWED_VIOLATIONS.includes(key)).map(([key, reason]) => `${key} (${reason})`);
-    expect(unexpected, "의존 규칙을 어긴 import 다. docs/code-architecture.md 「의존 규칙」 을 보고 고친다").toEqual([]);
+    expect(unexpected, "의존 규칙을 어긴 import 다. docs/code-architecture.md 「의존 방향」 을 보고 고친다").toEqual([]);
   });
 
   it("허용 목록이 비어 있다", () => {

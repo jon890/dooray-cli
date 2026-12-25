@@ -82,7 +82,7 @@
 ### 5. 문서
 
 - `CLAUDE.md` 「명령 공통 규약」 의 「출력」 항목 아래에, ADR-056 하위 줄과 같은 꼴로 한 줄: `stream list --with-changes` 는 공개 API 에 없는 웹 변경 기록을 웹 모양 그대로 낸다는 예외와 `[ADR-083](docs/adr/083-web-only-stream-elements.md)` 링크.
-- `docs/code-architecture.md` 「출력 원칙」 의 `--json` 줄에 같은 예외를 한 줄로 덧붙인다.
+- `docs/code-architecture.md` 「출력 원칙」 의 `--json` 줄에 같은 예외를 한 줄로 덧붙인다. (이 절은 그 뒤 없어졌고 원본은 `CLAUDE.md` 「명령 공통 규약」 이다.)
 - `docs/api/web-endpoints/stream.md`: 「웹에만 있어 낼 수 없는 것」 의 「캘린더 공유 알림」 을 일정 삭제 알림으로 고치고(2026-11-16 실측), 「뺀다」 서술을 「`--with-changes` 를 줄 때만 낸다」 로 바꾼다. 변경 기록 원소 모양과 `actions` 의 `name`·`message`·`data` 모양, `organizationMemberMap` 사용, 댓글 `createdAt`·`modifiedAt` 을 한 절로 더하고 ADR-083 을 링크한다.
 - `docs/flow.md` 의 `stream list` 절: 다이어그램 입력 노드에 `--with-changes` 를 더하고, 출력 뒤 「변경 기록 건수 안내(웹 방식, 옵션이 없을 때)」 를 한 줄 설명으로 더한다. 공개 API 경로 노드는 그대로 두고 웹 방식은 `GET /v2/wapi/streams` 라고 설명 줄에 적는다.
 - `docs/guide/setup.md` 의 웹 방식 차이 표 `stream list` 행: 변경 기록은 기본으로 빠지고 끝에 건수를 알려 주며 `--with-changes` 로 함께 볼 수 있다고 고친다. 「캘린더 공유 알림」 표현을 없앤다.

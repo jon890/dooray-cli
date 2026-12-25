@@ -61,14 +61,14 @@ argv 는 API 키 같은 값을 가린 뒤 저장한다. `config set <키> <값>`
 
 ## 프로젝트 구조
 
-디렉터리 책임, 계층, 의존 방향은 [docs/code-architecture.md](docs/code-architecture.md)가 소유한다.
-기술 스택도 그 문서의 첫 표에 있다.
+폴더 배치, 새 파일의 자리, 의존 방향, 이름 규칙은 [docs/code-architecture.md](docs/code-architecture.md)가 소유한다.
+쓰는 라이브러리와 Node 버전은 [package.json](package.json)에 있다.
 
 | 문서 | 담는 것 |
 | --- | --- |
 | [docs/prd.md](docs/prd.md) | 제품 목적과 범위 |
 | [docs/flow.md](docs/flow.md) | 사용자 흐름 |
-| [docs/code-architecture.md](docs/code-architecture.md) | 디렉터리 책임, 레이어, 의존 방향, 기술 스택 |
+| [docs/code-architecture.md](docs/code-architecture.md) | 폴더 배치, 새 파일의 자리, 의존 방향, 이름 규칙 |
 | [docs/data-schema.md](docs/data-schema.md) | 캐시 구조와 TTL |
 | [docs/adr/INDEX.md](docs/adr/INDEX.md) | 기술 의사결정 기록 |
 

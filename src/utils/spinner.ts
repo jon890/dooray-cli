@@ -1,5 +1,7 @@
 import ora, { type Ora } from "ora";
 
+// `--json`·`--quiet` 실행은 setQuiet(true) 로 스피너를 아예 끈다.
+// 결과를 jq 같은 도구로 읽는 실행에 진행 표시가 섞이지 않게 한다.
 let current: Ora | null = null;
 let quiet = false;
 

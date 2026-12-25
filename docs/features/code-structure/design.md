@@ -122,7 +122,7 @@ R3 이 끝나면 utils 의 허용 목록은 빈다. R2 에서 추가한 resolver
 
 ## 의존 규칙
 
-규칙 테스트(`architecture.test.ts`)가 검사하는 표다. 규칙의 현재 원본은 `docs/code-architecture.md` 「의존 규칙」 이고, 이 표와 테스트의 `LAYER_DEPENDENCIES` 가 같아야 한다.
+규칙 테스트(`architecture.test.ts`)가 검사하는 표다. 규칙의 현재 원본은 `docs/code-architecture.md` 「의존 방향」 이고, 이 표와 테스트의 `LAYER_DEPENDENCIES` 가 같아야 한다.
 
 | 가져오는 계층 | 가져와도 되는 계층 |
 | --- | --- |
