@@ -17,7 +17,7 @@ ADR-NNN 내용은 `docs/adr/NNN-*.md` (번호 glob) 또는 아래 목록 링크�
 - [ADR-007](007-config-file-only.md) — config 파일 전용 (env var 폴백 없음)
 - [ADR-012](012-imap-mail.md) — IMAP 메일 연동
 - [ADR-013](013-smtp-mail.md) — SMTP 메일 발송
-- [ADR-020](020-vitest.md) — 단위 테스트 러너로 vitest 를 쓴다
+- [ADR-020](020-post-input-unification-vitest.md) — 단위 테스트 러너로 vitest 를 쓴다
 - [ADR-035](035-managed-skill-lifecycle.md) — Claude Code·Codex 스킬 명시 갱신과 버전·해시별 관리형 저장소
 - [ADR-039](039-rate-limit-token-bucket.md) — Dooray 요청 제한을 응답 헤더로 보정하는 클라이언트 토큰 풀
 - [ADR-042](042-cache-invalidation-on-mutation.md) — 캐시의 유효성을 깨는 변경은 services 계열이 맡고 그 안에서 캐시를 지운다
