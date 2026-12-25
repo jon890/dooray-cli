@@ -97,7 +97,7 @@ fixture 의 id 와 이름은 가짜 값으로 쓰고 `node scripts/check-pii.mjs
 - `docs/adr/083-web-only-stream-elements.md` 와 `docs/adr/INDEX.md` 한 줄
 - `CLAUDE.md` 「명령 공통 규약」 출력 줄에 [ADR-083](../../adr/083-web-only-stream-elements.md) 예외 한 줄, `docs/code-architecture.md` 「출력 원칙」 에 같은 한 줄(이 절은 그 뒤 없어졌고 원본은 `CLAUDE.md` 다)
 - `docs/api/web-endpoints/stream.md`: 변경 기록 절, 「캘린더 공유 알림」 정정(스펙 DECISION10)
-- `docs/flow.md` 의 `stream list` 절: 입력에 `--with-changes`, 출력 뒤 건수 안내
+- `docs/flow.md` 의 `stream list` 절: 입력에 `--with-changes`, 출력 뒤 건수 안내(흐름 문서는 이제 여러 기능이 함께 지나는 큰 흐름과 상세 설계 링크만 담는다)
 - `docs/guide/setup.md` 의 웹 방식 차이 표 `stream list` 행
 - `skills/dooray-cli/SKILL.md` 의 `stream list` 행들. `--with-changes` 출력은 웹 모양이고 `project` 원소가 공개 API 모양과 다를 수 있다고 적는다(스펙 DECISION9)
 - `stream list --with-changes` 도움말에 「웹 방식만, 웹 응답 모양 그대로」 를 적는다

@@ -66,10 +66,10 @@ argv 는 API 키 같은 값을 가린 뒤 저장한다. `config set <키> <값>`
 
 | 문서 | 담는 것 |
 | --- | --- |
-| [docs/prd.md](docs/prd.md) | 제품 목적과 범위 |
-| [docs/flow.md](docs/flow.md) | 사용자 흐름 |
+| [docs/prd.md](docs/prd.md) | 제품의 목적과 대상, 주요 시나리오, 범위와 성공 기준 |
+| [docs/flow.md](docs/flow.md) | 여러 기능이 함께 지나는 큰 흐름과 상세 설계 링크 |
 | [docs/code-architecture.md](docs/code-architecture.md) | 폴더 배치, 새 파일의 자리, 의존 방향, 이름 규칙 |
-| [docs/data-schema.md](docs/data-schema.md) | 캐시 구조와 TTL |
+| [docs/data-schema.md](docs/data-schema.md) | 저장 형식을 정의한 코드의 목차와 형식을 바꿀 때의 규칙 |
 | [docs/adr/INDEX.md](docs/adr/INDEX.md) | 기술 의사결정 기록 |
 
 이 저장소를 AI 에이전트로 만든 과정은

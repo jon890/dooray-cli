@@ -132,6 +132,7 @@ function summarizeGroup(entries) {
   };
 }
 
+/** stats.json 의 내용이다. human 표본만 담당자 종류별로 나눠 기호·종결어미·문장 길이 빈도를 센다. */
 export function calculateStats(entries) {
   const humanEntries = entries.filter((entry) => entry?.label === "human");
   const byAssigneeKind = {};

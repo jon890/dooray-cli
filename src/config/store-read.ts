@@ -35,6 +35,9 @@ export function configReadErrorMessage(
  * 새 CLI 는 저장할 때마다 파일에서 비밀 필드를 빼므로, 파일에 남은 평문은
  * 아직 옮기지 않은 구버전 값이거나 다운그레이드한 구버전 CLI 가 나중에 쓴 값이다. 둘 다 파일이 맞다.
  * 파일에 없거나 빈 문자열일 때만 키체인을 읽는다. 읽기만으로는 파일을 고치지 않는다.
+ *
+ * API 방식의 일반 읽기는 `sessionCookie` 를 키체인에서 읽지 않는다.
+ * 저장할 때 생략한 쿠키는 지우지 않고(`writeConfig`), `config get session-cookie` 는 방식과 무관하게 따로 읽는다.
  */
 async function fillSecrets(
   stored: StoredConfig,

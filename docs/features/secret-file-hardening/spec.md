@@ -72,4 +72,4 @@ CLI 가 아닌 무언가가 파일을 쓴 뒤 CLI 저장이 한 번도 일어나
 | 결정 | 종류 | 선택 이유를 남길 ADR | 현재 규칙의 원본 |
 | --- | --- | --- | --- |
 | DECISION1 | security-policy | [ADR-069](../../adr/069-macos-keychain-secret-store.md) 에 「평문 발견 시 경고」 절을 더할지 technical-design 이 정한다 | `docs/adr/069-macos-keychain-secret-store.md` |
-| DECISION2 | security-policy | 캐시 권한은 [ADR-004](../../adr/004-disk-cache.md)·[ADR-010](../../adr/010-cache-file-split.md) 갱신 대상인지 technical-design 이 정한다 | `docs/data-schema.md` |
+| DECISION2 | security-policy | 캐시 권한은 [ADR-004](../../adr/004-disk-cache.md)·[ADR-010](../../adr/010-cache-file-split.md) 갱신 대상인지 technical-design 이 정한다 | `src/cache/store.ts` |

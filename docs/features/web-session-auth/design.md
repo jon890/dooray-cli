@@ -253,7 +253,7 @@ PR 마다 함께 고칠 문서(그 PR 이 닿는 것만):
 
 - `CLAUDE.md`: 「공식 문서에 없는 endpoint 는 … 읽기 전용이어야」 에 웹 방식 예외 한 줄, 「`--json` 은 raw 유지」 를 「공개 API 응답 모양 유지」 로(스펙 DECISION24). PR1.
 - `docs/code-architecture.md`: 「API Client 구조」 의 클라이언트 하나·생성자 서술, 모듈 의존 관계, 출력 원칙. PR1. (이 절들은 그 뒤 없어졌다. 지금 원본은 `src/api/dooray-client.ts` 의 머리 주석, 그 문서의 「의존 방향」, `CLAUDE.md` 「명령 공통 규약」 이다.)
-- `docs/data-schema.md`: 비밀 필드 목록, `tenantName` 이 캐시와 무관하다는 서술. PR1.
+- `docs/data-schema.md`: 비밀 필드 목록, `tenantName` 이 캐시와 무관하다는 서술. PR1. (그 서술은 그 문서에서 뺐다. 지금 원본은 `src/config/secret-store.ts` 와 `src/services/config.ts` 다.)
 - `docs/guide/setup.md`, `README.md`, `skills/dooray-cli/SKILL.md`: 웹 방식 켜는 법, 비공식 API 경고, 쿠키 꺼내는 법, 지원하지 않는 명령 표. PR1 에서 만들고 PR 마다 표를 늘린다.
 - [ADR-042](../../adr/042-cache-invalidation-on-mutation.md): 무효화 대상 키. PR1.
 

@@ -90,6 +90,17 @@ async function createStagedStore(
   }
 }
 
+/**
+ * 현재 패키지의 스킬을 담은 저장 디렉터리 `{버전}-{sha256 64자리}` 를 준비한다.
+ *
+ * 같은 이름이 있으면 매니페스트와 실제 콘텐츠를 검증한 뒤 다시 쓴다.
+ * 새로 만들 때는 `skills/` 아래 임시 디렉터리에 완성한 뒤 rename 해, 반쯤 만든 저장소가 보이지 않게 한다.
+ *
+ * 있는 저장소가 검증에 실패하면 `force` 없이는 종료 코드 3 으로 끝내고 저장소와 활성 링크를 그대로 둔다.
+ * `force` 면 `skills/.backup-<UTC 시각>-<이름>` 으로 옮기고 새로 만든다. 만들기에 실패하면 원래 자리로 되돌리고,
+ * 그 뒤 링크 전환에 실패하면 `installSkill` 이 되돌린다.
+ * 이 격리는 `installSkill` 이 사용자 파일을 옮겨 두는 활성 경로 백업과 별개다.
+ */
 export async function prepareStore(
   context: SkillManagerContext,
   options: { force?: boolean },
