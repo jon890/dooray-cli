@@ -40,6 +40,20 @@ export function parseArgs(argv) {
   return { configPath, outDir, flags };
 }
 
+/*
+ * 페르소나 설정 파일의 형식이다. CLI 가 아니라 이 스킬의 스크립트가 읽는다.
+ *
+ * - targets: 대상 프로젝트를 구분자로 이은 문자열이 아니라 객체 배열로 둔다.
+ *   code 와 name 은 표시용이라 바뀔 수 있고, 판정은 항상 projectId 로 한다.
+ * - outputPath: 만들 페르소나 문서의 경로다.
+ * - workDir: 중간 산출물 디렉터리다. 스킬은 이 디렉터리를 자동으로 지우지 않는다.
+ *   원문이 남아 있어야 다시 수집하지 않고 분류와 추출을 다시 돌릴 수 있다.
+ * - since: ISO 날짜다. null 이면 기간 제한이 없다.
+ * - sessionScan: 세션 로그를 찾을지와 찾을 경로다.
+ *
+ * 본인 식별자는 저장하지 않는다. 실행할 때마다 CLI 로 내 정보를 읽어,
+ * 계정이 바뀌었을 때 남의 글을 본인 표본으로 모으는 일을 막는다.
+ */
 function defaultConfig() {
   return {
     version: 1,

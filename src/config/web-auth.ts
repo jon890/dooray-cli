@@ -42,7 +42,10 @@ export function resolveWebBaseUrl(config: Pick<Config, "baseUrl" | "tenantName">
   return url.origin;
 }
 
-/** 빠진 항목 이름을 반환한다. 빈 배열이면 현재 인증 방식의 설정이 완료됐다. */
+/**
+ * 빠진 항목 이름을 반환한다. 빈 배열이면 현재 인증 방식의 설정이 완료됐다.
+ * 웹 방식은 API 키가 없어도 쿠키와 유효한 테넌트 주소가 있으면 완료다.
+ */
 export function isConfigComplete(config: Config): string[] {
   const missing: string[] = [];
   if (!config.baseUrl) missing.push("base-url");

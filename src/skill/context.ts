@@ -3,6 +3,7 @@ import { homedir } from "node:os";
 import type { SkillManagerContext } from "./manager.js";
 import { CLI_VERSION } from "../version.js";
 
+/** 관리 저장소의 자리다. `XDG_DATA_HOME` 은 절대 경로일 때만 쓰고, 아니면 `~/.local/share` 아래다. */
 export function resolveSkillDataRoot(
   homeDir: string,
   xdgDataHome = process.env.XDG_DATA_HOME,

@@ -5,6 +5,10 @@ import { homedir } from "node:os";
 
 const LAST_RUN_PATH = join(homedir(), ".dooray", "last-run.json");
 
+/**
+ * 직전에 실패한 명령의 기록이다. `feedback --last` 가 읽고, 설정의 `trackLastRun` 을 켠 때만 남긴다 (ADR-023).
+ * 캐시 디렉터리 밖에 있어 `dooray cache clear` 로 지워지지 않는다.
+ */
 export interface LastRun {
   argv: string[];           // sanitized
   exitCode: number;

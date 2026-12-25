@@ -45,6 +45,8 @@ export interface SkillInstallResult {
   previous: SkillsStatus;
   current: SkillsStatus;
   changed: boolean;
+  /** Claude Code 의 활성 경로 백업이다. 기존 `--json` 소비자를 위해 남긴다 */
   backupPath: string | null;
+  /** 에이전트별 활성 경로 백업이다. 두 경로가 같은 실제 항목이면 같은 값이 들어간다 */
   backupPaths: Partial<Record<SkillAgent, string>>;
 }

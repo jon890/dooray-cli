@@ -69,6 +69,12 @@ async function writePrivateFile(path, contents) {
   }
 }
 
+/*
+ * classified.jsonl 은 corpus.jsonl 각 줄에 label, signals(구조 신호별 점수), confirmed(사용자 확인 여부)를 더한다.
+ * label 은 human, ai-suspect, ai-confirmed, formal-template 중 하나다.
+ * ai-confirmed 는 구조 신호가 아니라 등록 기록 대조로 정한 것이다(scan-sessions.mjs).
+ * ai-suspect 와 나누는 이유는 확신도가 다르기 때문이다. 의심은 사용자 확인이 필요하고, 확정은 그대로 제외한다.
+ */
 function topSignals(signals) {
   return Object.entries(signals)
     .filter(([name, value]) => name !== "chars" && value > 0)
