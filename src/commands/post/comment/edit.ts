@@ -16,7 +16,8 @@ import { ensureMe } from "../../../resolvers/me.js";
 import { prependMentions } from "@/body/mention.js";
 import { appendTaskLinks, type TaskLinkInput } from "@/body/task-link.js";
 import { resolveTaskLinks } from "../../../resolvers/task-link.js";
-import { checkAndGuardDropped } from "@/body/attachment-check.js";
+import { checkAndGuardDropped, extractAttachmentReferences } from "@/body/attachment-check.js";
+import { mergeCommentFiles } from "@/body/comment-file-merge.js";
 import { checkMarkupSupport, type BodyMarkupKind } from "@/body/body-markup.js";
 import { addLinkCheckOptions, runLinkCheck } from "../link-check.js";
 
@@ -119,6 +120,7 @@ export const commentEditCommand = new Command("edit")
     // --mime-type 단독이면 기존 본문을 다시 보낼 뿐이라 업무 링크 검사를 하지 않는다.
     const bodyWritten = edited != null || opts.mimeType == null;
     warnUnconvertedBody(comment.body.mimeType, opts.mimeType, edited != null);
+    const fromEditor = edited == null && bodyWritten;
 
     if (edited == null && opts.mimeType != null) {
       // --mime-type 단독 지정: 본문은 그대로 두고 형식만 바꾼다.
@@ -137,7 +139,14 @@ export const commentEditCommand = new Command("edit")
         process.stdout.write("변경사항 없음\n");
         return;
       }
-    } else if (mentionPrefix) {
+    }
+
+    // 편집기, --body, --body-file 이 합쳐지는 자리다. 멘션과 업무 링크를 붙이기 전에 봐야 그것만 남은 본문이 통과하지 않는다.
+    // --mime-type 단독은 기존 본문을 되보낼 뿐이라 비어 있어도 막지 않는다.
+    if (bodyWritten && !edited.trim()) {
+      throw new DoorayCliError("댓글 본문이 비어 있습니다. 빈 댓글은 저장하지 않습니다.", EXIT_PARAM_ERROR);
+    }
+    if (!fromEditor && mentionPrefix) {
       edited = mentionPrefix + " " + edited;
     }
 
@@ -166,7 +175,13 @@ export const commentEditCommand = new Command("edit")
       return;
     }
 
-    const attachments = (comment.files ?? []).map((f) => ({ id: f.id, name: f.name }));
+    // `post comment file upload` 로 넣은 첨부는 댓글의 `files` 에 없고 본문 참조로만 남는다(`body/comment-files.ts`).
+    // `files` 만 넘기면 그 표시를 지워도 확인에 걸리지 않는다.
+    const attachments = mergeCommentFiles({
+      commentFiles: comment.files ?? [],
+      bodyRefs: extractAttachmentReferences(comment.body.content),
+      postFiles: [],
+    });
     await checkAndGuardDropped(comment.body.content, edited, attachments, !opts.confirm);
 
     startSpinner("댓글 수정 중...");
