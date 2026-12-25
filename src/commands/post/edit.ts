@@ -1,3 +1,9 @@
+/**
+ * `dooray post edit` — 업무 수정. 옵션을 주면 그 항목만 바꿔 보내고, 없으면 `$EDITOR` 를 연다.
+ *
+ * `--parent` 만 줘도 업무 PUT 이 같은 제목·본문으로 먼저 나가 업무 수정 이력이 하나 남는다.
+ * 상위 업무 설정은 그 뒤의 별도 요청이다.
+ */
 import { Command, Option } from "commander";
 import { getConfigOrThrow } from "../../config/store.js";
 import { createClient, type DoorayClient } from "../../api/dooray-client.js";

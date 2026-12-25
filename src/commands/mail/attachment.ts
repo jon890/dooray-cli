@@ -1,3 +1,8 @@
+/**
+ * `dooray mail attachment` — 메일 첨부 파일 저장 (ADR-071).
+ *
+ * `--force` 가 없으면 파일을 `wx` 로 연다. 존재 확인을 따로 하고 쓰면 그 사이에 생긴 파일을 덮어쓸 수 있다.
+ */
 import { Command } from "commander";
 import { writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
