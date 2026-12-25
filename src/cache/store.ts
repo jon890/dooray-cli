@@ -47,6 +47,12 @@ async function readJson<T>(path: string): Promise<T | null> {
   }
 }
 
+/**
+ * 캐시 파일 하나를 소유자만 읽게(0600) 쓴다. 고유한 임시 파일에 쓴 뒤 rename 으로 바꾼다.
+ *
+ * 이미 있던 파일도 다시 쓸 때 새 권한이 된다. 기존 캐시를 한꺼번에 고치지는 않으며,
+ * `dooray cache clear` 뒤 다시 조회하면 모두 새 권한으로 만들어진다 (ADR-080).
+ */
 async function writeJson(path: string, data: unknown): Promise<void> {
   const dir = dirname(path);
   await ensureDir(dir);

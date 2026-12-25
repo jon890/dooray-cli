@@ -53,6 +53,13 @@ async function writePrivateFile(path, contents) {
   }
 }
 
+/*
+ * corpus.jsonl 은 한 줄이 표본 하나(업무 본문이나 댓글)다.
+ * id 는 본문이면 "{postId}#body", 댓글이면 "{postId}#log-{logId}" 다.
+ * involvement 는 내가 작성자·담당자·참조자 중 무엇인지다.
+ * assigneeKind 는 담당자가 사람(member)인지 그룹(group)인지 없는지(none)이며 수신자 축 판정의 근거다.
+ * 그룹으로 접수된 업무는 대외 문의인 경우가 많다.
+ */
 function involvementFields(involvement) {
   return {
     involvement: {

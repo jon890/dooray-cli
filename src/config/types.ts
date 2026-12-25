@@ -1,16 +1,33 @@
+/**
+ * `~/.dooray/config.json` 의 설정이다. 환경 변수로 대신 넣는 경로는 없다.
+ *
+ * 비밀 필드는 `secret-store.ts` 의 `SECRET_FIELDS` 다. macOS 에서는 파일이 아니라 키체인에 둔다 (ADR-069).
+ */
 export interface Config {
   version: 1;
+  /** Dooray API 토큰. 웹 방식이면 빈 문자열일 수 있다 */
   apiKey: string;
+  /** 없으면 `api-key` 다 */
   authMode?: "api-key" | "web";
+  /** `SESSION` 쿠키 값. 웹 방식에서 쓰는 비밀 필드다 */
   sessionCookie?: string;
+  /**
+   * API 주소. `dooray setup` 은 `API_ENDPOINTS` 에서 고르게 한다.
+   * API 키 방식의 `config set` 은 자유 입력을 받고, 웹 방식은 알려진 클라우드의 https 주소만 받는다.
+   */
   baseUrl: string;
+  /** 회사 테넌트 이름. 웹 방식의 요청 호스트와, setup 이 안내하는 API 키 발급·메일 설정 링크를 만든다 */
   tenantName?: string;
+  /** 메일 서버 주소와 포트의 기본값은 `DEFAULTS` 다. 사용자는 계정과 비밀번호만 넣으면 된다 */
   imapHost?: string;
   imapPort?: number;
+  /** IMAP 로그인 이메일 */
   imapUsername?: string;
+  /** IMAP 앱 비밀번호 */
   imapPassword?: string;
   smtpHost?: string;
   smtpPort?: number;
+  /** `feedback --last` 가 쓸 직전 실행 기록을 남길지 (ADR-023) */
   trackLastRun?: boolean;
 }
 

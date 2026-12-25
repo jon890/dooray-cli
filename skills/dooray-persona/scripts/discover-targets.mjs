@@ -46,6 +46,10 @@ async function writePrivateFile(path, contents) {
   }
 }
 
+/*
+ * candidates.json 은 프로젝트마다 본인과 관련된 업무 수를 세어 관련 업무가 많은 순으로 늘어놓는다.
+ * 페르소나 설정의 대상 프로젝트를 고를 때 근거로 쓴다.
+ */
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const maxPages = parseMaxPages(args.flags);

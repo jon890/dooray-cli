@@ -4,6 +4,10 @@ import path from "node:path";
 import { DoorayCliError } from "../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../utils/exit-codes.js";
 
+/**
+ * 설치한 스킬 디렉터리의 `.dooray-skill.json` 이다. 설치본과 현재 CLI 패키지가 맞는지 판별한다.
+ * 사용자가 바꿀 수 있는 외부 파일이므로 읽을 때 `isDooraySkillManifest` 로 모든 필드를 검증한다.
+ */
 export interface DooraySkillManifest {
   schemaVersion: 1;
   skillName: "dooray-cli";
@@ -181,6 +185,17 @@ function writeUInt64BE(value: number): Buffer {
   return buffer;
 }
 
+/**
+ * 스킬 콘텐츠의 해시다. 이미 설치한 저장소의 이름과 매니페스트가 이 값을 담으므로 계산 방식을 바꾸면 안 된다.
+ *
+ * - `SKILL.md` 와 `references/` 아래 정규 파일만 담고 `.dooray-skill.json` 은 뺀다.
+ *   심볼릭 링크와 정규 파일이 아닌 항목은 거부한다.
+ * - 상대 경로는 `/` 구분자로 맞추고 코드 포인트 순으로 정렬한다.
+ * - 입력은 UTF-8 바이트 `dooray-skill-content-v1\0` 으로 시작한다.
+ * - 파일마다 경계 바이트 `0x01`, 경로 바이트 길이, 경로, 콘텐츠 바이트 길이, 콘텐츠를 차례로 넣는다.
+ *   길이는 부호 없는 64비트 big-endian 정수이고 문자 수가 아니라 바이트 수다.
+ * - 줄바꿈과 파일 내용은 정규화하지 않는다.
+ */
 export async function computeSkillContentDigest(
   skillDir: string,
 ): Promise<`sha256:${string}`> {
