@@ -23,6 +23,7 @@ dooray messenger channel-send --channel "배포알림" --body "v1.2.3 배포"  #
 - `channel-send` 의 `--channel` 은 channelId 나 대화방 이름을 받아요. 이름으로는 내가 속한 방만 찾아요.
 - `--body` 대신 `--body-file` 로 파일을 줄 수 있어요.
 - 둘 다 생략하면 `$EDITOR` 가 열려서 직접 쓸 수 있어요.
+- 파일 없이 보낼 때 본문이 비어 있으면 종료 코드 3으로 끝나고 아무것도 보내지 않아요. `$EDITOR` 에서 쓰지 않고 닫아도 취소가 아니라 같은 오류예요. `thread-send` 의 대화방 본문도 같아요.
 
 ## 스레드에 이어서 보내기
 

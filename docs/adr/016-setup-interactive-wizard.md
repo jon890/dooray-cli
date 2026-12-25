@@ -9,7 +9,7 @@
 - `dooray setup`은 언제든 재실행 가능, config 미설정 시 안내 메시지로 유도
 - 재실행 시 기존 설정값을 기본값으로 표시하여 부분 수정 가능
 
-**플로우**: 세부 단계는 `src/commands/setup.ts` 참조.
+**플로우**: 세부 단계는 `src/commands/setup.ts` 와 [설치와 설정 가이드](../guide/setup.md) 참조.
 
 **라이브러리**: `@inquirer/prompts` — 선택(select), 입력(input), 비밀번호(password), 확인(confirm) 프롬프트 지원. tsup CJS 번들 호환성 확인 필요.
 
