@@ -24,7 +24,7 @@
 | [docs/flow.md](../docs/flow.md) | 사용자 흐름, 명령 사용 패턴 |
 | [docs/adr/](../docs/adr/) | 기술 의사결정, 왜, 대안 기각. 목록은 `docs/adr/INDEX.md` |
 | [docs/data-schema.md](../docs/data-schema.md) | 캐시 구조, TTL, resolver 로직 |
-| [docs/code-architecture.md](../docs/code-architecture.md) | 디렉터리 책임, 레이어, 의존 방향 |
+| [docs/code-architecture.md](../docs/code-architecture.md) | 폴더 배치, 새 파일의 자리, 의존 방향, 이름 규칙 |
 | [docs/guide/](../docs/guide/) | 영역별 사용 가이드 (외부 facing) |
 | [docs/features/](../docs/features/) | 기능별 스펙, 설계, 계획, 검증 기록 |
 | [docs/pitfalls/](../docs/pitfalls/) | 반복 실패 패턴 목록. 라우터는 `INDEX.md` |
@@ -38,8 +38,8 @@
 코드와 docs 가 맞는지, 제거된 엔티티가 docs 에 남아 있는지 본다.
 
 ```bash
-# code-architecture.md 의 디렉터리 트리 vs 실제 (파일이 아니라 디렉터리만 본다)
-DOC=$(grep -oE '^  [a-z][a-z-]*/' docs/code-architecture.md | tr -d ' /' | sort -u)
+# code-architecture.md 「디렉터리 배치」 표 vs 실제 (src 바로 아래 폴더만 본다)
+DOC=$(grep -oE '^\| `src/[a-z][a-z-]*/`' docs/code-architecture.md | cut -d/ -f2 | sort -u)
 SRC=$(find src -maxdepth 1 -mindepth 1 -type d -exec basename {} \; | sort -u)
 diff <(printf '%s\n' "$DOC") <(printf '%s\n' "$SRC")
 
@@ -62,7 +62,7 @@ grep -oE '\([0-9]+-[a-z0-9-]+\.md\)' docs/adr/INDEX.md | tr -d '()' | while read
 done
 ```
 
-A축의 트리 대조는 디렉터리까지만 본다.
+A축의 폴더 대조는 디렉터리까지만 본다.
 `docs/code-architecture.md` 는 파일 하나하나를 적지 않기로 했으므로 파일 목록을 대조하지 않는다.
 파일이 무엇을 하는지는 그 파일의 머리말 주석이, 왜 그런지는 ADR 이 소유한다.
 

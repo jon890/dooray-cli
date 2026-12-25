@@ -95,7 +95,7 @@ fixture 의 id 와 이름은 가짜 값으로 쓰고 `node scripts/check-pii.mjs
 [plan 오버레이](../../../.claude/plan-overlay.md) 「신규 ADR 동반 변경」 행을 따른다.
 
 - `docs/adr/083-web-only-stream-elements.md` 와 `docs/adr/INDEX.md` 한 줄
-- `CLAUDE.md` 「명령 공통 규약」 출력 줄에 [ADR-083](../../adr/083-web-only-stream-elements.md) 예외 한 줄, `docs/code-architecture.md` 「출력 원칙」 에 같은 한 줄
+- `CLAUDE.md` 「명령 공통 규약」 출력 줄에 [ADR-083](../../adr/083-web-only-stream-elements.md) 예외 한 줄, `docs/code-architecture.md` 「출력 원칙」 에 같은 한 줄(이 절은 그 뒤 없어졌고 원본은 `CLAUDE.md` 다)
 - `docs/api/web-endpoints/stream.md`: 변경 기록 절, 「캘린더 공유 알림」 정정(스펙 DECISION10)
 - `docs/flow.md` 의 `stream list` 절: 입력에 `--with-changes`, 출력 뒤 건수 안내
 - `docs/guide/setup.md` 의 웹 방식 차이 표 `stream list` 행

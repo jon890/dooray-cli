@@ -44,7 +44,7 @@ dooray                # 글로벌 링크 시
 
 ## 디렉토리 구조
 
-`docs/code-architecture.md` 가 디렉터리 책임, 레이어, 의존 방향을 담는 단일 소스다.
+`docs/code-architecture.md` 가 폴더 배치, 새 파일의 자리, 의존 방향, 이름 규칙을 담는 단일 소스다.
 파일 하나하나가 무엇을 하는지는 그 파일의 머리말 주석이, 왜 그런지는 ADR 이 소유한다.
 새 파일을 더할 때 그 문서에 줄을 더하지 않는다.
 
@@ -55,9 +55,11 @@ dooray                # 글로벌 링크 시
 - 패키지 매니저: `pnpm`
 - 캐시: `~/.dooray/cache/` 에 파일별 분리 — 구조와 TTL 은 `docs/data-schema.md`
 - config: `~/.dooray/config.json` (env var 폴백 없음)
-- 에러: `DoorayCliError(message, exitCode)` 로 통일
+- 에러: `DoorayCliError(message, exitCode)` 로 통일. 종료 코드의 값과 뜻은 `src/utils/exit-codes.ts` 가 갖는다
+  - 명령은 던지기만 하고 `process.exit` 를 부르지 않는다. 부르면 `src/index.ts` 의 전역 catch 가 맡는 `오류: ` 접두사, 종료 코드, `trackLastRun` 기록을 건너뛴다
+- 테스트: 새 도메인 헬퍼와 복잡한 분기에는 vitest 단위 테스트를 함께 두기를 권한다
 - 출력: 데이터는 stdout, 스피너/에러는 stderr
-- import: 새 파일과 옮긴 파일은 경로 별칭 `@/…` 을 쓴다. 계층 사이 의존 방향은 `docs/code-architecture.md` 「의존 규칙」 이 정하고, 어기면 `src/architecture.test.ts` 가 실패한다
+- import: 새 파일과 옮긴 파일은 경로 별칭 `@/…` 을 쓴다. 계층 사이 의존 방향은 `docs/code-architecture.md` 「의존 방향」 이 정하고, 어기면 `src/architecture.test.ts` 가 실패한다
 
 ## 명령 공통 규약
 

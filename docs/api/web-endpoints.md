@@ -29,7 +29,7 @@
 
 지원 명령·미지원 옵션·빠지는 필드는 [설정 가이드](../guide/setup.md)가 소유한다.
 
-웹 구현의 구조(영역별 `web.ts` 조립, 공통 변환, 고정 응답 위치)는 [코드 구조](../code-architecture.md)의 「API Client 구조」 가 소유한다. 영역에 필요한 요청 헤더는 그 영역의 `web.ts` 에서 붙인다.
+웹 구현의 파일 자리(영역별 `web.ts`, 공통 변환, 고정 응답)는 [코드 구조](../code-architecture.md)의 「새 파일을 둘 자리」 가, 조립 방식은 `src/api/web/index.ts` 의 머리 주석이 소유한다. 영역에 필요한 요청 헤더는 그 영역의 `web.ts` 에서 붙인다.
 
 공용 전송은 src/api/web/http.ts 의 requestBytes(input, options) 와 upload(input, formData, options) 를 쓴다. 요청 옵션의 searchParams 는 쿼리로 붙는다.
 requestBytes 호출자는 파일명을 [ADR-067](../adr/067-attachment-file-name-decoding.md) 의 parseContentDispositionFileName·fallbackFileName helper 로 정한다.

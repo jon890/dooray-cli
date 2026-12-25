@@ -86,7 +86,7 @@ PR 순서와 단위:
 | DECISION11 | `dooray-persona` 스크립트 | 마지막 PR 에 포함. 스크립트가 `dooray ... --json` 을 부르게 바꾼다 | 사용자 2026-11-13 | 쿠키·호스트 판정·오류 안내를 CLI 한 곳에서 지킨다. 스크립트는 이미 CLI 설정을 읽어 CLI 가 깔려 있어야 쓸 수 있다 |
 | DECISION12 | 쿠키 저장 위치 | `apiKey` 와 같은 비밀 필드로 다룬다 | 작성자 | [ADR-069](../../adr/069-macos-keychain-secret-store.md) 의 비밀 필드 규칙을 그대로 쓴다. 쿠키는 API 키보다 권한이 넓다 |
 | DECISION13 | 쿠키를 보낼 호스트 | https 의 테넌트 웹 주소. 첨부 307 만 같은 클라우드 도메인으로 한 번 따라간다 | 작성자 | 실측한 `SESSION` 쿠키의 도메인이 `.dooray.com` 이라 브라우저도 그 범위에 보낸다. 첨부 리다이렉트 규칙은 [ADR-074](../../adr/074-file-redirect-hardening.md) 와 같다 |
-| DECISION14 | 세션 만료 종료 코드와 안내 | 401·로그인 리다이렉트는 2 와 쿠키 안내, 403 은 2 와 권한 안내 | 작성자 | 401·403 을 2 로 끝내는 기존 규칙(`docs/code-architecture.md` 「에러 처리 원칙」). 실측에서 비로그인 요청은 `/v2/wapi` 가 401, 그 밖의 경로가 `/auth/signin` 302 였다. 403 에 쿠키 안내를 하면 틀린 안내가 된다 |
+| DECISION14 | 세션 만료 종료 코드와 안내 | 401·로그인 리다이렉트는 2 와 쿠키 안내, 403 은 2 와 권한 안내 | 작성자 | 401·403 을 2 로 끝내는 기존 규칙(`src/api/public/http.ts` 의 `toDoorayCliError`). 실측에서 비로그인 요청은 `/v2/wapi` 가 401, 그 밖의 경로가 `/auth/signin` 302 였다. 403 에 쿠키 안내를 하면 틀린 안내가 된다 |
 | DECISION15 | 지원하지 않는 명령의 종료 코드 | `EXIT_PARAM_ERROR`(3), API 호출 전 | 작성자 | 사용자가 설정이나 옵션을 바꿔야 풀린다. 「무시되는 옵션」 규약과 달리 결과가 달라지므로 실패시킨다 |
 | DECISION16 | 캐시 무효화 | `session-cookie`·`auth-mode` 변경, 웹 방식의 `tenant-name` 변경 시 전체 캐시를 지운다 | 작성자 | 계정이 바뀔 수 있다([ADR-042](../../adr/042-cache-invalidation-on-mutation.md)). 웹 방식에서는 `tenant-name` 이 부를 호스트를 정한다 |
 | DECISION17 | 환경 변수로 쿠키 받기 | 하지 않는다 | 작성자 | [ADR-007](../../adr/007-config-file-only.md) 「환경 변수로 받지 않는다」 |
