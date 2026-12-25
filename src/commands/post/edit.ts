@@ -14,7 +14,7 @@ import { ensureMe } from "../../resolvers/me.js";
 import { prependMentions } from "@/body/mention.js";
 import { appendTaskLinks, type TaskLinkInput } from "@/body/task-link.js";
 import { resolveTaskLinks } from "../../resolvers/task-link.js";
-import { resolveUserAdditions, mergeUsers } from "../../resolvers/post-users.js";
+import { resolveUserAdditions, mergeUsers, matchEditedUsers, toRequestUser } from "../../resolvers/post-users.js";
 import { lookupTagIds, validateMandatoryCoverage } from "../../resolvers/tag.js";
 import { mergeTagIds } from "../../resolvers/post-tags.js";
 import { resolvePostRef } from "../../resolvers/postRef.js";
@@ -23,6 +23,7 @@ import {
   openInEditor,
   serializePostFrontmatter,
   parsePostFrontmatter,
+  postParticipantLabel,
 } from "../../editor/index.js";
 import { startSpinner, stopSpinner } from "../../utils/spinner.js";
 import { readBodyInputOrNull, BODY_MIME_TYPES, resolveBodyMimeType, warnUnconvertedBody } from "@/body/body-input.js";
@@ -30,6 +31,7 @@ import { checkAndGuardDropped } from "@/body/attachment-check.js";
 import { checkMarkupSupport, type BodyMarkupKind } from "@/body/body-markup.js";
 import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
+import type { PostUser } from "@/api/common/types.js";
 import type { CreatePostUser } from "@/api/post/types.js";
 import { addLinkCheckOptions, runLinkCheck } from "./link-check.js";
 
@@ -185,18 +187,8 @@ export const postEditCommand = new Command("edit")
         newBody = await runLinkCheck(client, config, newBody, opts, bodyMimeType, linkedPosts);
       }
 
-      let toUsers: CreatePostUser[] = post.users.to.map((u) => ({
-        type: u.type,
-        member: u.member,
-        emailUser: u.emailUser,
-        group: u.group,
-      }));
-      let ccUsers: CreatePostUser[] = post.users.cc.map((u) => ({
-        type: u.type,
-        member: u.member,
-        emailUser: u.emailUser,
-        group: u.group,
-      }));
+      let toUsers = post.users.to.map(toRequestUser);
+      let ccUsers = post.users.cc.map(toRequestUser);
 
       if (toNames.length > 0 || toGroups.length > 0 || opts.toClear) {
         const additions = await resolveUserAdditions(client, projectId, toNames, toGroups);
@@ -269,6 +261,11 @@ export const postEditCommand = new Command("edit")
       // Interactive mode: $EDITOR
       // 편집기에 반영되지 않는 옵션은 모두 nonInteractive 조건에 있어 여기 도달하지 않는다.
       const original = serializePostFrontmatter(post, members);
+      if ([...post.users.to, ...post.users.cc].some((u) => u.group)) {
+        process.stderr.write(
+          "그룹 담당자·참조자는 편집기에 보이지 않고 그대로 유지됩니다. 바꾸려면 --to-group, --cc-group, --to-clear, --cc-clear 를 쓰세요.\n",
+        );
+      }
       const edited = await openInEditor(original);
 
       if (original === edited) {
@@ -277,13 +274,19 @@ export const postEditCommand = new Command("edit")
       }
 
       const parsed = parsePostFrontmatter(edited);
+      const matchRole = (users: PostUser[], lines: string[]) => matchEditedUsers(
+        users.map((u) => ({ label: postParticipantLabel(u, members), user: toRequestUser(u) })),
+        lines,
+      );
+      const to = matchRole(post.users.to, parsed.to);
+      const cc = matchRole(post.users.cc, parsed.cc);
 
       const attachmentsInteractive = (post.files ?? []).map((f) => ({ id: f.id, name: f.name }));
       await checkAndGuardDropped(post.body.content, parsed.body, attachmentsInteractive, !opts.confirm);
 
       startSpinner("업무 수정 중...");
-      const toUsers = await resolveUsers(client, projectId, parsed.to);
-      const ccUsers = await resolveUsers(client, projectId, parsed.cc);
+      const toUsers = mergeUsers(to.kept, await resolveUsers(client, projectId, to.added), false);
+      const ccUsers = mergeUsers(cc.kept, await resolveUsers(client, projectId, cc.added), false);
 
       await client.updatePost(projectId, postId, {
         subject: parsed.subject,

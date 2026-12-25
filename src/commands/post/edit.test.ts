@@ -16,7 +16,9 @@ const mocks = vi.hoisted(() => ({
   readBodyInputOrNull: vi.fn(),
   startSpinner: vi.fn(),
   stopSpinner: vi.fn(),
+  getMembers: vi.fn(),
   client: {
+    searchMembers: vi.fn(),
     getPost: vi.fn(),
     getPostStandalone: vi.fn(),
     updatePost: vi.fn(),
@@ -47,6 +49,12 @@ vi.mock("../../resolvers/member.js", async (importOriginal) => {
     resolveMember: mocks.resolveMember,
     buildMemberNameMap: mocks.buildMemberNameMap,
   };
+});
+
+// 실제 resolveMember 를 쓰는 테스트가 있어, 사용자의 ~/.dooray/ 를 읽고 쓰지 않게 덮는다.
+vi.mock("../../cache/store.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../cache/store.js")>();
+  return { ...actual, getMembers: mocks.getMembers, setMembers: vi.fn(), isExpired: () => false };
 });
 
 vi.mock("../../resolvers/me.js", () => ({
@@ -819,5 +827,167 @@ describe("post edit 업무 링크 검사", () => {
     mocks.client.getPost.mockResolvedValue({ result: { ...post, body: { mimeType: "text/x-markdown", content: broken } } });
     await runEdit("--link-task", "my-project/7");
     expect(mocks.client.updatePost).toHaveBeenCalledOnce();
+  });
+});
+
+describe("post edit 편집기 저장 시 참여자 보존", () => {
+  const member = (id: string) => ({ type: "member", member: { organizationMemberId: id } });
+  const group = (id: string) => ({ type: "group", group: { projectMemberGroupId: id, members: [] } });
+  const emailUser = (emailAddress: string) => ({
+    type: "emailUser",
+    emailUser: { emailAddress, name: "외부 사용자" },
+  });
+  const members = [
+    { organizationMemberId: "member-hong", name: "홍길동" },
+    { organizationMemberId: "member-hong-2", name: "홍길동" },
+    { organizationMemberId: "member-kim", name: "김철수" },
+    { organizationMemberId: "member-lee", name: "이영희" },
+    { organizationMemberId: "member-noname", name: "" },
+  ];
+  const renameTitle = (original: string) => original.replace("기존 제목", "편집한 제목");
+  let stderrOutput = "";
+
+  beforeEach(async () => {
+    const actual = await vi.importActual<typeof import("../../resolvers/member.js")>(
+      "../../resolvers/member.js",
+    );
+    mocks.resolveMember.mockImplementation(actual.resolveMember);
+    mocks.ensureMembers.mockResolvedValue(members);
+    mocks.getMembers.mockResolvedValue({ updatedAt: new Date().toISOString(), data: members });
+    mocks.client.searchMembers.mockResolvedValue({ result: [] });
+    stderrOutput = "";
+  });
+
+  async function save(
+    to: object[],
+    cc: object[],
+    edit: (original: string) => string = renameTitle,
+  ): Promise<void> {
+    mocks.client.getPost.mockResolvedValue({ result: { ...post, users: { ...post.users, to, cc } } });
+    mocks.openInEditor.mockImplementation(async (original: string) => edit(original));
+    const program = await createCommandTree();
+    const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      stderrOutput += String(chunk);
+      return true;
+    });
+    try {
+      await program.parseAsync(["node", "dooray", "post", "edit", "--id", "post-1"]);
+    } finally {
+      stdout.mockRestore();
+      stderr.mockRestore();
+    }
+  }
+
+  const sentUsers = () => mocks.client.updatePost.mock.calls[0]?.[2].users;
+
+  it("제목만 바꿔 저장해도 그룹 담당자와 그룹 참조자가 남는다", async () => {
+    const to = [group("group-to"), member("member-kim")];
+    const cc = [member("member-lee"), group("group-cc")];
+
+    await save(to, cc);
+
+    expect(sentUsers()).toEqual({ to, cc });
+  });
+
+  it("담당자가 그룹뿐인 업무를 저장해도 담당자가 비지 않는다", async () => {
+    await save([group("group-to")], []);
+
+    expect(sentUsers()).toEqual({ to: [group("group-to")], cc: [] });
+  });
+
+  it("그룹이 있으면 편집기를 열기 전에 그룹 유지와 바꾸는 옵션을 알린다", async () => {
+    let noticeBeforeEditor = "";
+
+    await save([group("group-to")], [], (original) => {
+      noticeBeforeEditor = stderrOutput;
+      return renameTitle(original);
+    });
+
+    for (const word of ["그룹", "유지", "--to-group", "--cc-group", "--to-clear", "--cc-clear"]) {
+      expect(noticeBeforeEditor).toContain(word);
+    }
+  });
+
+  it("그룹이 없으면 그룹 안내를 내지 않는다", async () => {
+    await save([member("member-kim")], []);
+
+    expect(stderrOutput).not.toContain("그룹");
+  });
+
+  it("조직 밖 이메일 참여자가 있어도 제목만 바꿔 저장된다", async () => {
+    const to = [emailUser("user@example.com")];
+    const cc = [emailUser("cc@example.com")];
+
+    await save(to, cc);
+
+    expect(sentUsers()).toEqual({ to, cc });
+  });
+
+  it("주소가 멤버와 같은 이메일 참여자를 멤버로 바꿔 보내지 않는다", async () => {
+    mocks.client.searchMembers.mockResolvedValue({ result: [{ id: "member-kim", name: "김철수" }] });
+    const to = [emailUser("user@example.com")];
+
+    await save(to, []);
+
+    expect(sentUsers()).toEqual({ to, cc: [] });
+  });
+
+  it("이름이 같은 멤버가 있어도 바꾸지 않은 참여자는 다시 찾지 않는다", async () => {
+    const to = [member("member-hong-2")];
+    const cc = [member("member-hong")];
+
+    await save(to, cc);
+
+    expect(sentUsers()).toEqual({ to, cc });
+    expect(mocks.resolveMember).not.toHaveBeenCalled();
+  });
+
+  it("이름을 못 읽은 참여자가 조용히 빠지지 않는다", async () => {
+    const to = [member("member-noname"), member("member-kim")];
+
+    await save(to, []);
+
+    expect(sentUsers()).toEqual({ to, cc: [] });
+  });
+
+  it("지운 참여자는 빠지고 새로 적은 이름만 멤버로 찾는다", async () => {
+    await save(
+      [member("member-kim"), member("member-hong")],
+      [emailUser("user@example.com")],
+      (original) => original.replace("  - 김철수\n", "  - 이영희\n").replace(/cc:\n {2}- .*\n/, "cc: []\n"),
+    );
+
+    expect(sentUsers()).toEqual({ to: [member("member-hong"), member("member-lee")], cc: [] });
+    expect(mocks.resolveMember).toHaveBeenCalledOnce();
+    expect(mocks.resolveMember).toHaveBeenCalledWith(expect.anything(), "project-1", "이영희");
+  });
+
+  it("남긴 참여자를 이메일로 다시 적어도 두 번 들어가지 않는다", async () => {
+    mocks.client.searchMembers.mockResolvedValue({ result: [{ id: "member-kim", name: "김철수" }] });
+
+    await save([member("member-kim")], [], (original) =>
+      original.replace("  - 김철수\n", "  - 김철수\n  - user@example.com\n"),
+    );
+
+    expect(sentUsers()).toEqual({ to: [member("member-kim")], cc: [] });
+  });
+
+  it("동명이인 참여자 가운데 하나만 지우면 누구인지 알 수 없어 수정하지 않는다", async () => {
+    await expect(
+      save([member("member-hong"), member("member-hong-2")], [], (original) =>
+        original.replace("  - 홍길동\n", ""),
+      ),
+    ).rejects.toMatchObject({ exitCode: 3, message: expect.stringContaining("--to-clear") });
+
+    expect(mocks.client.updatePost).not.toHaveBeenCalled();
+  });
+
+  it("동명이인 참여자를 모두 지우면 모두 빠진다", async () => {
+    await save([member("member-hong"), member("member-hong-2")], [], (original) =>
+      original.replace("to:\n  - 홍길동\n  - 홍길동\n", "to: []\n"),
+    );
+
+    expect(sentUsers()).toEqual({ to: [], cc: [] });
   });
 });
