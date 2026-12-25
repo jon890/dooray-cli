@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import tmp from "tmp";
 import { dump as yamlDump, load as yamlLoad } from "js-yaml";
+import type { PostUser } from "@/api/common/types.js";
 import type { PostDetail } from "@/api/post/types.js";
 import type { CachedMember } from "../cache/types.js";
 import { DoorayCliError } from "../utils/errors.js";
@@ -79,12 +80,23 @@ function memberIdToName(
   const member = members.find(
     (m) => m.organizationMemberId === memberId,
   );
-  return member?.name ?? memberId;
+  // 이름 조회에 실패한 멤버는 캐시에 빈 이름으로 남는다. 빈 줄로 두면 저장할 때 참여자가 빠진다.
+  return member?.name || memberId;
+}
+
+/** 참여자 한 명이 편집기에 보이는 글. 편집기에 보이지 않는 참여자(그룹 등)는 null 이다. */
+export function postParticipantLabel(
+  user: PostUser,
+  members: CachedMember[],
+): string | null {
+  if (user.member) return memberIdToName(user.member.organizationMemberId, members);
+  return user.emailUser?.emailAddress || null;
 }
 
 /**
  * `to`·`cc` 에는 멤버와 이메일 사용자만 담고 그룹은 담지 않는다.
- * `post edit` 은 저장할 때 이 목록을 멤버로 풀어 참여자를 통째로 바꿔 보내므로 그룹 참여자는 빠진다.
+ * `post edit` 은 저장할 때 담지 않은 참여자를 기존 객체 그대로 다시 보내고,
+ * 담은 줄은 `postParticipantLabel` 로 기존 참여자에 맞춘다.
  */
 export function serializePostFrontmatter(
   post: PostDetail,
@@ -95,19 +107,11 @@ export function serializePostFrontmatter(
     priority: post.priority,
     due_date: post.dueDate ?? null,
     to: post.users.to
-      .map((u) => {
-        if (u.member) return memberIdToName(u.member.organizationMemberId, members);
-        if (u.emailUser) return u.emailUser.emailAddress;
-        return "";
-      })
-      .filter(Boolean),
+      .map((u) => postParticipantLabel(u, members))
+      .filter((label) => label !== null),
     cc: post.users.cc
-      .map((u) => {
-        if (u.member) return memberIdToName(u.member.organizationMemberId, members);
-        if (u.emailUser) return u.emailUser.emailAddress;
-        return "";
-      })
-      .filter(Boolean),
+      .map((u) => postParticipantLabel(u, members))
+      .filter((label) => label !== null),
   };
 
   const yamlStr = yamlDump(frontmatter, {
