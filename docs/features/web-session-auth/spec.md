@@ -75,17 +75,17 @@ PR 순서와 단위:
 | --- | --- | --- | --- | --- |
 | DECISION1 | 웹 방식을 지원할 명령 | API 키를 쓰는 명령 전체 | 사용자 2026-11-13 | API 키 차단이 모든 명령에 걸린다 |
 | DECISION2 | PR 단위 | 기반 + 영역별 PR 네 개(범위 절의 순서) | 사용자 2026-11-13 | PR 마다 그 영역을 바로 쓸 수 있고 리뷰·실측이 나뉜다 |
-| DECISION3 | 웹 방식의 쓰기 | 허용한다. [ADR-062](../../adr/062-undocumented-endpoint-policy.md) 의 「읽기 전용」 을 웹 방식에 한해 고친다 | 사용자 2026-11-13 | 쓰기를 할 다른 길이 없다 |
+| DECISION3 | 웹 방식의 쓰기 | 허용한다. [ADR-062](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/062-undocumented-endpoint-policy.md) 의 「읽기 전용」 을 웹 방식에 한해 고친다 | 사용자 2026-11-13 | 쓰기를 할 다른 길이 없다 |
 | DECISION4 | 쿠키 받는 방법 | 사용자가 붙여 넣는다 | 사용자 2026-11-13 | 브라우저 종류에 묶이지 않고 구현이 작다 |
 | DECISION5 | 방식 고르기 | 기본은 `auth-mode` 로 정한다. 웹 전용 명령은 저장된 세션을 쓴다. 요청 실패 뒤 전환이나 명령별 옵션은 두지 않는다 | 사용자 2026-11-13, 2026-11-24 | API 키로 일반 명령을 쓰면서 댓글 리액션도 달 수 있다 |
 | DECISION6 | 웹 방식의 `--json` | 공개 API 모양으로 바꿔 낸다 | 사용자 2026-11-13 | 스킬·스크립트가 방식과 무관하게 돈다 |
 | DECISION7 | 웹에 대응 기능이 없을 때 | 설명과 함께 실패, 목록을 가이드에 둔다 | 사용자 2026-11-13 | 조용히 다른 결과를 내지 않는다 |
 | DECISION8 | 쓰기 실측 장소 | 사용자가 지정한 사내 테스트 프로젝트, 나에게 보내는 메신저, 개인 캘린더 | 사용자 2026-11-13 | 공개 저장소라 프로젝트 이름은 적지 않는다(CLAUDE.md 사내 식별자 규칙) |
 | DECISION9 | `setup` | 처음에 인증 방식을 묻는다 | 사용자 2026-11-13 | 처음 쓰는 사람이 웹 방식을 찾을 수 있다 |
-| DECISION10 | 비공식 API 경고 자리 | 켜는 순간·`doctor`·README·스킬. 명령마다·`--help` 마다 두지 않는다. [ADR-062](../../adr/062-undocumented-endpoint-policy.md) 조건 4 를 웹 방식에 맞게 고친다 | 사용자 2026-11-13 | 전 명령이 해당돼 명령마다 두면 경고가 의미를 잃는다 |
+| DECISION10 | 비공식 API 경고 자리 | 켜는 순간·`doctor`·README·스킬. 명령마다·`--help` 마다 두지 않는다. [ADR-062](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/062-undocumented-endpoint-policy.md) 조건 4 를 웹 방식에 맞게 고친다 | 사용자 2026-11-13 | 전 명령이 해당돼 명령마다 두면 경고가 의미를 잃는다 |
 | DECISION11 | `dooray-persona` 스크립트 | 마지막 PR 에 포함. 스크립트가 `dooray ... --json` 을 부르게 바꾼다 | 사용자 2026-11-13 | 쿠키·호스트 판정·오류 안내를 CLI 한 곳에서 지킨다. 스크립트는 이미 CLI 설정을 읽어 CLI 가 깔려 있어야 쓸 수 있다 |
 | DECISION12 | 쿠키 저장 위치 | `apiKey` 와 같은 비밀 필드로 다룬다 | 작성자 | [ADR-069](../../adr/069-macos-keychain-secret-store.md) 의 비밀 필드 규칙을 그대로 쓴다. 쿠키는 API 키보다 권한이 넓다 |
-| DECISION13 | 쿠키를 보낼 호스트 | https 의 테넌트 웹 주소. 첨부 307 만 같은 클라우드 도메인으로 한 번 따라간다 | 작성자 | 실측한 `SESSION` 쿠키의 도메인이 `.dooray.com` 이라 브라우저도 그 범위에 보낸다. 첨부 리다이렉트 규칙은 [ADR-074](../../adr/074-file-redirect-hardening.md) 와 같다 |
+| DECISION13 | 쿠키를 보낼 호스트 | https 의 테넌트 웹 주소. 첨부 307 만 같은 클라우드 도메인으로 한 번 따라간다 | 작성자 | 실측한 `SESSION` 쿠키의 도메인이 `.dooray.com` 이라 브라우저도 그 범위에 보낸다. 첨부 리다이렉트 규칙은 [ADR-074](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/074-file-redirect-hardening.md) 와 같다 |
 | DECISION14 | 세션 만료 종료 코드와 안내 | 401·로그인 리다이렉트는 2 와 쿠키 안내, 403 은 2 와 권한 안내 | 작성자 | 401·403 을 2 로 끝내는 기존 규칙(`src/api/public/http.ts` 의 `toDoorayCliError`). 실측에서 비로그인 요청은 `/v2/wapi` 가 401, 그 밖의 경로가 `/auth/signin` 302 였다. 403 에 쿠키 안내를 하면 틀린 안내가 된다 |
 | DECISION15 | 지원하지 않는 명령의 종료 코드 | `EXIT_PARAM_ERROR`(3), API 호출 전 | 작성자 | 사용자가 설정이나 옵션을 바꿔야 풀린다. 「무시되는 옵션」 규약과 달리 결과가 달라지므로 실패시킨다 |
 | DECISION16 | 캐시 무효화 | `session-cookie`·`auth-mode` 변경, 웹 방식의 `tenant-name` 변경 시 전체 캐시를 지운다 | 작성자 | 계정이 바뀔 수 있다([ADR-042](../../adr/042-cache-invalidation-on-mutation.md)). 웹 방식에서는 `tenant-name` 이 부를 호스트를 정한다 |
@@ -97,7 +97,7 @@ PR 순서와 단위:
 | DECISION22 | 테넌트 웹 주소를 정할 수 없을 때 | 설정 오류(4)로 멈춘다 | 작성자 | 기본값 `example` 로 부르면 엉뚱한 호스트에 쿠키가 나간다 |
 | DECISION23 | PR 사이 버전의 옮기지 않은 명령 | 지원하지 않음과 같이 처리 | 작성자 | 막힌 API 를 부르면 401 에 쿠키 안내가 붙어 틀린 안내가 된다 |
 | DECISION24 | 웹 방식 `--json` 의 세부 | 없는 필드는 키를 빼고 값 형식은 공개 API 와 맞춘다. CLAUDE.md 「`--json` 은 raw 유지」 를 「공개 API 모양 유지」 로 고친다 | 작성자 | DECISION6 의 목적(스킬·스크립트가 그대로 돈다)에 맞는다. 없는 값을 null 로 지어내지 않는다 |
-| DECISION25 | [ADR-062](../../adr/062-undocumented-endpoint-policy.md) 조건 1~3 의 적용 단위 | 웹 방식 전체를 예외 하나로 묶는다. 명령마다 부르는 웹 경로와 실측 날짜는 한 문서에 모은다 | 작성자 | 모든 웹 경로가 공식 문서에 없어 endpoint 마다 확인하는 조건 1 은 뜻이 없다. `pnpm api:inventory` 의 「구현에 있고 공식에 없는 것」 은 공개 API 쪽만 본다 |
+| DECISION25 | [ADR-062](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/062-undocumented-endpoint-policy.md) 조건 1~3 의 적용 단위 | 웹 방식 전체를 예외 하나로 묶는다. 명령마다 부르는 웹 경로와 실측 날짜는 한 문서에 모은다 | 작성자 | 모든 웹 경로가 공식 문서에 없어 endpoint 마다 확인하는 조건 1 은 뜻이 없다. `pnpm api:inventory` 의 「구현에 있고 공식에 없는 것」 은 공개 API 쪽만 본다 |
 | DECISION26 | REQ6 의 비교 기준 | 공식 API 문서의 응답 스키마. API 복구 뒤 두 방식 실측 비교는 완료 조건이 아닌 후속 확인 | 사용자 2026-11-13 | API 가 언제 복구될지 모른다. 복구를 기다리는 완료 조건을 두지 않는다 |
 | DECISION27 | 웹 방식에서 같은 부모 아래 같은 제목의 위키 페이지를 만들거나 제목을 바꿀 때 | 쓰기 전에 형제 제목을 확인해 같으면 종료 코드 1 로 막는다(공식 문서의 409 와 같은 결과). 그래도 경쟁·권한 때문에 서버가 제목을 바꿔 저장했으면 쓴 뒤 저장된 제목을 비교해 stderr 로 경고하고 저장된 제목을 보인다 | 사용자 2026-11-14 | 웹은 같은 제목을 거절하지 않고 ` (1)` 을 붙여 저장한다. 조용히 다른 결과를 내지 않는다(DECISION7) |
 
@@ -109,7 +109,7 @@ PR 순서와 단위:
 
 | 결정 | 종류 | 선택 이유를 남길 ADR | 현재 규칙의 원본 |
 | --- | --- | --- | --- |
-| DECISION3 | api-policy | `docs/adr/062-undocumented-endpoint-policy.md` 를 고친다 | [ADR-062](../../adr/062-undocumented-endpoint-policy.md) |
-| DECISION10 | api-policy | 같은 [ADR-062](../../adr/062-undocumented-endpoint-policy.md) 의 조건 4 를 고친다 | [ADR-062](../../adr/062-undocumented-endpoint-policy.md) |
+| DECISION3 | api-policy | `docs/adr/062-undocumented-endpoint-policy.md` 를 고친다 | [ADR-062](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/062-undocumented-endpoint-policy.md) |
+| DECISION10 | api-policy | 같은 [ADR-062](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/062-undocumented-endpoint-policy.md) 의 조건 4 를 고친다 | [ADR-062](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/062-undocumented-endpoint-policy.md) |
 | DECISION5 | auth-policy | 새 ADR(인증 방식 두 가지와 고르는 규칙) | 이 스펙 |
 | DECISION12 | security-policy | [ADR-069](../../adr/069-macos-keychain-secret-store.md) 의 비밀 필드 목록을 넓힌다 | [ADR-069](../../adr/069-macos-keychain-secret-store.md) |

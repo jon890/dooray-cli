@@ -27,7 +27,7 @@
 - `pageEvent`, `calendar`, `project` 원소는 모두 `id` 가 있다. 시각은 문자열이고 `calendar`·`project` 의 `at` 은 `+0900` 처럼 콜론 없는 오프셋이다.
 - 웹 `eventMap` 의 댓글 수정 시각은 `modifiedAt` 이다(510건 중 28건).
 - 실측 문서는 `calendar` 카드를 「캘린더 공유 알림」 으로 적었지만 이번 응답에서는 모두 일정 삭제 알림이었다.
-- 업무 댓글(`event`)도 시각이 없다. 웹 `eventMap` 에는 `createdAt` 이 있고 공개 API 원소에도 `createdAt` 이 온다([ADR-078](../../adr/078-stream-list.md)). 변환이 옮기지 않는다.
+- 업무 댓글(`event`)도 시각이 없다. 웹 `eventMap` 에는 `createdAt` 이 있고 공개 API 원소에도 `createdAt` 이 온다([ADR-078](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/078-stream-list.md)). 변환이 옮기지 않는다.
 - 한 시간대의 업무 활동을 세자 25건 중 9건이 출력에서 빠졌고, 남은 댓글 16건은 시각이 없어 시간대로 고를 수 없었다.
 
 ## 범위
@@ -59,12 +59,12 @@ PR 은 하나다.
 | ID | 결정 | 답 | 누가 | 근거 |
 | --- | --- | --- | --- | --- |
 | DECISION1 | 보이게 할 범위 | 배경 표의 버리던 항목 전부 | 사용자 2026-11-16 | 화면에 보인 것을 빠짐없이 확인하는 것이 목표다 |
-| DECISION2 | 버리던 항목을 보이는 때 | `--with-changes` 를 줄 때만. 없으면 지금처럼 빼고 stderr 로 건수와 옵션을 알린다 | 사용자 2026-11-16 | `--json` 을 읽는 스크립트와 스킬은 공개 API 원소만 기대한다. [ADR-056](../../adr/056-json-enrichment-behind-option.md) 의 옵션 뒤 보강과 같은 꼴이다 |
+| DECISION2 | 버리던 항목을 보이는 때 | `--with-changes` 를 줄 때만. 없으면 지금처럼 빼고 stderr 로 건수와 옵션을 알린다 | 사용자 2026-11-16 | `--json` 을 읽는 스크립트와 스킬은 공개 API 원소만 기대한다. [ADR-056](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/056-json-enrichment-behind-option.md) 의 옵션 뒤 보강과 같은 꼴이다 |
 | DECISION3 | 옵션 이름 | `--with-changes` | 사용자 2026-11-17 | 나오는 것이 모두 변경 기록이다. `post get --with-tag-names` 와 같은 `with-` 꼴이다 |
 | DECISION4 | 표에서 변경 기록 내용 | 변경 항목과 전·후 값 | 사용자 2026-11-16 | 무엇이 무엇으로 바뀌었는지 한 줄로 보인다 |
 | DECISION5 | 업무 시스템 기록의 `--json` 모양 | 공개 API `event` 모양(`read`, `id`, `type`, `postId`, `creator`, `createdAt`)에 `actions` 를 더하고 `body` 키는 뺀다 | 사용자 2026-11-16 | 없는 본문을 지어내지 않는다(웹 세션 인증 스펙 DECISION24) |
 | DECISION6 | 나머지 버리던 항목의 `--json` 모양 | 웹 응답의 카드 종류와 필드를 그대로 쓴다 | 사용자 2026-11-17 | CLI 가 새 모양을 만들지 않는다 |
-| DECISION7 | 업무 댓글의 `createdAt` | 옵션과 무관하게 항상 넣는다 | 작성자 | 공개 API 원소에 실제로 오는 필드다([ADR-078](../../adr/078-stream-list.md)). 공개 API 모양을 지키는 쪽이다 |
+| DECISION7 | 업무 댓글의 `createdAt` | 옵션과 무관하게 항상 넣는다 | 작성자 | 공개 API 원소에 실제로 오는 필드다([ADR-078](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/078-stream-list.md)). 공개 API 모양을 지키는 쪽이다 |
 | DECISION8 | 공개 API 방식에서 `--with-changes` | 무시하고 stderr 로 경고한다 | 작성자 | `CLAUDE.md` 「무시되는 옵션」 규약 |
 | DECISION9 | 웹 `project` 카드와 공개 API `project` 원소의 이름이 같은 것 | 웹 모양 그대로 내고, 옵션 도움말과 스킬 참조에 웹 모양임을 적는다 | 작성자 | 공개 API `project` 원소가 이 계정 응답에 없어 모양을 맞출 근거가 없다. 옵션을 준 출력에만 나온다 |
 | DECISION10 | `stream.md` 의 「캘린더 공유 알림」 표기 | 2026-11-16 실측대로 일정 삭제 알림으로 고친다 | 작성자 | 이번 응답 16건이 모두 `schedule_deleted` 였다 |
@@ -72,14 +72,14 @@ PR 은 하나다.
 | DECISION12 | 옵션 없을 때 알리는 건수 | 옵션을 주면 더 나올 건수. `--since` 범위 밖은 빼고 페이지를 합쳐 명령 끝에 한 번 | 사용자 2026-11-17 | 옵션을 주고 다시 돌리면 정확히 그만큼 더 나온다 |
 | DECISION13 | 표에서 변경이 여럿인 기록과 변경 항목 이름 | 한 행에 쉼표로 잇고, 항목 이름은 서버의 `message` 에서 「: 변경」 앞부분을 쓴다 | 작성자 | DECISION4 의 「한 줄로 보인다」 를 따른다. 서버가 한국어 이름을 준다 |
 | DECISION14 | 일정의 하위 시스템 기록 | 업무 시스템 기록과 같은 `event` 원소로 내고 `postId` 대신 `scheduleId` 를 둔다 | 작성자 | 웹 응답에서 같은 `eventMap` 의 같은 모양이다. DECISION5 를 그대로 적용한다 |
-| DECISION15 | 업무 댓글의 수정 시각 | 웹 `modifiedAt` 이 있으면 `updatedAt` 으로 넣는다 | 작성자 | 공개 API `event` 에 `updatedAt` 이 온다([ADR-078](../../adr/078-stream-list.md)). 활동 시각은 가장 늦은 시각 필드로 읽는 기존 규칙을 따른다 |
+| DECISION15 | 업무 댓글의 수정 시각 | 웹 `modifiedAt` 이 있으면 `updatedAt` 으로 넣는다 | 작성자 | 공개 API `event` 에 `updatedAt` 이 온다([ADR-078](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/078-stream-list.md)). 활동 시각은 가장 늦은 시각 필드로 읽는 기존 규칙을 따른다 |
 
 ## 도메인 규칙 변경
 
-도메인 규칙 변경 없음: 출력 규약의 예외는 [ADR-083](../../adr/083-web-only-stream-elements.md) 이 `stream list --with-changes` 에 한정해 둔다. 옵션이 없는 출력은 `CLAUDE.md` 출력 규약과 [ADR-056](../../adr/056-json-enrichment-behind-option.md) 그대로다.
+도메인 규칙 변경 없음: 출력 규약의 예외는 [ADR-083](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/083-web-only-stream-elements.md) 이 `stream list --with-changes` 에 한정해 둔다. 옵션이 없는 출력은 `CLAUDE.md` 출력 규약과 [ADR-056](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/056-json-enrichment-behind-option.md) 그대로다.
 
 ## 결정 기록 연결 (필요할 때만)
 
 | 결정 | 종류 | 선택 이유를 남길 ADR | 현재 규칙의 원본 |
 | --- | --- | --- | --- |
-| DECISION2, DECISION6 | output-contract | [ADR-083](../../adr/083-web-only-stream-elements.md) | [기술 설계](design.md) 「인터페이스와 데이터」 |
+| DECISION2, DECISION6 | output-contract | [ADR-083](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/083-web-only-stream-elements.md) | [기술 설계](design.md) 「인터페이스와 데이터」 |

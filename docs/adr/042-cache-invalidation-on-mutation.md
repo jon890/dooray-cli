@@ -13,8 +13,7 @@
 
 `src/resolvers/` 는 읽기 전용으로 남긴다. 쓰기 함수를 넣지 않는다.
 
-캐시 삭제가 실패해도 명령은 성공으로 끝낸다.
-경고를 stderr 로 내고 `dooray cache clear` 를 안내한다.
+**현재 규칙의 원본**: 무효화 범위와 삭제 실패 처리는 `src/services/config.ts`, `src/services/tag.ts`, `src/cache/store.ts` 의 `clearCache` 주석.
 
 **맥락**: `project tags create` 가 캐시되는 엔티티를 바꾸는 첫 명령이다 (Issue #146).
 그전까지 API 쓰기 메서드 13개는 업무, 댓글, 위키 페이지, 첨부파일, 메시지만 다뤘고 셋 다 캐시하지 않았다.

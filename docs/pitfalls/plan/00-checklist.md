@@ -12,7 +12,7 @@ plan 제출 전 아래 패턴을 확인한다.
 
 **판정은 `plan` 스킬의 `verify_task.ts` 가 소유한다.**
 저장소는 별도 검사기를 두지 않는다. 같은 규칙을 둘이 가지면 서로 어긋난다.
-근거는 [ADR-059](../../adr/059-plan-check-owned-by-skill.md) 가 적는다.
+근거는 [plan 오버레이](../../../.claude/plan-overlay.md)의 「검증」 절이 적는다.
 
 ```bash
 # cwd: <repo root>

@@ -21,7 +21,7 @@
 
 - 메신저 명령은 로컬 경로 검증, 메시지 전송 순서, 결과 출력과 일부 실패 안내를 맡는다. `--file`을 준 분기만 웹 클라이언트를 만든다. 명령 진입점은 기존 글 전송 분기를 사용한다.
 - 웹 메신저 API는 파일 요청과 응답 변환, 기존 1:1 방 선택을 맡는다. 공개 API에는 파일 업로드 경로가 없으므로 웹 클라이언트만 메서드를 제공한다. [ADR-081](../../adr/081-web-session-auth.md)의 세션 선택과 첨부 HTTP 경계를 따른다.
-- `channels`가 출력할 때만 대화방 주소를 만든다. 웹 주소는 기존 `resolveWebBaseUrl`로 검증한다. [ADR-056](../../adr/056-json-enrichment-behind-option.md)에 따라 JSON 보강은 `--with-url` 뒤에 둔다.
+- `channels`가 출력할 때만 대화방 주소를 만든다. 웹 주소는 기존 `resolveWebBaseUrl`로 검증한다. [ADR-056](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/056-json-enrichment-behind-option.md)에 따라 JSON 보강은 `--with-url` 뒤에 둔다.
 
 ## 인터페이스와 데이터
 
