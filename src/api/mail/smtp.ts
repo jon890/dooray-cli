@@ -24,7 +24,7 @@ export interface SendMailResult {
   rejected: string[];
 }
 
-// raw 는 SMTP 로 보낸 바이트 그대로다. 보낸메일함에 같은 원문을 넣는 데 쓴다 (ADR-077).
+// raw 는 SMTP 로 보낸 바이트 그대로다. 보낸메일함에 같은 원문을 넣는 데 쓴다.
 export interface SentMail extends SendMailResult {
   raw: Buffer;
 }
@@ -81,7 +81,8 @@ export async function sendMail(
   }
 
   // 원문을 한 번만 만들어 SMTP 발송과 보낸메일함 저장이 같은 바이트를 쓰게 한다.
-  // 따로 두 번 만들면 Message-ID 와 Date 가 달라진다.
+  // 따로 두 번 만들면 Message-ID 와 Date 가 달라져, 보낸메일함의 메일이 실제로 나간 메일과 다른 메일이 된다.
+  // raw 로 보내므로 수신자(to, cc, bcc)는 envelope 에 모두 담는다. 원문에는 Bcc 헤더가 남지 않는다.
   const node = new MailComposer(mailOptions).compile();
   const messageId = node.messageId();
   const raw = await node.build();

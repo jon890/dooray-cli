@@ -1,3 +1,10 @@
+/**
+ * `dooray mail get` — 메일 상세 조회.
+ *
+ * 첨부 목록은 평문에서는 첨부가 있을 때만, `--json` 에서는 `attachments` 배열로 항상 낸다(없으면 빈 배열).
+ * `--with-attachments` 같은 옵션 뒤에 두지 않는다. 이미 받은 원문에서 나와 추가 호출이 없고,
+ * 옵션 뒤에 두면 에이전트가 옵션을 알아야 첨부가 있는지 알 수 있다.
+ */
 import { Command } from "commander";
 import { getConfigOrThrow } from "../../config/store.js";
 import { getMail } from "@/api/mail/imap.js";
