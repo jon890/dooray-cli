@@ -1,3 +1,7 @@
+/**
+ * CLI 진입점이다. Commander 루트에 영역마다 내보낸 명령 나무를 붙이기만 하고, 명령 정의는 commands/ 에 둔다.
+ * 명령이 던진 오류는 맨 아래 catch 한 곳에서 받는다. `오류: ` 접두사, 종료 코드, trackLastRun 기록을 여기서 맡는다.
+ */
 import { Command } from "commander";
 import chalk from "chalk";
 import { configCommand } from "./commands/config.js";
