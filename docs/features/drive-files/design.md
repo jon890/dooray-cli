@@ -189,7 +189,7 @@ resolver 는 경고를 직접 쓰지 않고 무시한 입력의 목록을 결과
 구현 PR 이 함께 바꾸는 문서다. [ADR-081](../../adr/081-web-session-auth.md) 의 웹 경로 기록 규칙에 따라 웹 경로 명세는 그 PR 에서 쓴다.
 
 - `docs/api/web-endpoints/drive.md` 와 색인 `docs/api/web-endpoints.md`: 이 문서 「실측 요약」 의 웹 칸을 메서드마다 옮긴다.
-- `docs/guide/` 의 드라이브 안내, `skills/dooray-cli/references/drive.md` 와 `SKILL.md` 명령 목록, `docs/prd.md` 의 MVP 범위, `README.md` 의 「할 수 있는 일」 표.
+- `docs/guide/` 의 드라이브 안내, `skills/dooray-cli/references/drive.md` 와 `SKILL.md` 명령 목록, `docs/prd.md` 의 MVP 범위(그 절은 없어졌고 지금은 "제품 범위와 성공 기준" 이다), `README.md` 의 「할 수 있는 일」 표.
 
 ## 실패와 일관성
 

@@ -53,7 +53,7 @@ dooray                # 글로벌 링크 시
 - HTTP 클라이언트: `ky` 
 - 빌드: `tsup` (CJS 단일 번들, shebang 포함)
 - 패키지 매니저: `pnpm`
-- 캐시: `~/.dooray/cache/` 에 파일별 분리 — 구조와 TTL 은 `docs/data-schema.md`
+- 캐시: `~/.dooray/cache/` 에 파일별 분리 — 담는 값과 TTL 은 `src/cache/types.ts`, 경로는 `src/cache/store.ts`. 저장 형식의 정의 위치는 `docs/data-schema.md` 가 모은다
 - config: `~/.dooray/config.json` (env var 폴백 없음)
 - 에러: `DoorayCliError(message, exitCode)` 로 통일. 종료 코드의 값과 뜻은 `src/utils/exit-codes.ts` 가 갖는다
   - 명령은 던지기만 하고 `process.exit` 를 부르지 않는다. 부르면 `src/index.ts` 의 전역 catch 가 맡는 `오류: ` 접두사, 종료 코드, `trackLastRun` 기록을 건너뛴다

@@ -9,4 +9,4 @@
 - 프로젝트별 멤버/워크플로우를 독립 파일로 관리 → 특정 프로젝트 캐시만 삭제 가능
 - 파일별 `updatedAt`으로 TTL 독립 관리
 
-**구조**: 자세한 파일 트리·스키마는 `docs/data-schema.md` 참조
+**구조**: 파일 경로는 `src/cache/store.ts`, 담는 값의 타입은 `src/cache/types.ts` 참조

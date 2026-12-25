@@ -17,7 +17,7 @@ API 의 `USER_INVALID_TAG_MANDATORY_PREFIX` 에러는 어느 그룹이 누락인
 - `--tag` 에 자릿수 휴리스틱 — ID 형식 변경 시 깨짐. `--parent` 만 `code/number` ↔ raw postId 분기
 
 세부 시그니처·동작은 `src/commands/post/create.ts` 와 `src/resolvers/{tag,milestone,postRef}.ts` 참조.
-캐시 디렉터리는 `data-schema.md`.
+캐시 파일의 경로는 `src/cache/store.ts`.
 
 **확장 (2026-05-18, Issue #66)**: `post edit` 도 동일 정책 적용 — `--tag` / `--tag-clear` / `--tag-remove` 옵션과 mandatory 검증 동일 호출.
 `--title`/`--body` 없이 단독 호출 허용 (body 자동 재전송).

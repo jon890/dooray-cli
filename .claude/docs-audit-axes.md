@@ -10,7 +10,7 @@
 | 확인 대상 | 단일 소스 |
 | --- | --- |
 | ADR 번호와 주제 | [docs/adr/INDEX.md](../docs/adr/INDEX.md) |
-| 캐시 파일 구조와 TTL | [docs/data-schema.md](../docs/data-schema.md) |
+| 저장 형식의 정의 위치 | [docs/data-schema.md](../docs/data-schema.md) 의 「저장 형식 목차」 |
 | 코드 컨벤션, 개인 식별 정보 금지 유형 | [CLAUDE.md](../CLAUDE.md) 와 `scripts/check-pii.mjs` |
 | docs 갱신 범위 | [.claude/plan-overlay.md](plan-overlay.md)의 "변경 유형별 docs 영향 표" |
 | 글의 구조 규칙 | 글로벌 `~/.claude/rules/writing-structure.md` |
@@ -20,10 +20,10 @@
 
 | 문서 | 담는 것 |
 | --- | --- |
-| [docs/prd.md](../docs/prd.md) | 제품 목적, MVP 범위, 우선순위 |
-| [docs/flow.md](../docs/flow.md) | 사용자 흐름, 명령 사용 패턴 |
+| [docs/prd.md](../docs/prd.md) | 제품의 목적과 대상, 주요 시나리오, 범위와 성공 기준 |
+| [docs/flow.md](../docs/flow.md) | 여러 기능이 함께 지나는 큰 흐름과 상세 설계 링크 |
 | [docs/adr/](../docs/adr/) | 기술 의사결정, 왜, 대안 기각. 목록은 `docs/adr/INDEX.md` |
-| [docs/data-schema.md](../docs/data-schema.md) | 캐시 구조, TTL, resolver 로직 |
+| [docs/data-schema.md](../docs/data-schema.md) | 저장 형식을 정의한 코드의 목차와 형식을 바꿀 때의 규칙 |
 | [docs/code-architecture.md](../docs/code-architecture.md) | 폴더 배치, 새 파일의 자리, 의존 방향, 이름 규칙 |
 | [docs/guide/](../docs/guide/) | 영역별 사용 가이드 (외부 facing) |
 | [docs/features/](../docs/features/) | 기능별 스펙, 설계, 계획, 검증 기록 |
@@ -43,13 +43,19 @@ DOC=$(grep -oE '^\| `src/[a-z][a-z-]*/`' docs/code-architecture.md | cut -d/ -f2
 SRC=$(find src -maxdepth 1 -mindepth 1 -type d -exec basename {} \; | sort -u)
 diff <(printf '%s\n' "$DOC") <(printf '%s\n' "$SRC")
 
-# data-schema.md 캐시 목록 vs src/cache/store.ts 의 상수
-grep -nE "_(DIR|PATH)\s*=" src/cache/store.ts
-# 모든 상수가 docs 에 등재됐는지 대조한다.
+# data-schema.md 「저장 형식 목차」 의 정의 링크가 실재하는지. 출력이 없어야 한다
+grep -oE '\]\(\.\./[^)]+\)' docs/data-schema.md | sed -E 's/^\]\(//; s/\)$//' | sort -u | while read -r f; do
+  test -f "docs/$f" || echo "MISSING FILE: $f"
+done
 
-# PRD MVP 명령 vs 실제 CLI
-grep -oE "^- \`dooray [a-z][a-z ]*\`" docs/prd.md | sort -u
-node dist/index.js --help 2>/dev/null | grep -E "^  [a-z]+" | awk '{print "dooray "$1}' | sort -u
+# 사용자 홈의 `.dooray` 경로를 정하는 모듈이 목차에 있는지. 출력이 없어야 한다
+grep -rlE '"\.dooray"' src --include='*.ts' | grep -v '\.test\.ts$' | while read -r f; do
+  grep -qF "(../$f)" docs/data-schema.md || echo "목차에 없음: $f"
+done
+
+# prd.md 「범위」 절 vs 실제 CLI 의 최상위 명령. 새 영역이 생겼으면 범위 절에 있는지 눈으로 대조한다
+sed -n '/^### 범위$/,/^### 범위 밖/p' docs/prd.md
+node dist/index.js --help | sed -n '/^Commands:/,$p' | grep -E "^  [a-z]" | awk '{print $1}'
 
 # ADR 본문 번호 vs INDEX 등재 번호
 BODY=$(grep -hoE '^## ADR-[0-9]+' docs/adr/*-*.md | grep -oE 'ADR-[0-9]+' | sort -u)
@@ -98,8 +104,8 @@ done
 
 같은 정의가 여러 docs 에 본문으로 반복되는지 본다.
 
-- ADR 본문의 코드 블록과 `data-schema.md` 의 같은 인터페이스
-- ADR 본문의 명령 예시와 `flow.md` 의 같은 예시
+- ADR 본문의 코드 블록과 `src/` 의 같은 타입 정의
+- ADR 본문의 흐름 설명과 `flow.md`, 기능 설계의 같은 흐름
 - `CLAUDE.md` 의 지침과 `code-architecture.md` 의 같은 서술
 
 정의는 한 곳에 두고 다른 문서는 링크나 짧은 참조만 둔다.
