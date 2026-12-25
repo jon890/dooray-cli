@@ -47,6 +47,13 @@ describe("웹 메신저 읽기", () => {
     expect(res.result[2].sentAt).toMatch(/[+-]\d\d:\d\d$/);
   });
 
+  it("실측하지 않은 이전 메시지 커서와 메시지 삭제는 요청 없이 거절한다", async () => {
+    const calls = respond(fixtures.logs);
+    await expect(client().getChannelLogs("channel-1", 5, "log-1")).rejects.toMatchObject({ exitCode: 3 });
+    await expect(client().deleteChannelLog("channel-1", "log-1")).rejects.toMatchObject({ exitCode: 3 });
+    expect(calls).toHaveLength(0);
+  });
+
   it("목록이 배열이 아니면 구조가 바뀐 것이라 API 오류로 끝낸다", async () => {
     respond({ header: fixtures.logs.header, result: { content: {} } });
     await expect(client().getChannelLogs("channel-1", 5)).rejects.toMatchObject({ exitCode: 1 });

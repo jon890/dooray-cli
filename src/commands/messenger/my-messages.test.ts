@@ -24,10 +24,9 @@ vi.mock("../../config/store.js", () => ({
   getConfigOrThrow: mocks.getConfigOrThrow,
 }));
 
-vi.mock("../../api/client.js", () => ({
-  DoorayApiClient: vi.fn(function MockDoorayApiClient() {
-    return mocks.client;
-  }),
+// 웹 방식 설정에서도 실제 웹 클라이언트를 만들지 않도록 진입점을 바꾼다.
+vi.mock("../../api/dooray-client.js", () => ({
+  createClient: () => mocks.client,
 }));
 
 vi.mock("../../resolvers/me.js", () => ({
@@ -163,6 +162,30 @@ describe("messenger my-messages", () => {
     expect(mocks.client.getChannelLogs).toHaveBeenCalledTimes(1);
     expect(mocks.client.getChannelLogs.mock.calls[0][0]).toBe("fresh");
     expect(JSON.parse(stdout).map((row: { id: string }) => row.id)).toEqual(["keep"]);
+  });
+
+  it("최근 N건이 --since 까지 닿지 않으면 알리고, 웹 방식에서는 --before 를 권하지 않는다", async () => {
+    mocks.client.getMessengerChannels.mockResolvedValue({
+      result: [channel({ id: "fresh", title: "최근", updatedAt: "2026-09-20T00:00:00+09:00" })],
+    });
+    mocks.client.getChannelLogs.mockResolvedValue({
+      result: [log({ id: "keep", sentAt: "2026-09-20T08:00:00+09:00" })],
+      hasMore: true,
+    });
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const stderrText = () => stderr.mock.calls.map((c) => String(c[0])).join("");
+    try {
+      await run(["--since", "2026-09-10", "--delay", "0", "--json"]);
+      expect(stderrText()).toContain("--since 이전까지 닿지 않습니다. 그 이전 메시지는 messenger logs --before");
+
+      stderr.mockClear();
+      mocks.getConfigOrThrow.mockResolvedValue({ authMode: "web", baseUrl: "https://example.dooray.com" });
+      await run(["--since", "2026-09-10", "--delay", "0", "--json"]);
+      expect(stderrText()).toContain("--since 이전까지 닿지 않습니다.");
+      expect(stderrText()).not.toContain("--before");
+    } finally {
+      stderr.mockRestore();
+    }
   });
 
   it("--type 과 --per-channel 을 로그 조회에 반영한다", async () => {

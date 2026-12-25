@@ -17,6 +17,7 @@ import { wikiPageDeleteCommand } from "./wiki/page-delete.js";
 import { wikiPageFileDeleteCommand } from "./wiki/page-file/delete.js";
 import { wikiPageCommentDeleteCommand } from "./wiki/page-comment/delete.js";
 import { calendarEventDeleteCommand } from "./calendar/event-delete.js";
+import { messengerDeleteCommand } from "./messenger/delete.js";
 
 const { clientConstructor, deleteApi } = vi.hoisted(() => ({
   clientConstructor: vi.fn(),
@@ -40,6 +41,7 @@ vi.mock("../api/client.js", () => ({
     deleteWikiPageComment = deleteApi;
     deleteWikiPageFile = deleteApi;
     deleteCalendarEvent = deleteApi;
+    deleteChannelLog = deleteApi;
 
     constructor(...args: unknown[]) {
       clientConstructor(...args);
@@ -103,6 +105,11 @@ const cases: DeleteCommandCase[] = [
     name: "calendar event delete",
     command: calendarEventDeleteCommand,
     args: ["1111222233334444555", "event-1"],
+  },
+  {
+    name: "messenger delete",
+    command: messengerDeleteCommand,
+    args: ["1111222233334444555", "2222333344445555666"],
   },
 ];
 

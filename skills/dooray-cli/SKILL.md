@@ -83,6 +83,7 @@ web 방식의 설정, 쿠키 다루기, 지원 범위는 [common.md](references/
 | `post comment delete` | 있음 | `-y`, `--yes` |
 | `wiki page comment delete` | 있음 | `-y`, `--yes` |
 | `calendar event delete` | 있음 | `-y`, `--yes` |
+| `messenger delete` | 있음 | `-y`, `--yes` |
 
 - TTY 확인은 기본값이 아니오다.
 - non-TTY에서 플래그가 없으면 설정 조회나 삭제 API 호출 전에 종료 코드 3으로 중단한다.
@@ -275,9 +276,10 @@ dooray post get <project> <number> --json --with-tag-names
 | 대화방 메시지 | `dooray messenger channel-send --channel "<channelId\|이름>" --body "..."` — 이름으로는 자신이 속한 방만 찾는다 |
 | 대화방 스레드 열기 | `dooray messenger thread-send --channel "<channelId\|이름>" --body "..."` — `--thread-body` 나 `--thread-body-file` 로 첫 메시지를 함께 보내고, `--log <log-id>` 로 이미 올라간 메시지에 연다 |
 | 대화방 목록 | `dooray messenger channels [--type direct\|private\|me\|bot] [--search <이름>] [--since <날짜>] [--all]` — 수정 시각(updatedAt) 최신순, 보관·숨긴·`status` 가 `normal` 이 아닌 방은 `--all` 로 포함(빠진 방이 있으면 stderr 로 알림). `logs`·`channel-send` 에 넘길 channelId 를 여기서 찾는다 |
-| 대화방 메시지 읽기 | `dooray messenger logs "<channelId\|이름>" [-n\|--count <개수>]` — 최근 N건(기본 20, 최대 1000). 표는 오래된 것이 위, 최신이 아래. 마지막 참조 열에 `파일 <fileId>`·`스레드(<댓글 수>) <channelId>` 가 잘리지 않고 나온다. 스레드 channelId 를 다시 `logs` 에 넣으면 스레드 댓글을 읽는다. 공식 API 문서에 없는 endpoint 라 예고 없이 막힐 수 있다 |
+| 대화방 메시지 읽기 | `dooray messenger logs "<channelId\|이름>" [-n\|--count <개수>] [--before <messageId>]` — 최근 N건(기본 20, 한 번에 최대 1000). 그 이전은 `--before` 로 이어 받는다. 표는 오래된 것이 위, 최신이 아래. 마지막 참조 열에 `파일 <fileId>`·`스레드(<댓글 수>) <channelId>` 가 잘리지 않고 나온다. 스레드 channelId 를 다시 `logs` 에 넣으면 스레드 댓글을 읽는다. 공식 API 문서에 없는 endpoint 라 예고 없이 막힐 수 있다 |
 | 내가 보낸 메시지 | `dooray messenger my-messages [--channels <n>] [--per-channel <n>] [--since <날짜>] [--type direct\|private\|me\|bot]` — 최근 대화방(기본 5)에서 내가 보낸 메시지만 모은다. 방마다 최근 로그(기본 30, 최대 1000) 한 번. 기본 호출은 목록 1 + 로그 5, 내 정보 캐시가 없으면 +1 이라 6~7회다. 봇·웹훅은 뺀다. 간격 기본 250ms, 동시 1, 상한 기본 40. 로그 endpoint 는 공식 문서에 없다 |
 | 스레드 답글 읽기 | `dooray messenger logs "<스레드 channelId>"` — 따로 `thread` 명령은 없다. 스레드 channelId 는 부모 대화방 `logs` 표의 참조 열 `스레드(<댓글 수>) <channelId>` 에서 얻는다. 표에 스레드가 있으면 stderr 에 이 명령을 알려 준다 |
+| 메시지 삭제 | `dooray messenger delete "<channel>" <messageId>` — 되돌릴 수 없다. 확인은 위 표를 따른다. `--json` 은 `{"messageId": "...", "status": "deleted"}`. 지워졌는지는 `logs` 로 다시 조회해 확인한다 |
 | 메시지 리액션 | `dooray messenger react "<channel>" <messageId> --emoji +1` — `--remove` 로 내가 단 리액션을 뗀다. 저장한 웹 세션을 쓰며 공식 API 문서에 없는 경로라 예고 없이 막힐 수 있다 |
 | 대화방 파일 받기 | `dooray messenger file download "<channelId\|이름>" <fileId> [-o <dir>] [--output-file <path>]` — 파일이 올라온 대화방을 준다(스레드의 파일은 스레드 channelId 나 부모 대화방 어느 쪽이든 된다). 공식 API 문서에 없는 endpoint 라 예고 없이 막힐 수 있다 |
 

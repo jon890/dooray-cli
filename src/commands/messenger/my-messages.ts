@@ -2,7 +2,7 @@
  * `dooray messenger my-messages` — 최근 대화방에서 내가 보낸 메시지만 모은다.
  *
  * 대화방 목록은 `GET /messenger/v1/channels` 한 번이고, 로그는 방마다
- * `GET /messenger/v1/channels/{id}/logs` 한 번이다. 로그는 페이지가 없고 최근 N건이 상한이다.
+ * `GET /messenger/v1/channels/{id}/logs` 한 번이다. 방마다 최근 N건만 보고 그 이전은 이어 받지 않는다.
  * 로그 경로는 공식 문서에 없다. 봇·웹훅처럼 멤버가 아닌 발신자는 뺀다.
  */
 
@@ -194,9 +194,10 @@ export const messengerMyMessagesCommand = new Command("my-messages")
 
     stopSpinner(true, capped ? "일부만 조회" : records.length > 0 ? "조회 완료" : "메시지 없음");
     if (sinceShortfall) {
-      process.stderr.write(
-        `ℹ  일부 대화방은 최근 ${perChannel}건이 --since 이전까지 닿지 않습니다. 그 이전 메시지는 이 API로 가져올 수 없습니다.\n`,
-      );
+      // 웹 방식은 messenger logs --before 를 거절하므로(web-support/messenger.ts) 그때는 닿지 않는다는 사실만 알린다.
+      const next =
+        config.authMode === "web" ? "" : " 그 이전 메시지는 messenger logs --before 로 대화방마다 이어 받으세요.";
+      process.stderr.write(`ℹ  일부 대화방은 최근 ${perChannel}건이 --since 이전까지 닿지 않습니다.${next}\n`);
     }
 
     if (globalOpts.json) printJson(records);

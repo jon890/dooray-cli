@@ -1,10 +1,11 @@
 import type { PublicHttp } from "@/api/public/http.js";
+import type { DoorayApiUnitResponse } from "@/api/common/types.js";
 import type { MessengerClient, ChannelLogRequest, DirectSendRequest, MessengerChannelListResponse, MessengerLogListResponse, MessengerSendResponse } from "./types.js";
 import { apiPath } from "@/api/api-path.js";
 import { buildThreadRequest } from "@/api/messenger-thread-request.js";
 import { DoorayCliError } from "@/utils/errors.js";
 import { fallbackFileName, parseContentDispositionFileName } from "@/utils/content-disposition.js";
-import { toDoorayCliError } from "@/api/public/http.js";
+import { assertPublicApiSuccess, toDoorayCliError } from "@/api/public/http.js";
 import { EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
 
 async function reactionRequiresWeb(): Promise<never> {
@@ -45,15 +46,31 @@ export function createMessengerPublic(http: PublicHttp): MessengerClient {
 
     /**
      * 대화방 메시지 목록. seq 내림차순(최신이 앞)으로 온다.
-     * 페이징 수단이 없어 최근 size 건만 가져올 수 있고 그 이전으로는 갈 수 없다 (size 상한 1000).
+     * 한 번에 받는 상한은 1000 이고, 그 이전은 `logId` 커서로 이어 받는다 (ADR-061).
+     * 서버는 그 대화방에 없는 `logId` 에도 오류 대신 빈 목록을 준다.
      */
-    async getChannelLogs(channelId: string, size: number): Promise<MessengerLogListResponse> {
+    async getChannelLogs(channelId: string, size: number, beforeLogId?: string): Promise<MessengerLogListResponse> {
       try {
-        return await http.api
+        const body = await http.api
           .get(apiPath`messenger/v1/channels/${channelId}/logs`, {
-            searchParams: { size },
+            searchParams: { size, ...(beforeLogId !== undefined && { logId: beforeLogId }) },
           })
           .json<MessengerLogListResponse>();
+        // HTTP 200 의 실패 응답을 빈 대화방으로 읽지 않는다.
+        assertPublicApiSuccess(body.header);
+        return body;
+      } catch (e) {
+        throw await toDoorayCliError(e);
+      }
+    },
+
+    async deleteChannelLog(channelId: string, logId: string): Promise<DoorayApiUnitResponse> {
+      try {
+        const body = await http.api
+          .delete(apiPath`messenger/v1/channels/${channelId}/logs/${logId}`)
+          .json<DoorayApiUnitResponse>();
+        assertPublicApiSuccess(body.header);
+        return body;
       } catch (e) {
         throw await toDoorayCliError(e);
       }

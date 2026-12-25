@@ -11,7 +11,7 @@
 
 공식 목록에 프로젝트를 가로지르는 업무 목록은 없다. `GET /project/v1/posts/{post-id}` 는 한 건이다. 목록은 `GET /project/v1/projects/{project-id}/posts` 이고 `size` 최댓값은 100이다. `toMemberIds`·`fromMemberIds`·`ccMemberIds` 와 `postWorkflowClasses`(backlog, registered, working, closed)는 그 프로젝트 요청에 실어, 업무 전체를 받은 뒤 거르지 않는다. `GET /project/v1/projects` 는 `member=me` 이고 type 을 생략하면 public 이다. 개인 프로젝트는 `type=private` 다. 둘 다 기존 캐시를 쓴다.
 
-대화방 목록은 한 번이고 로그는 방마다 한 번이다. 로그는 페이지가 없고 최근 1000건이 상한이다([ADR-061](061-messenger-logs-read.md)). `--since` 는 목록의 `updatedAt` 과, 받아 온 로그의 `sentAt` 에만 적용된다. 그 이전은 가져올 수 없다. `sender.type` 이 member 가 아니거나 내 organizationMemberId 가 아니면 뺀다. 봇과 웹훅이 여기에 들어간다. 내 id 는 `ensureMe` 캐시다.
+대화방 목록은 한 번이고 로그는 방마다 한 번이다. 방마다 최근 1000건이 상한이고 그 이전은 이어 받지 않는다([ADR-061](061-messenger-logs-read.md)). `--since` 는 목록의 `updatedAt` 과, 받아 온 로그의 `sentAt` 에만 적용된다. 그 이전은 가져올 수 없다. `sender.type` 이 member 가 아니거나 내 organizationMemberId 가 아니면 뺀다. 봇과 웹훅이 여기에 들어간다. 내 id 는 `ensureMe` 캐시다.
 
 기본 호출 수:
 

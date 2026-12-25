@@ -1,5 +1,5 @@
 /** messenger 영역의 DTO·요청 파라미터와 클라이언트 계약이다. */
-import type { DoorayApiResponse } from "@/api/common/types.js";
+import type { DoorayApiResponse, DoorayApiUnitResponse } from "@/api/common/types.js";
 
 // ─── Messenger (ADR-033) ─────────────────────────────────
 
@@ -106,7 +106,9 @@ export type MessengerLogListResponse = DoorayApiResponse<MessengerLog[]> & { has
 export interface MessengerClient {
   sendDirectMessage(organizationMemberId: string, text: string): Promise<MessengerSendResponse>;
   sendChannelMessage(channelId: string, text: string): Promise<MessengerSendResponse>;
-  getChannelLogs(channelId: string, size: number): Promise<MessengerLogListResponse>;
+  /** beforeLogId 를 주면 그 메시지보다 오래된 것만 온다. 그 메시지 자신은 빠진다 (ADR-061). */
+  getChannelLogs(channelId: string, size: number, beforeLogId?: string): Promise<MessengerLogListResponse>;
+  deleteChannelLog(channelId: string, logId: string): Promise<DoorayApiUnitResponse>;
   addMessengerReaction(channelId: string, logId: string, emoji: string): Promise<void>;
   removeMessengerReaction(channelId: string, logId: string, emoji: string): Promise<void>;
   downloadMessengerFile(channelId: string, fileId: string): Promise<{ buffer: ArrayBuffer; fileName: string }>;
