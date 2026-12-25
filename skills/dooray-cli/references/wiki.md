@@ -71,6 +71,17 @@ ${SNIPPET}"
 기존 본문을 먼저 받아 뒤에 이어 붙인다. `--body` 는 전체 교체이므로 snippet 만 넣으면 본문이 사라진다.
 `wiki page edit` 은 기존 본문 형식을 그대로 유지하므로, 주는 본문의 형식이 기존과 다르면 `--mime-type` 을 함께 준다.
 
+## 본문 전체 수정과 댓글 수정의 확인
+
+`wiki page edit` 과 `wiki page comment edit` 은 새 본문이 비었거나 공백뿐이면 저장하지 않고 종료 코드 3 으로 끝난다.
+편집기에서 바꾸지 않고 닫으면 변경 없음으로 끝난다.
+
+`wiki page edit` 은 새 본문에서 기존 첨부나 인라인 이미지 참조(`/wikis/.../files/<id>`)가 빠지면 확인을 받고, TTY 가 아니면 종료 코드 3 으로 중단한다.
+의도한 것이면 `--no-confirm` 을 붙인다.
+이 확인을 위해 `--body` 나 `--body-file` 을 주면 `--mime-type` 이 있어도 기존 페이지를 한 번 조회한다.
+
+`wiki page comment edit` 은 첨부 표시를 확인하지 않는다. 기존 댓글에 파일이나 이미지 표시가 있으면 새 본문에 남긴다.
+
 ## 본문 일부만 치환
 
 긴 페이지에서 몇 군데만 고칠 때는 `wiki page edit --body` 대신 `wiki page replace` 를 쓴다.
