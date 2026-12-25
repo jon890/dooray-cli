@@ -28,7 +28,7 @@
 | [docs/guide/](../docs/guide/) | 영역별 사용 가이드 (외부 facing) |
 | [docs/features/](../docs/features/) | 기능별 스펙, 설계, 계획, 검증 기록 |
 | [docs/pitfalls/](../docs/pitfalls/) | 반복 실패 패턴 목록. 라우터는 `INDEX.md` |
-| [docs/api/](../docs/api/) | 공식 endpoint 목록(`official-endpoints.txt`, `pnpm api:inventory` 의 대조 기준)과 웹 endpoint 실측 |
+| [docs/api/](../docs/api/) | 공식 endpoint 목록(`official-endpoints.txt`, `pnpm api:inventory` 의 대조 기준), 웹 endpoint 실측, 공식 문서에 없는 동작의 실측 |
 | [CLAUDE.md](../CLAUDE.md) | 코드 작업 지침, 전 명령 공통 규약, 노출 금지 정책 |
 | [README.md](../README.md), [skills/dooray-cli/](../skills/dooray-cli/) | 사용자와 에이전트 대상 사용 가이드 (외부 facing) |
 | [skills/dooray-persona/](../skills/dooray-persona/) | 문체 페르소나 워크플로우 (외부 facing) |
@@ -70,7 +70,7 @@ done
 
 A축의 폴더 대조는 디렉터리까지만 본다.
 `docs/code-architecture.md` 는 파일 하나하나를 적지 않기로 했으므로 파일 목록을 대조하지 않는다.
-파일이 무엇을 하는지는 그 파일의 머리말 주석이, 왜 그런지는 ADR 이 소유한다.
+파일이 무엇을 하는지와 왜 그런지는 그 파일의 머리말 주석이 소유한다.
 
 ## B. 과대화
 
@@ -112,21 +112,19 @@ done
 
 ## E. ADR 자명성
 
-코드, 설정 파일, git log 로 같은 정보를 얻을 수 있으면 폐기 후보다.
+ADR 은 기술이나 구조를 고른 기록만 담는다. 아래를 모두 채우지 않으면 정리 후보다.
 
-- 라이브러리 단순 선택
-- 폴더 구조 결정
-- 단순 마이그레이션 기록
-- 일반 프로그래밍 원칙
-- 환경 설정
+1. 되돌리려면 코드, 데이터, 외부 계약을 크게 바꿔야 한다.
+2. 여러 기능이 앞으로도 따라야 한다.
+3. 코드와 설정만 읽어서는 이유를 알 수 없고, 모르면 비싼 실수를 한다.
 
-반대로 아래는 유지한다.
+아래는 ADR 에 두지 않는다.
 
-1. 라이브러리 고유 함정
-2. 실험 결과
-3. 대안 기각 근거
-4. 정책과 규칙
-5. 비용과 성능 trade-off 근거
+| 내용 | 둘 자리 |
+| --- | --- |
+| 동작 규칙, API 함정, 실측 | 코드 머리 주석, `docs/api/`, 사용자에게 필요하면 `docs/guide/` |
+| 제품·운영 정책 | 기능 스펙의 결정 표 |
+| 개발 절차 | `CLAUDE.md`, `CONTRIBUTING.md`, `.claude/` |
 
 ## F. 문서 구조 무결성
 

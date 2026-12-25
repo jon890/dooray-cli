@@ -28,6 +28,8 @@
 
 `src/` 바로 아래에는 진입점 `index.ts`, 버전 `version.ts`, 소스 전체를 보는 테스트만 둔다.
 
+`dooray skill` 명령의 관리형 설치는 `skills/dooray-cli` 에만 적용한다. `skills/dooray-persona` 는 설치 대상에도 npm 패키지에도 넣지 않고 저장소를 내려받아 스킬 폴더를 직접 연결해 쓴다. 설치기가 스킬 하나를 전제로 `SKILL.md` 와 `references/` 만 복사해서, 실행 스크립트가 본체인 이 스킬은 설치해도 동작하지 않는다. 또 이 워크플로는 CLI 사용자 모두에게 필요하지 않고 설치를 되돌리는 명령이 없어, 설치 기본값에 넣지 않는다.
+
 ## 새 파일을 둘 자리
 
 ### 명령과 로직
@@ -49,7 +51,7 @@
 4. 웹 응답의 공통 변환은 `src/api/web/convert.ts`, 고정 응답은 `src/api/web/fixtures/<영역>/` 에 둔다.
 
 새 endpoint 를 쓰기 전에 `CLAUDE.md` 의 "API 스펙 확인 절차" 를 따른다.
-공식 문서에 없는 경로를 쓰는 조건은 [ADR-062](adr/062-undocumented-endpoint-policy.md)가 소유한다.
+공식 문서에 없는 경로를 쓰는 조건도 그 절이 소유한다.
 
 ### 테스트
 

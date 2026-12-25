@@ -31,8 +31,8 @@ npm link                    # dooray 명령으로 실행
 
 새 설정 값이 필요하면 `src/config/` 의 스키마와 `config set` 처리에 키를 추가한다.
 
-Dooray API 의 동작이 문서와 다르거나 직관에 반하면 [docs/adr/](docs/adr/) 에 기록한다.
-파일 업로드의 307 리다이렉트나 multipart 필드 순서처럼, 모르고 접근하면 다시 막히는 것들이 여러 건 쌓여 있다.
+Dooray API 의 동작이 문서와 다르거나 직관에 반하면 그 코드의 머리 주석이나 [docs/api/](docs/api/) 에 확인한 날짜, 값과 함께 적는다.
+파일 업로드의 307 리다이렉트나 multipart 필드 순서처럼, 모르고 접근하면 다시 막히는 것들이 있다.
 
 ## PR 을 낼 때
 
@@ -70,7 +70,7 @@ argv 는 API 키 같은 값을 가린 뒤 저장한다. `config set <키> <값>`
 | [docs/flow.md](docs/flow.md) | 여러 기능이 함께 지나는 큰 흐름과 상세 설계 링크 |
 | [docs/code-architecture.md](docs/code-architecture.md) | 폴더 배치, 새 파일의 자리, 의존 방향, 이름 규칙 |
 | [docs/data-schema.md](docs/data-schema.md) | 저장 형식을 정의한 코드의 목차와 형식을 바꿀 때의 규칙 |
-| [docs/adr/INDEX.md](docs/adr/INDEX.md) | 기술 의사결정 기록 |
+| [docs/adr/INDEX.md](docs/adr/INDEX.md) | 기술이나 구조를 고른 기록 |
 
 이 저장소를 AI 에이전트로 만든 과정은
 [AI 에이전트와 함께 MVP 만들기](https://blog.fosworld.co.kr/posts/AI/practice/mvp-with-ai-agent.md) 에 있다.

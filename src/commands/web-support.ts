@@ -45,7 +45,15 @@ function getCommandPath(actionCommand: Command): string {
   return parts.join(" ");
 }
 
-/** 웹 전용 명령이 대상 조회와 쓰기를 같은 웹 세션으로 수행한다. */
+/**
+ * 웹 전용 명령이 대상 조회와 쓰기를 같은 웹 세션으로 수행한다.
+ *
+ * 기본 인증 방식은 `auth-mode` 가 정한다. 웹 전용 명령만 API 키 방식에서도 저장된 SESSION 을 고른다.
+ * 이때 업무와 댓글을 찾는 요청도 같은 세션을 쓰고, 일반 명령과 공유하는 프로젝트 캐시는 건너뛴다.
+ * API 키 방식에서 쿠키가 없거나 만료되면 종료 코드 3 으로 끝내며 `dooray config set session-cookie -` 를 안내한다.
+ * 웹 방식의 만료는 인증 오류(2)로 두고, `sessionErrorInWebMode` 를 준 명령만 3 으로 바꾼다.
+ * 업무·댓글 접근 권한이 없으면 종료 코드 2 를 유지한다.
+ */
 export async function runWebOnlyCommand<T>(
   command: Command,
   run: (client: DoorayClient, useProjectCache: boolean) => Promise<T>,

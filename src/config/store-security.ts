@@ -1,4 +1,4 @@
-/** 설정 파일 권한·평문 검사와 프로세스마다 한 번만 내는 경고 (ADR-080). */
+/** 설정 파일 권한·평문 검사와 프로세스마다 한 번만 내는 경고. 판정 규칙과 이유는 `file-security.ts` 가 갖는다. */
 import { stat } from "node:fs/promises";
 import { CONFIG_PATH, readConfigFile } from "@/config/store-file.js";
 import { getSecretStore } from "@/config/secret-store.js";

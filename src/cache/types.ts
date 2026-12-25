@@ -1,7 +1,7 @@
 /**
  * 캐시 파일에 담는 값의 타입과 TTL 이다. 파일 경로와 쓰기 규칙은 `store.ts` 가 갖는다.
  *
- * TTL 은 그 엔티티가 바뀌는 빈도로 정한다 (ADR-004). 값마다의 근거는 상수 옆에 적는다.
+ * TTL 은 그 엔티티가 바뀌는 빈도로 정한다. 값마다의 근거는 상수 옆에 적는다.
  */
 export const PROJECTS_TTL_MS = 3_600_000; // 1h — 자주 바뀌지 않지만 새 프로젝트가 생길 수 있다
 export const MEMBERS_TTL_MS = 3_600_000; // 1h — 팀원 추가·변경을 반영해야 한다
@@ -54,7 +54,7 @@ export const RESOLVER_FETCH_PAGE_SIZE = 100;
  * `post create` 와 `post edit` 가 태그 옵션을 보내기 전에 검증하는 데 쓴다.
  *
  * 태그 그룹 목록을 주는 API 경로가 없어 그룹 정보는 태그의 `tagGroup` 필드에서 만든다.
- * 그래서 태그가 하나도 없는 그룹은 이 캐시에 나타나지 않는다 (ADR-041).
+ * 그래서 태그가 하나도 없는 그룹은 이 캐시에 나타나지 않는다.
  */
 export interface CachedTag {
   id: string;
@@ -80,7 +80,7 @@ export const MEMBER_GROUPS_TTL_MS = 86_400_000; // 24h — 그룹 구성이 드�
  */
 export interface CachedMemberGroup {
   id: string;
-  code?: string;  // optional — 실제 API 응답에서 누락 케이스 존재 (ADR-026)
+  code?: string;  // optional — 실제 API 응답에서 누락 케이스 존재
 }
 
 export const WIKIS_TTL_MS = 86_400_000; // 24h — wiki home은 거의 불변
@@ -94,7 +94,7 @@ export interface CachedWiki {
   homePageId: string;
 }
 
-export const TEMPLATES_TTL_MS = 86_400_000; // 24h — 템플릿은 드물게 바뀐다 (ADR-027)
+export const TEMPLATES_TTL_MS = 86_400_000; // 24h — 템플릿은 드물게 바뀐다
 
 /**
  * 목록 응답에는 본문이 없어 id 와 이름만 담는다.

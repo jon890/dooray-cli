@@ -16,6 +16,9 @@ import { CLI_VERSION } from "@/version.js";
 import { DoorayCliError } from "@/utils/errors.js";
 import { EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
 
+// issue 생성은 `gh` CLI 에 맡긴다. 토큰 보관·권한 범위 관리를 이 CLI 가 떠안지 않는다.
+// 자동으로 붙이는 메타는 실행 환경(Node·OS·CLI 버전)뿐이고 설정 객체를 읽지 않는다. 대상이 공개 저장소라
+// `apiKey`, IMAP 비밀번호는 물론 `baseUrl` 도 넣지 않는다. 호스트 접미사만으로 회사가 식별된다.
 const execFileAsync = promisify(execFile);
 const TARGET_REPO = "jon890/dooray-cli";
 

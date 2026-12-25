@@ -30,4 +30,4 @@ conflict 해결 시 코어의 "merge 또는 rebase" 분기에서 **`git merge or
 검사기, 테스트, 지침(`CLAUDE.md`) 같은 규칙 자리로 옮긴다.
 
 - 규칙으로 막을 수 있는지 먼저 본다. 막을 수 없는 것만 지침에 문장으로 둔다.
-- 도메인 의사결정(ADR 급)은 `docs/adr/` 신규 ADR — `docs/adr/INDEX.md` 에도 행을 추가한다.
+- 기술이나 구조를 고른 결정은 `docs/adr/` 신규 ADR 로 남기고 `docs/adr/INDEX.md` 에도 행을 추가한다. 동작 규칙은 코드 머리 주석에 둔다.

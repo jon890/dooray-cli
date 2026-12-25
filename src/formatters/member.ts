@@ -5,7 +5,7 @@ import { output, printJson } from "./table.js";
 /**
  * 멤버 상세를 출력한다.
  *
- * `organization` 은 `--with-org` 를 준 호출에서만 넘어온다. 없으면 출력은 응답 그대로다 (ADR-056).
+ * `organization` 은 `--with-org` 를 준 호출에서만 넘어온다. 없으면 출력은 응답 그대로다.
  */
 export function formatMemberDetail(
   member: MemberDetail,

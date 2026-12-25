@@ -1,4 +1,10 @@
-/** 웹 JSON·첨부 전송의 인증·오류 경계. 쿠키는 확인한 주소에만 붙인다. */
+/**
+ * 웹 JSON·첨부 전송의 인증·오류 경계. 쿠키는 확인한 주소에만 붙인다.
+ *
+ * 첨부 307 은 한 번만 따라가고, 대상은 웹 origin 이거나 같은 클라우드의 정확한 https file-api 호스트다.
+ * 리다이렉트 요청에는 새 Cookie 헤더만 붙인다. 공개 클라이언트의 `isTrustedFileHost` 는 바꾸지 않는다.
+ * 다운로드 시간 제한은 `api/file-redirect.ts` 의 규칙을 따른다.
+ */
 import ky, { HTTPError, type Options } from "ky";
 import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_API_ERROR, EXIT_AUTH_ERROR, EXIT_RATE_LIMITED } from "../../utils/exit-codes.js";

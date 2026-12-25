@@ -1,6 +1,9 @@
 /**
  * argv에서 시크릿 패턴을 자동 마스킹.
- * ADR-023 sanitization 룰 표 기준.
+ * 대상은 `--api-key`·`--token`·`--password` 의 값, `Authorization: Bearer` 값, `config set` 의 값이다.
+ *
+ * 패턴 기반이라 놓치는 값이 있을 수 있다. 그래서 `feedback --last` 는 첨부 전에 본문 미리보기를 보이고
+ * 확인을 받는다(기본값 아니오, non-TTY 에서 `--yes` 가 없으면 `EXIT_PARAM_ERROR`).
  */
 
 const KEY_VALUE_PATTERNS = [

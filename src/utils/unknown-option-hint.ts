@@ -1,6 +1,8 @@
 import type { Command } from "commander";
 
-// ADR-058: 알 수 없는 옵션 오류에 그 이름의 실제 사용법을 붙인다.
+// 알 수 없는 옵션 오류에 그 이름의 실제 사용법을 붙인다. 에이전트가 도움말 없이 `--project` 처럼
+// 인자를 옵션으로 부르는 일이 잦다. 옵션 이름의 오타 제안은 commander 가 이미 하므로 다루지 않는다
+// (commander 15 실측: `--urls` 에 `(Did you mean --url?)`). 후보가 둘 이상이면 붙이지 않는다.
 const UNKNOWN_OPTION = /unknown option '(-+)([^']+)'/;
 
 /** commander 의 오류 문자열에서 알 수 없는 옵션 이름을 뽑는다. 아니면 undefined. */

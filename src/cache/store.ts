@@ -15,7 +15,13 @@ import type {
   CachedTemplate,
 } from "./types.js";
 
-/** 캐시 루트. 오류 메시지에 경로를 실어야 하는 호출부가 있어 내보낸다. */
+/**
+ * 캐시 루트. 오류 메시지에 경로를 실어야 하는 호출부가 있어 내보낸다.
+ *
+ * CLI 는 실행마다 새 프로세스라 메모리 캐시가 남지 않는다. 그래서 디스크에 둔다.
+ * 파일은 종류별·프로젝트별로 나눈다. 한 파일을 읽고 고쳐 쓰면 동시에 도는 CLI 가 서로의 항목을 덮는다.
+ * TTL 은 파일마다 `updatedAt` 으로 따로 센다. 낡은 캐시는 `dooray cache refresh` 로 갱신한다.
+ */
 export const CACHE_DIR = join(homedir(), ".dooray", "cache");
 const ME_PATH = join(CACHE_DIR, "me.json");
 const PROJECTS_PATH = join(CACHE_DIR, "projects.json");
@@ -51,7 +57,7 @@ async function readJson<T>(path: string): Promise<T | null> {
  * 캐시 파일 하나를 소유자만 읽게(0600) 쓴다. 고유한 임시 파일에 쓴 뒤 rename 으로 바꾼다.
  *
  * 이미 있던 파일도 다시 쓸 때 새 권한이 된다. 기존 캐시를 한꺼번에 고치지는 않으며,
- * `dooray cache clear` 뒤 다시 조회하면 모두 새 권한으로 만들어진다 (ADR-080).
+ * `dooray cache clear` 뒤 다시 조회하면 모두 새 권한으로 만들어진다.
  */
 async function writeJson(path: string, data: unknown): Promise<void> {
   const dir = dirname(path);

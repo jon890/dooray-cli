@@ -9,7 +9,7 @@
  * 경로는 `src/` 로 시작하고 경로 문자(영문·숫자·`_` `.` `-` `/`)가 이어지는 부분이다.
  * `<영역>` 이나 `{a,b}` 처럼 자리표시가 시작되면 그 앞까지만 본다. `*` 가 든 glob 은 건너뛴다.
  * `.js` 로 적힌 경로는 같은 이름의 `.ts` 도 찾는다. 확장자가 없으면 `.ts` 를 붙여 본다.
- * `node:` 빌트인만 쓴다 (ADR-048).
+ * `node:` 빌트인만 쓴다.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";

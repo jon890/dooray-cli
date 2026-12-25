@@ -1,4 +1,4 @@
-/** 설정 저장 시 비밀값 이전과 저장 실패 시 키체인 복원 (ADR-069). */
+/** 설정 저장 시 비밀값 이전과 저장 실패 시 키체인 복원. */
 import type { Config } from "@/config/types.js";
 import type { StoredConfig } from "@/config/store-types.js";
 import { CONFIG_PATH, readConfigFile, writeConfigFile } from "@/config/store-file.js";
@@ -14,7 +14,7 @@ interface AppliedSecretChange {
 }
 
 /**
- * config 를 저장한다. 비밀 저장소가 있으면 비밀 필드는 그쪽에 두고 파일에서는 뺀다 (ADR-069).
+ * config 를 저장한다. 비밀 저장소가 있으면 비밀 필드는 그쪽에 두고 파일에서는 뺀다.
  *
  * 필드마다 지금 저장된 상태와 비교해 바뀐 것만 쓴다.
  * - 새 값이 비었거나 없으면 키체인에 있던 항목을 지운다. `clearMailCredentials` 가 이 경로로 imapPassword 를 지운다.
@@ -25,6 +25,9 @@ interface AppliedSecretChange {
  * 사용자가 새로 준 값이 키체인에 저장할 수 없는 문자를 담으면 어느 쪽에도 쓰기 전에 거절한다.
  * 파일에 있던 구버전 값이 그렇다면 거절하지 않고 그 필드만 파일에 남긴 채 경고한다.
  * 그 필드와 무관한 저장까지 막지 않기 위해서다.
+ * 이때 같은 필드의 키체인 항목은 지운다. 남겨 두면 나중에 파일에서 그 필드를 지웠을 때 낡은 값이 되살아난다.
+ *
+ * 별도 migrate 명령은 없다. 설정을 저장하는 순간이 평문을 옮기는 시점이고, 읽기만 하는 명령은 파일을 고치지 않는다.
  *
  * 키체인에 먼저 쓰고 파일을 쓴다. 뒤 단계가 실패하면 이번에 바꾼 키체인 항목을 이전 값으로 되돌린다.
  * 되돌리기는 best-effort 다. 그것마저 실패하면 원래 오류에 그 사실을 덧붙인다.
