@@ -62,6 +62,11 @@
 - `size=1000` 까지 받았다. 최대치는 확인하지 않았다.
 - 공식의 `page=p`, `size=s`(최신순)는 `size=(p+1)*s` 로 받아 뒤집은 뒤 `p*s` 번째부터 `s` 개를 자르면 얻는다. `totalCount` 는 `result.totalCount` 다.
 - 단건 조회는 공식과 같은 경로이고 `result.content` 다.
+- **첨부는 실측 전이다.** 웹 클라이언트는 추가와 수정에 늘 `attachFileIds: []` 를 보낸다. 조회 응답의 댓글에는 `files` 키가 있지만 항목의 모양을 적은 기록이 없고, 첨부가 있는 댓글을 수정한 기록도 없다. 따라서 수정할 때 기존 첨부가 떨어지는지 모른다. 아래 순서로 본다.
+  1. 프로브 페이지에서 웹 화면으로 일반 파일과 본문 이미지를 붙인 댓글을 만든다. 화면이 보내는 `attachFileIds` 의 값을 적는다.
+  2. 그 댓글을 단건과 목록으로 조회해 `files[]` 항목의 키(`id`, `pageFileId`, `attachFileId` 유무)와 `body.content` 의 파일 표시를 적는다.
+  3. 본문 글자만 바꾸고 `attachFileIds: []` 로 PUT 한 뒤 다시 조회한다. `files[]` 가 남는지, 그 파일을 `/page-files/{fileId}` 로 받을 수 있는지 본다.
+  4. 떨어지면 댓글을 새로 만들어 `files[]` 의 `id` 와 `attachFileId` 를 각각 `attachFileIds` 에 넣고 PUT 해, 어느 값이 연결을 지키는지 본다.
 
 ### 첨부
 

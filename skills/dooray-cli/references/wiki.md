@@ -80,7 +80,8 @@ ${SNIPPET}"
 의도한 것이면 `--no-confirm` 을 붙인다.
 이 확인을 위해 `--body` 나 `--body-file` 을 주면 `--mime-type` 이 있어도 기존 페이지를 한 번 조회한다.
 
-`wiki page comment edit` 은 첨부 표시를 확인하지 않는다. 기존 댓글에 파일이나 이미지 표시가 있으면 새 본문에 남긴다.
+`wiki page comment edit` 도 새 본문에서 기존 파일이나 이미지 표시(`/wikis/.../files/<id>`, `dooray://<orgId>/files/<id>`, `/files/<id>`)가 빠지면 같은 확인을 받는다.
+댓글의 첨부 목록은 조회하지 않고 기존 본문의 표시만 비교한다. 의도한 것이면 `--no-confirm` 을 붙인다.
 
 ## 본문 일부만 치환
 

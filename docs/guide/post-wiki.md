@@ -170,6 +170,14 @@ dooray post replace <project> 42 --old "v1.2" --new "v1.3" --all --dry-run
 여럿이 동시에 편집하는 글은 웹에서 고치는 편이 안전해요.
 stdin 과 파일 입력의 세부 규칙은 [자세히](#replace-입력-규칙)에 있어요.
 
+### 빈 본문과 첨부 표시 확인
+
+`post comment edit`, `wiki page edit`, `wiki page comment edit` 은 새 본문이 비었거나 공백뿐이면 저장하지 않고 종료 코드 3 으로 끝나요.
+편집기에서 바꾸지 않고 닫으면 변경 없음으로 끝나요.
+
+`post edit`, `post comment edit`, `wiki page edit`, `wiki page comment edit` 은 새 본문에서 기존 첨부나 이미지 표시가 빠지면 저장하기 전에 확인을 받아요.
+터미널이 아니면 종료 코드 3 으로 멈춰요. 일부러 뺀 거라면 `--no-confirm` 을 붙여요.
+
 ### 참조자와 담당자만 바꾸기
 
 참조자·담당자 옵션만 주면 편집기를 열지 않아요.

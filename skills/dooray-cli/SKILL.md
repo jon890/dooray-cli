@@ -157,9 +157,8 @@ dooray post edit <project> 42 --mime-type text/html
 본문을 바꾸지 않고 형식만 바꾸면 CLI 가 본문을 변환하지 않는다는 경고를 stderr 로 낸다.
 
 `post comment edit`, `wiki page edit`, `wiki page comment edit` 은 새 본문이 비었거나 공백뿐이면 저장하지 않고 종료 코드 3 으로 끝난다.
-`post comment edit` 과 `wiki page edit` 은 새 본문에서 기존 첨부 표시가 빠지면 확인을 받고, TTY 가 아니면 중단한다.
+`post comment edit`, `wiki page edit`, `wiki page comment edit` 은 새 본문에서 기존 첨부 표시가 빠지면 확인을 받고, TTY 가 아니면 중단한다.
 의도해서 빼는 것일 때만 `--no-confirm` 을 준다.
-`wiki page comment edit` 은 첨부 표시를 확인하지 않으므로 기존 댓글의 표시를 새 본문에 남긴다.
 
 마크다운 본문의 표 칸에 체크박스나 목록을 넣는 방법은 [표 칸 안의 체크박스와 목록](references/post.md#표-칸-안의-체크박스와-목록)에 있다.
 
