@@ -10,6 +10,8 @@ import { openInEditor } from "../../../editor/index.js";
 import { readBodyInputOrNull } from "@/body/body-input.js";
 import { startSpinner, stopSpinner } from "../../../utils/spinner.js";
 import { parseWikiCommentArgs } from "./parse-args.js";
+import { DoorayCliError } from "@/utils/errors.js";
+import { EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
 
 export const wikiPageCommentEditCommand = new Command("edit")
   .description("위키 페이지 댓글 수정 ($EDITOR 또는 --body 옵션)")
@@ -50,10 +52,15 @@ export const wikiPageCommentEditCommand = new Command("edit")
     let newBody = await readBodyInputOrNull(opts);
     if (newBody == null) {
       newBody = await openInEditor(existing.body.content);
-      if (!newBody.trim() || newBody === existing.body.content) {
+      if (newBody === existing.body.content) {
         process.stdout.write("변경 사항이 없습니다.\n");
         return;
       }
+    }
+
+    // 편집기, --body, --body-file 이 합쳐지는 자리다.
+    if (!newBody.trim()) {
+      throw new DoorayCliError("댓글 본문이 비어 있습니다. 빈 댓글은 저장하지 않습니다.", EXIT_PARAM_ERROR);
     }
 
     startSpinner("댓글 수정 중...");
