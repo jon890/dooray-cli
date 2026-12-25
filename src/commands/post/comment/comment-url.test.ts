@@ -62,7 +62,8 @@ afterEach(() => vi.restoreAllMocks());
 
 describe.each([
   { command: "get", options: [], operation: client.getPostComment, target: commentTarget },
-  { command: "edit", options: ["--body", "수정한 댓글"], operation: client.updatePostComment, target: commentTarget },
+  // 기존 본문의 파일 링크를 남긴다. 빠지면 첨부 표시 확인에 걸려 대상 해석까지 보지 못한다.
+  { command: "edit", options: ["--body", "수정한 댓글 [report.pdf](/files/file-1)"],operation: client.updatePostComment, target: commentTarget },
   { command: "delete", options: ["-y"], operation: client.deletePostComment, target: commentTarget },
   { command: "react", options: ["--emoji", "+1"], operation: client.addPostCommentReaction, target: commentTarget },
   { command: "file list", options: [], operation: client.getPostComment, target: commentTarget },

@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Command } from "commander";
 
 const mocks = vi.hoisted(() => ({
@@ -370,6 +373,159 @@ describe("post comment edit 본문 형식별 마크업", () => {
     expect(mocks.resolveMember).not.toHaveBeenCalled();
     expect(mocks.resolveTaskLinks).not.toHaveBeenCalled();
     stdout.mockRestore();
+  });
+});
+
+/** 본문 입력과 첨부 확인을 실제 구현으로 돌린다. 입력 방법마다 저장 여부가 갈리는지 보려는 것이다. */
+async function useRealBodyGuards(): Promise<void> {
+  const input = await vi.importActual<typeof import("@/body/body-input.js")>("@/body/body-input.js");
+  const check = await vi.importActual<typeof import("@/body/attachment-check.js")>("@/body/attachment-check.js");
+  mocks.readBodyInputOrNull.mockImplementation(input.readBodyInputOrNull);
+  mocks.checkAndGuardDropped.mockImplementation(check.checkAndGuardDropped);
+}
+
+/** 새 본문을 편집기, `--body`, `--body-file` 로 넣는 세 방법. */
+const BODY_SOURCES: [string, (body: string) => Promise<string[]>][] = [
+  ["$EDITOR", async (body) => { mocks.openInEditor.mockResolvedValue(body); return []; }],
+  ["--body", async (body) => ["--body", body]],
+  ["--body-file", async (body) => {
+    const dir = await mkdtemp(join(tmpdir(), "dooray-comment-edit-"));
+    const path = join(dir, "body.md");
+    await writeFile(path, body, "utf-8");
+    return ["--body-file", path];
+  }],
+];
+
+async function runGuardedEdit(args: string[]): Promise<{ error: unknown; stdout: string; stderr: string }> {
+  const program = await createCommandTree();
+  let stdout = "";
+  let stderr = "";
+  const out = vi.spyOn(process.stdout, "write").mockImplementation((chunk) => { stdout += String(chunk); return true; });
+  const err = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => { stderr += String(chunk); return true; });
+  let error: unknown;
+  try {
+    await program.parseAsync([
+      "node", "dooray", "post", "comment", "edit",
+      "--id", "post-1", "--comment-id", "comment-1", ...args,
+    ]);
+  } catch (e) {
+    error = e;
+  }
+  out.mockRestore();
+  err.mockRestore();
+  return { error, stdout, stderr };
+}
+
+function existingComment(content: string, files: { id: string; name: string | null }[] = []): void {
+  mocks.client.getPostComment.mockResolvedValue({
+    result: { id: "comment-1", body: { mimeType: "text/x-markdown", content }, files },
+  });
+}
+
+describe.each(BODY_SOURCES)("post comment edit %s 입력의 첨부 표시 확인", (_source, input) => {
+  const originalIsTTY = process.stdin.isTTY;
+
+  beforeEach(async () => {
+    await useRealBodyGuards();
+    process.stdin.isTTY = false;
+  });
+  afterEach(() => {
+    process.stdin.isTTY = originalIsTTY;
+  });
+
+  it.each([
+    ["CLI 가 올린 이미지", "![a.png](/files/100)"],
+    ["CLI 가 올린 일반 파일", "[a.zip](dooray://org-1/files/100)"],
+  ])("%s 표시를 뺀 본문은 댓글 files 에 없어도 저장하지 않고 종료 코드 3 으로 끝난다", async (_kind, ref) => {
+    existingComment(`설명\n\n${ref}`);
+
+    const { error, stderr } = await runGuardedEdit(await input("설명"));
+
+    expect(error).toMatchObject({ exitCode: 3 });
+    expect(stderr).toContain("/files/100");
+    expect(mocks.client.updatePostComment).not.toHaveBeenCalled();
+  });
+
+  it("댓글 files 에 있는 첨부의 표시를 빼도 한 번만 경고하고 저장하지 않는다", async () => {
+    existingComment("![a.png](/files/100)", [{ id: "100", name: null }]);
+
+    const { error, stderr } = await runGuardedEdit(await input("설명"));
+
+    expect(error).toMatchObject({ exitCode: 3 });
+    expect(stderr).toContain("1개 attachment reference");
+    expect(mocks.client.updatePostComment).not.toHaveBeenCalled();
+  });
+
+  it("--no-confirm 이면 경고를 내고 저장한다", async () => {
+    existingComment("![a.png](/files/100)");
+
+    const { error, stderr } = await runGuardedEdit([...(await input("설명")), "--no-confirm"]);
+
+    expect(error).toBeUndefined();
+    expect(stderr).toContain("/files/100");
+    expect(mocks.client.updatePostComment).toHaveBeenCalledOnce();
+  });
+
+  it("표시를 그대로 둔 본문은 경고 없이 저장한다", async () => {
+    existingComment("![a.png](/files/100)");
+
+    const { error, stderr } = await runGuardedEdit(await input("설명 ![a.png](/files/100)"));
+
+    expect(error).toBeUndefined();
+    expect(stderr).not.toContain("attachment reference");
+    expect(mocks.client.updatePostComment).toHaveBeenCalledOnce();
+  });
+});
+
+describe.each(BODY_SOURCES)("post comment edit %s 입력의 빈 본문 거부", (_source, input) => {
+  beforeEach(useRealBodyGuards);
+
+  it.each([
+    ["빈", ""],
+    ["공백뿐인", " \n\t\n"],
+  ])("%s 본문은 저장하지 않고 종료 코드 3 으로 끝난다", async (_kind, body) => {
+    existingComment("기존 댓글");
+
+    const { error } = await runGuardedEdit(await input(body));
+
+    expect(error).toMatchObject({ exitCode: 3 });
+    expect(mocks.client.updatePostComment).not.toHaveBeenCalled();
+  });
+});
+
+describe("post comment edit 빈 본문 거부의 경계", () => {
+  beforeEach(useRealBodyGuards);
+
+  it("빈 본문에 --mention 을 함께 줘도 멘션만 남긴 댓글로 덮지 않는다", async () => {
+    existingComment("기존 댓글");
+
+    const { error } = await runGuardedEdit(["--body", "", "--mention", "홍길동"]);
+
+    expect(error).toMatchObject({ exitCode: 3 });
+    expect(mocks.client.updatePostComment).not.toHaveBeenCalled();
+  });
+
+  it("편집기를 바꾸지 않고 닫으면 본문이 비어 있어도 변경사항 없음으로 끝난다", async () => {
+    existingComment("");
+    mocks.openInEditor.mockImplementation(async (seed: string) => seed);
+
+    const { error, stdout } = await runGuardedEdit([]);
+
+    expect(error).toBeUndefined();
+    expect(stdout).toContain("변경사항 없음");
+    expect(mocks.client.updatePostComment).not.toHaveBeenCalled();
+  });
+
+  it("본문이 빈 댓글에 --mime-type 만 주면 형식을 바꾼다", async () => {
+    existingComment("");
+
+    const { error } = await runGuardedEdit(["--mime-type", "text/html"]);
+
+    expect(error).toBeUndefined();
+    expect(mocks.client.updatePostComment).toHaveBeenCalledWith(
+      "project-1", "post-1", "comment-1",
+      { body: { mimeType: "text/html", content: "" } },
+    );
   });
 });
 

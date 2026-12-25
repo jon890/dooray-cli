@@ -49,11 +49,15 @@ dooray post comment file download --url "https://example.dooray.com/project/task
 
 1. `dooray post comment get <p> <n> <id> --json | jq -r '.body.content' > current.md`
 2. 파일을 편집한다
-3. `dooray post comment edit <p> <n> <id> --body-file current.md --no-confirm`
+3. `dooray post comment edit <p> <n> <id> --body-file current.md`
 
 주는 본문의 형식이 기존과 다르면 3번에 `--mime-type` 을 함께 준다. 값은 `text/x-markdown` 과 `text/html` 이다.
 
-3번의 `--no-confirm` 은 첨부 보호 확인을 건너뛴다. 본문에서 기존 첨부 markdown 을 지우지 않았을 때만 쓴다.
+새 본문이 비었거나 공백뿐이면 저장하지 않고 종료 코드 3 으로 끝난다.
+
+새 본문에서 기존 첨부 표시(`/files/<id>`)가 빠지면 확인을 받고, TTY 가 아니면 종료 코드 3 으로 중단한다.
+`post comment file upload` 가 본문에 넣은 링크도 확인 대상이다.
+첨부 표시를 일부러 뺄 때만 `--no-confirm` 을 붙인다.
 
 ## 공개 API 의 댓글 첨부 제약
 

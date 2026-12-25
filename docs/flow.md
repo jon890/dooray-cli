@@ -101,7 +101,8 @@ flowchart TD
 - "보낼 내용이 없다" 의 뜻과 종료 코드는 명령마다 다르다. 바뀌지 않았으면 그냥 끝내는 명령도 있고, 빈 본문을 종료 코드 3으로 거부하는 명령도 있다.
 - 어떤 옵션이 편집기를 건너뛰는지는 [본문 형식](../skills/dooray-cli/SKILL.md)과 각 명령 파일이 갖는다.
 - `create` 계열은 편집기를 열지 않는다.
-- `post edit`, `post replace`, `wiki page replace`, `post comment edit` 은 기존 첨부 참조가 사라지면 쓰기 전에 확인한다 (`src/body/attachment-check.ts`). `wiki page edit` 은 확인하지 않는다.
+- `post edit`, `post replace`, `wiki page edit`, `wiki page replace`, `post comment edit` 은 기존 첨부 참조가 사라지면 쓰기 전에 확인한다 (`src/body/attachment-check.ts`). `wiki page comment edit` 은 댓글의 첨부 목록을 확인한 적이 없어 확인하지 않는다.
+- `wiki page edit`, `post comment edit`, `wiki page comment edit` 은 새 본문이 비었거나 공백뿐이면 어느 입력 방법이든 쓰지 않고 종료 코드 3이다. 편집기에서 바꾸지 않고 닫으면 변경 없음으로 끝난다.
 
 ### 삭제 전 확인
 
