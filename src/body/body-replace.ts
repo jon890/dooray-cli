@@ -5,7 +5,17 @@
  * - 현재 본문에서 old 를 공백·줄바꿈까지 정확히 찾아 바꾼다
  * - `--dry-run` 미리보기용으로 바뀌는 줄만 담은 구간(hunk)을 만든다. 출력은 `formatters/body-replace.ts`
  *
- * 왜 별도 명령인지, 유일성 규칙과 왕복의 한계는 ADR-065 가 소유한다.
+ * `edit` 의 옵션이 아니라 별도 명령이다. `edit` 은 옵션 조합으로 대화형과 비대화형이 갈려, `--old`/`--new` 를
+ * 얹으면 `--body` 충돌, 멘션·링크를 적용할 시점, `--dry-run` 의 뜻이 모두 새 규칙이 된다.
+ * "본문 전체를 줄 때는 `edit`, 일부를 고칠 때는 `replace`" 다.
+ * 긴 본문을 전부 받아 다시 보내지 않게 하려는 명령이다.
+ *
+ * 정규식 치환은 두지 않는다. 특수문자를 이스케이프해야 해 정확 일치보다 실수가 잦다.
+ * 2건 이상이면 첫 번째만 바꾸지 않고 거부한다. 뜻하지 않은 곳이 바뀌어도 알아채기 어렵다.
+ *
+ * 내부적으로는 현재 본문을 읽고 바꿔 전체를 다시 보낸다. GET 과 PUT 사이의 다른 수정은 덮어쓴다.
+ * 첨부 누락 확인을 기다리는 동안 그 구간이 길어진다. PUT 직전에 다시 GET 해 비교해도 창이 남고 호출만 는다.
+ * 서버의 조건부 갱신은 쓸 수 없다(`docs/api/body-format.md`).
  */
 import { readTextInput, type TextInputBehavior } from "./body-input.js";
 import { DoorayCliError } from "@/utils/errors.js";
@@ -169,6 +179,8 @@ export function applyReplace(
   const occurrences = findOccurrences(content, oldText);
   if (occurrences.length === 0) {
     // 일치 규칙은 정확 일치 그대로 두고, 줄바꿈 형식이나 유니코드 정규화 형식이 다를 가능성만 알린다.
+    // 줄바꿈이나 정규화를 무시해 비교하면 PUT 할 본문의 줄바꿈·정규화 형식을 새로 정해야 하고,
+    // CRLF 본문은 표본에 없어 그 규칙을 검증할 수 없었다. 두 안내는 함께 나올 수 있다.
     const crlfHint = content.includes("\r\n") && !oldText.includes("\r")
       ? "\n  본문의 줄바꿈이 CRLF(\\r\\n)입니다. old 의 줄바꿈이 LF(\\n)면 여러 줄 old 는 일치하지 않습니다."
       : "";

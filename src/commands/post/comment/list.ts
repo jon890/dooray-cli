@@ -156,7 +156,7 @@ export const commentListCommand = new Command("list")
     }
 
     if (!globalOpts.json) {
-      // table/quiet 출력일 때만 enrich (--json은 raw 유지 — ADR-021)
+      // table/quiet 출력일 때만 enrich (--json은 외부 도구 호환을 위해 raw 유지)
       let nameMap = new Map<string, string>();
       try {
         nameMap = await buildMemberNameMap(client, projectId);

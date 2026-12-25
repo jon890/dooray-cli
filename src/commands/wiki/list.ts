@@ -9,6 +9,15 @@ import type { OutputOptions } from "../../formatters/table.js";
 import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
 
+/**
+ * `wiki list --search` 는 위키를 이름으로 찾는 경로다.
+ *
+ * - `GET wiki/v1/wikis` 는 `page`·`size` 만 받아 이름 검색을 서버에 맡길 수 없다. 전체를 `size 100` 으로 순회해
+ *   CLI 에서 거른다. 한 페이지 안에서만 거르면 찾으려고 페이지를 넘기던 문제가 남는다. 호출 수는 위키 수 / 100 이다.
+ * - 대소문자를 구분하지 않는다. 대소문자를 잘못 가정해 놓치는 실패가 있었다. 검색 대상에 project 코드는 넣지 않는다.
+ * - 위키 캐시는 읽지 않는다. 그 캐시는 home 페이지 ID 용(24시간)이고, 목록에는 방금 만든 위키가 보여야 한다.
+ * - 표의 Project 열은 다음 명령(`wiki pages`, `wiki tree`)에 넣을 값이다. `--json` 에는 코드를 더하지 않는다.
+ */
 export const wikiListCommand = new Command("list")
   .description("위키 목록 조회")
   .option("--page <number>", "페이지 번호", "0")

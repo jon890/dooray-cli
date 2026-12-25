@@ -105,7 +105,7 @@ export interface MilestoneListResponse {
 
 export interface MemberGroup {
   id: string;
-  code?: string;  // optional — 실제 API 응답에서 누락 케이스 존재 (ADR-028)
+  code?: string;  // optional — 개별 그룹에서 빠질 수 있다. 빠진 그룹은 id 로만 지정한다
   project: ProjectInfo;
   createdAt: string;
   updatedAt: string;
@@ -113,7 +113,7 @@ export interface MemberGroup {
 
 export interface MemberGroupListResponse {
   header: DoorayApiHeader;
-  // Dooray API 가 nested array (`[[g1, g2]]`) 로 반환 — 평면 / 중첩 둘 다 허용 (ADR-028).
+  // Dooray API 가 nested array (`[[g1, g2]]`) 로 반환 (2026-05-22 실측, 공식 문서는 평면) — 둘 다 허용.
   // 호출자 (`fetchAllMemberGroups`) 가 `.flat()` 로 정규화 — `.flat()` 시그니처가 union 의
   // 양쪽 case 를 흡수하므로 추가 단언 불필요.
   result: MemberGroup[] | MemberGroup[][];

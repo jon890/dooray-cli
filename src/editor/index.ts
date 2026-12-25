@@ -1,3 +1,9 @@
+/**
+ * `post edit`, `wiki page edit` 와 댓글 명령이 쓰는 `$EDITOR` 편집.
+ *
+ * 긴 마크다운은 옵션 값으로 넣기 어렵고, 파일로 고치려면 조회, 저장, 수정, 재실행을 거쳐야 한다.
+ * 편집기를 열면 `git commit` 처럼 명령 하나로 끝난다. 업무와 위키는 메타데이터를 YAML frontmatter 로 함께 고친다.
+ */
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import tmp from "tmp";
@@ -76,6 +82,10 @@ function memberIdToName(
   return member?.name ?? memberId;
 }
 
+/**
+ * `to`·`cc` 에는 멤버와 이메일 사용자만 담고 그룹은 담지 않는다.
+ * `post edit` 은 저장할 때 이 목록을 멤버로 풀어 참여자를 통째로 바꿔 보내므로 그룹 참여자는 빠진다.
+ */
 export function serializePostFrontmatter(
   post: PostDetail,
   members: CachedMember[],

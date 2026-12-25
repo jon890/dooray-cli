@@ -83,7 +83,13 @@ export const postCreateCommand = new Command("create")
     startSpinner("업무 생성 중...");
     const projectId = await resolveProject(client, project);
 
-    // 템플릿 조회 + 사용자 옵션 override (ADR-027)
+    // 템플릿 조회 + 사용자 옵션 override.
+    // - `interpolation=true` 로 받아 `${year}` 같은 시스템 매크로를 서버가 치환하게 한다(자동화가 매번 직접 바꾸지 않게).
+    //   `GET .../templates` 와 이 파라미터는 2026-05-11 에 확인했다.
+    // - 사용자가 준 옵션이 항목별로 템플릿 값을 대신한다. 둘을 합치지 않는다.
+    //   단 `--to-group`·`--cc-group` 은 템플릿의 담당자·참조자 뒤에 더한다.
+    // - 사용자 정의 변수(`--field key=value`)는 지원하지 않는다. 미정의 변수·이스케이프·타입 처리가 복잡하다.
+    // - `post edit --template` 은 두지 않는다. 기존 본문을 덮을지 합칠지 뜻이 분명하지 않다.
     let templateDetail: TemplateDetail | null = null;
     if (opts.template) {
       try {
@@ -116,7 +122,7 @@ export const postCreateCommand = new Command("create")
       stopSpinner(false);
       throw e;
     }
-    // 업무 링크 검사는 사용자가 쓴 본문만 본다. 템플릿 본문은 사용자가 조립하지 않았다 (ADR-085).
+    // 업무 링크 검사는 사용자가 쓴 본문만 본다. 템플릿 본문은 사용자가 조립하지 않았다.
     const userBodyGiven = bodyContent.length > 0;
     if (!bodyContent && templateDetail?.body) {
       bodyContent = templateDetail.body.content;
@@ -230,6 +236,8 @@ export const postCreateCommand = new Command("create")
     });
     stopSpinner(true, "업무 생성 완료");
 
+    // 생성 요청에는 워크플로우 필드가 없어 만든 뒤 따로 설정한다. 여기서 실패로 끝내면
+    // 사용자가 다시 실행해 업무가 두 번 만들어지므로 경고만 하고 종료 코드 0 을 지킨다.
     if (opts.workflow) {
       try {
         const workflowId = await resolveWorkflow(client, projectId, opts.workflow);

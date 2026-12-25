@@ -190,7 +190,7 @@ export function createWikiWeb(context: WebContext): WikiClient {
 
     async uploadWikiPageFile(wikiId, pageId, filePath, type) {
       const buffer = await readFile(filePath);
-      // ADR-029: type 필드를 file 필드보다 먼저 append (Dooray 서버 순서 의존)
+      // 공개 API 와 같은 순서로 `type` 을 `file` 보다 먼저 append 한다.
       const form = new FormData();
       form.append("type", type);
       const fileName = basename(filePath);
@@ -205,7 +205,7 @@ export function createWikiWeb(context: WebContext): WikiClient {
 
     async downloadWikiPageFile(wikiId, pageId, fileId, knownName) {
       const listName = await pageFileName(wikiId, pageId, fileId);
-      // 경로는 응답의 downloadUrl 문자열이 아니라 fileId 로 만든다(ADR-067).
+      // 경로는 응답의 downloadUrl 문자열이 아니라 fileId 로 만든다.
       const response = await http.requestBytes(apiPath`page-files/${fileId}`);
       const disposition = response.headers.get("content-disposition");
       const fileName = parseContentDispositionFileName(disposition) ?? fallbackFileName(fileId, knownName ?? listName, disposition);

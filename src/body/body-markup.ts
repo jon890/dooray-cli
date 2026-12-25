@@ -1,8 +1,13 @@
 /**
- * 본문 형식(`mimeType`)별 링크 문법과 지원 판정 (ADR-055).
+ * 본문 형식(`mimeType`)별 링크 문법과 지원 판정.
  *
  * `mention.ts` 와 `task-link.ts` 와 `comment-files.ts` 가 이 모듈을 쓴다.
  * 세 파일이 같은 판정을 따로 가지면 갈라지므로 여기 한곳에 둔다.
+ *
+ * 본문에 링크를 넣는 경로는 그 본문의 `mimeType` 에 맞는 문법을 쓴다. 마크다운 링크를 `text/html` 본문에
+ * 붙이면 원문 그대로 남아 멘션 알림도 가지 않고 첨부에도 닿지 않는다.
+ * 다음 대안은 쓰지 않는다. 경고만 내고 넣기(깨진 문자열이 남는다), HTML 이면 무조건 거절(표기가 확인되면
+ * 열어야 한다), 본문을 마크다운으로 변환(표 서식이 깨진다), 본문 내용으로 형식 추측(응답이 이미 알려 준다).
  */
 
 import { HTML_MIME, MARKDOWN_MIME } from "./body-input.js";
@@ -26,10 +31,10 @@ const KIND_LABEL: Record<BodyMarkupKind, string> = {
  * 공식 API 문서는 본문 `mimeType` 이 받는 값만 정의하고 네 종류의 표기는
  * 어느 형식에서도 정의하지 않는다. 확인되지 않은 표기를 추측해 넣으면
  * 링크로 렌더링되지 않는 문자열이 본문에 남고 그 사실이 출력에 드러나지 않아,
- * ADR-055 는 그런 조합을 거절하기로 정했다.
+ * 그런 조합은 종료 코드 3 으로 거절한다.
  *
  * 나중에 표기를 확인하면 여기에 종류를 더하고 `buildLink` 의 HTML 분기를 만든다.
- * ADR-055 의 실측 표가 이 목록의 단일 소스다.
+ * 2026-09 실측(이슈 173)과 다시 확인하는 방법은 `docs/api/body-format.md` 에 있다.
  */
 const HTML_SUPPORTED_KINDS: readonly BodyMarkupKind[] = [];
 

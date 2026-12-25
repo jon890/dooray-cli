@@ -106,8 +106,8 @@ export interface WikiPageFile {
   size: number;
   /**
    * 공식 문서 안에서 서술이 갈린다. `GET /wiki/v1/wikis/{wiki-id}/pages/{page-id}` 응답 예시의 `files[]`·`images[]` 는 `id`·`name`·`size` 만 보이고,
-   * `GET /wiki/v1/pages/{page-id}` 예시와 「Attach Files」·「Files」 절은 `$.result.files[].attachFileId` 를 말한다(2026-11-14 확인, ADR-046).
-   * 인라인 이미지(`images`)에 붙어 왔고, 본문 참조 `/wikis/<n>/files/<id>` 의 id 는 `id` 가 아니라 이 값이었다 (ADR-065).
+   * `GET /wiki/v1/pages/{page-id}` 예시와 「Attach Files」·「Files」 절은 `$.result.files[].attachFileId` 를 말한다(2026-11-14 확인).
+   * 인라인 이미지(`images`)에 붙어 왔고, 본문 참조 `/wikis/<n>/files/<id>` 의 id 는 `id` 가 아니라 이 값이었다(2026-10-01 실측).
    * 첨부 참조 누락 확인에만 쓰며, 없으면 `id` 만으로 확인한다.
    */
   attachFileId?: string;

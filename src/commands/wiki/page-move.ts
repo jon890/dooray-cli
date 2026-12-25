@@ -76,6 +76,13 @@ export function describeOrderChange(beforePageId?: string): string | null {
   return `형제 페이지(${beforePageId}) 바로 뒤로 정렬되었습니다.\n`;
 }
 
+/**
+ * `wiki page edit --parent` 로 합치지 않고 별도 명령으로 둔다. 이동은 다른 endpoint 이고 실패 지점이 따로다.
+ * `post edit --parent` 처럼 두 작업을 한 명령에 담으면 부분 실패 경고가 필요해진다.
+ * 지우고 다시 만드는 대신 옮기면 첨부, 인라인 이미지, 댓글, 페이지 ID 가 남는다.
+ * 삭제와 달리 같은 명령으로 되돌릴 수 있어 확인 절차를 두지 않고, 하위가 함께 움직였는지를 출력으로 알린다.
+ * `--parent` 는 공식 스펙에서 필수라, 정렬만 바꾸는 사용을 열지 않는다.
+ */
 export const wikiPageMoveCommand = new Command("move")
   .description("위키 페이지 이동 (부모 변경, 정렬 변경, 위키 간 이동)")
   .argument("[arg1]", "프로젝트 코드, Dooray Wiki URL, 또는 (`--id`/`--url` 모드일 때) 미사용")

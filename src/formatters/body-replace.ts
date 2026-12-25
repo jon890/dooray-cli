@@ -1,7 +1,8 @@
 /**
  * `post replace` 와 `wiki page replace` 의 `--dry-run` 출력.
  *
- * 바뀌는 줄만 diff 형식으로 보인다. 본문 전체는 내지 않고, 긴 줄은 바뀐 곳 주변만 남긴다 (ADR-065).
+ * 바뀌는 줄만 diff 형식으로 보인다. 본문 전체는 내지 않고, 긴 줄은 바뀐 곳 주변만 남긴다.
+ * 전체를 내면 바뀐 곳을 찾기 어렵고 일부만 다루려는 명령의 목적과 어긋난다. 전체는 치환 후 `get --json` 으로 본다.
  */
 import type { ReplaceHunk, ReplaceResult } from "@/body/body-replace.js";
 import { sanitizeMultilineForTerminal } from "../utils/sanitize.js";
@@ -45,7 +46,8 @@ function commonSuffixLength(a: string, b: string, limit: number): number {
 }
 
 /**
- * 줄바꿈 없는 긴 본문이면 hunk 가 본문 전체라 미리보기가 본문을 두 번 낸다.
+ * 줄바꿈 없는 긴 본문이면 hunk 가 본문 전체라 미리보기가 본문을 두 번 낸다
+ * (5,010자 한 줄이면 출력이 10,042자였다).
  * before 와 after 의 공통 접두·접미 가운데 바뀐 곳과 같은 줄에 있는 부분만,
  * 바뀐 곳 앞뒤 CONTEXT 자를 남기고 `...` 로 줄인다.
  *
@@ -54,7 +56,7 @@ function commonSuffixLength(a: string, b: string, limit: number): number {
  * - 두 변경 사이(공통 접두·접미 바깥)는 자르지 않는다
  * - 서로게이트 쌍 가운데를 자르지 않는다
  *
- * `--json` 의 hunks 는 줄이지 않는다. 표시용 규칙이다 (ADR-065).
+ * `--json` 의 hunks 는 줄이지 않는다. 표시용 규칙이고, 잘린 조각을 다음 `--old` 로 쓰면 0건이 된다.
  */
 export function abbreviateHunk(h: ReplaceHunk): { before: string; after: string } {
   const { before, after } = h;

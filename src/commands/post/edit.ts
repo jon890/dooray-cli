@@ -135,7 +135,7 @@ export const postEditCommand = new Command("edit")
     if (nonInteractive) {
       // Non-interactive mode: apply only specified changes
       // 본문 형식이 그 마크업을 받지 못하면 여기서 멈춘다. 멤버·업무 해석은
-      // API 왕복이라, 거절할 호출에 왕복을 쓰지 않으려면 판정이 먼저다 (ADR-055).
+      // API 왕복이라, 거절할 호출에 왕복을 쓰지 않으려면 판정이 먼저다.
       const requireMarkup = (kind: BodyMarkupKind): void => {
         const check = checkMarkupSupport(bodyMimeType, kind);
         if (!check.supported) throw new DoorayCliError(check.message, EXIT_PARAM_ERROR);
@@ -145,7 +145,7 @@ export const postEditCommand = new Command("edit")
       if (linkInputs.length > 0) requireMarkup("task-link");
 
       let newBody = await readBodyInputOrNull(opts);
-      // 업무 링크 검사는 새로 쓴 본문만 본다. 기존 본문에 링크만 붙일 때 옛 본문 때문에 멈추지 않게 한다 (ADR-085).
+      // 업무 링크 검사는 새로 쓴 본문만 본다. 기존 본문에 링크만 붙일 때 옛 본문 때문에 멈추지 않게 한다.
       const bodyWritten = newBody != null;
 
       if (newBody != null && !opts.dryRun) {

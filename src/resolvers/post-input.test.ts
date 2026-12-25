@@ -192,7 +192,7 @@ describe("classifyPostInputToken", () => {
   });
 });
 
-// ADR-044 — positional 두 번째가 postId 일 때 완성 명령 안내
+// positional 두 번째가 postId 일 때 완성 명령 안내
 describe("resolvePostInput 완성 명령 안내", () => {
   const POST_ID = "1234567890123456789";
 

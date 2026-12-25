@@ -85,7 +85,7 @@ export const commentEditCommand = new Command("edit")
     // 반복해서 부르면 한 곳을 고칠 때 다른 곳이 어긋난다.
     const bodyMimeType = resolveBodyMimeType(comment.body.mimeType, opts.mimeType);
 
-    // 본문 형식이 그 마크업을 받지 못하면 멤버·업무를 해석하기 전에 멈춘다 (ADR-055).
+    // 본문 형식이 그 마크업을 받지 못하면 멤버·업무를 해석하기 전에 멈춘다.
     const requireMarkup = (kind: BodyMarkupKind): void => {
       const check = checkMarkupSupport(bodyMimeType, kind);
       if (!check.supported) throw new DoorayCliError(check.message, EXIT_PARAM_ERROR);
@@ -116,7 +116,7 @@ export const commentEditCommand = new Command("edit")
     }
 
     let edited = await readBodyInputOrNull(opts);
-    // --mime-type 단독이면 기존 본문을 다시 보낼 뿐이라 업무 링크 검사를 하지 않는다 (ADR-085).
+    // --mime-type 단독이면 기존 본문을 다시 보낼 뿐이라 업무 링크 검사를 하지 않는다.
     const bodyWritten = edited != null || opts.mimeType == null;
     warnUnconvertedBody(comment.body.mimeType, opts.mimeType, edited != null);
 

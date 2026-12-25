@@ -3,7 +3,8 @@
  *
  * 본문 전체를 주지 않고 바꿀 구간만 준다. 내부적으로는 현재 본문을 GET 해 치환한 뒤
  * 전체를 PUT 하며, 제목·우선순위·마감·참여자·본문 형식은 `post edit` 과 같게 보존한다.
- * 별도 명령으로 둔 이유와 왕복의 한계는 ADR-065 가 소유한다.
+ * `tagIds` 는 빼서 서버가 태그를 유지하게 한다. `--mime-type` 은 두지 않는다. 일부만 바꾸는 명령이 본문 전체의
+ * 형식을 바꾸면 나머지가 깨진다. 별도 명령으로 둔 이유와 왕복의 한계는 `body/body-replace.ts` 의 머리 주석에 있다.
  */
 import { Command } from "commander";
 import { getConfigOrThrow } from "../../config/store.js";

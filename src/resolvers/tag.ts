@@ -47,7 +47,7 @@ export interface TagNameResult {
  * 업무 응답의 태그에 프로젝트 태그 캐시의 이름을 붙인다. 찾지 못한 id 는 missing 에 담는다.
  *
  * 찾지 못했을 때 던지지 않는 이유는 호출부마다 처리가 갈리기 때문이다.
- * 일반 출력은 `(이름 없음)` 으로 내고 끝내지만 `--with-tag-names` 는 실패로 끝낸다 (ADR-056).
+ * 일반 출력은 `(이름 없음)` 으로 내고 끝내지만 `--with-tag-names` 는 실패로 끝낸다.
  */
 export async function attachTagNames(
   client: ProjectClient,
@@ -91,6 +91,9 @@ function buildMandatoryHint(allTags: CachedTag[], missingGroupIds: string[]): st
 /**
  * 태그 입력 없이 post create 시 mandatory 그룹 존재 여부를 사전 검증.
  * mandatory 그룹이 있으면 후보 태그를 포함한 에러를 throw.
+ *
+ * 서버의 `USER_INVALID_TAG_MANDATORY_PREFIX` 오류는 어느 그룹이 빠졌는지 알려 주지 않아
+ * CLI 가 먼저 검사하고 그룹과 후보를 보여 준다.
  */
 export async function validateMandatoryTags(
   client: ProjectClient,
@@ -117,6 +120,9 @@ export async function validateMandatoryTags(
 /**
  * 입력된 태그 이름들을 CachedTag로 lookup하고 mandatory/selectOne 정책을 검증.
  * 반환값은 tagIds (post create body용).
+ *
+ * 이름으로만 찾고 ID 직접 입력은 받지 않는다. 자릿수로 ID 인지 추측하는 분기도 두지 않는다.
+ * ID 형식이 바뀌면 깨지고, ID 를 직접 쓰는 흐름은 거의 없다.
  */
 export async function resolveTags(
   client: ProjectClient,
@@ -269,7 +275,7 @@ export interface ResolvedTagGroup {
 /**
  * 태그 그룹 이름을 groupId 로 바꾼다.
  * 그룹 목록을 주는 API 경로가 없어 태그 목록에서 파생하므로,
- * 태그가 하나도 없는 그룹은 찾을 수 없다 (ADR-041).
+ * 태그가 하나도 없는 그룹은 찾을 수 없다.
  */
 export async function resolveTagGroup(
   client: ProjectClient,

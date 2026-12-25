@@ -33,7 +33,8 @@ export async function resolveWiki(
   client: ProjectClient & WikiClient,
   projectCode: string,
 ): Promise<string> {
-  // resolveProject 가 공용 목록을 채우고, 거기서 못 찾으면 private 목록도 채운다 (ADR-054)
+  // resolveProject 가 공용 목록을 채우고, 거기서 못 찾으면 private 목록도 채운다.
+  // 공용 캐시만 보면 개인 프로젝트는 위키가 있어도 "위키가 없습니다" 로 끝난다.
   const projectId = await resolveProject(client, projectCode);
 
   const matches = (p: CachedProject) =>
@@ -43,13 +44,16 @@ export async function resolveWiki(
   const privateEntry = await getPrivateProjects();
   let project = [...(publicEntry?.data ?? []), ...(privateEntry?.data ?? [])].find(matches);
 
-  // 입력이 15자리 이상 numeric 이면 resolveProject 가 캐시를 거치지 않고 그대로 돌려준다 (ADR-030).
-  // 그 경로에서는 private 캐시가 비어 있을 수 있으므로 여기서 받아 채우고 다시 찾는다 (ADR-054).
+  // 입력이 15자리 이상 numeric 이면 resolveProject 가 캐시를 거치지 않고 그대로 돌려준다.
+  // 그 경로에서는 private 캐시가 비어 있을 수 있으므로 여기서 받아 채우고 다시 찾는다.
+  // 이 함수가 wikiId 를 직접 받게 하지 않는다. 15자리 이상 숫자가 projectId 인지 wikiId 인지 가릴 수 없다.
   if (!project) {
     project = (await ensurePrivateProjects(client)).find(matches);
   }
 
   if (!project?.wikiId) {
+    // 위키 본문 링크의 orgId 를 project 자리에 넣는 실수가 여기로 온다. 그 링크에는 wikiId 가 없어
+    // `--url` 입력으로도 받을 수 없으므로 안내로 알린다.
     const orgIdHint = PROJECT_ID_RE.test(projectCode)
       ? "\n  위키 본문의 페이지 링크는 dooray://<orgId>/pages/<pageId> 형태이고, 앞 숫자는 orgId 입니다.\n" +
         "  orgId 는 project 도 위키 ID 도 아니므로 project 자리에 넣을 수 없습니다.\n" +

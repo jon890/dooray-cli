@@ -93,7 +93,7 @@ const linkDeleteCommand = new Command("delete")
   .action(async (first: string, second: string, third: string | undefined, opts: { private?: boolean; yes?: boolean }) => {
     const { target, fileId } = third ? { target: first, fileId: second } : { target: undefined, fileId: first };
     const linkId = third ?? second;
-    // 확인을 먼저 받는다. non-TTY 에서 -y 가 없으면 설정을 읽기 전에 종료 코드 3 이다(ADR-036).
+    // 확인을 먼저 받는다. non-TTY 에서 -y 가 없으면 설정을 읽기 전에 종료 코드 3 이다.
     const confirmed = await authorizeDeletion(!!opts.yes, !!process.stdin.isTTY,
       () => promptDeletion(`공유 링크 ${sanitizeForTerminal(linkId)} 를 지울까요? 지운 링크는 되살릴 수 없습니다.`));
     if (!confirmed) {

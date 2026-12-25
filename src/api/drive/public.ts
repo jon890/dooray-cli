@@ -197,7 +197,7 @@ export function createDrivePublic(http: PublicHttp): DriveClient {
       });
       await readResult(response, "공유 링크 삭제");
     },
-    // 공식 API 에 사람별 공유 경로가 없고, 공개 API 방식의 비공식 쓰기는 ADR-062 가 막는다.
+    // 공식 API 에 사람별 공유 경로가 없고, 공개 API 방식의 비공식 쓰기는 `CLAUDE.md` 의 정책이 막는다.
     async getDriveFileShares() {
       throw new DoorayCliError(DRIVE_SHARE_WEB_ONLY_MESSAGE, EXIT_PARAM_ERROR);
     },

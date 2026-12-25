@@ -93,7 +93,7 @@ describe("BODY_MIME_TYPES", () => {
 
 /**
  * `--body`/`--body-file` 은 `replace` 의 old·new 와 같은 `readTextInput` 을 쓰지만 BOM·끝 줄바꿈을 떼지 않고
- * 없는 파일도 raw 오류 그대로 낸다. `post create`·`wiki page create`·`mail send` 등의 본문이 달라지지 않게 고정한다 (ADR-065).
+ * 없는 파일도 raw 오류 그대로 낸다. `post create`·`wiki page create`·`mail send` 등의 본문이 달라지지 않게 고정한다.
  */
 describe("readBodyInput 의 종전 동작", () => {
   let dir: string;

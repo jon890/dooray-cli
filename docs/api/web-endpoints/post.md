@@ -93,7 +93,7 @@
 | 내가 달지 않은 이름을 뗀다 | -100200 | 요청한 내용에 오류가 있습니다. |
 
 - 지운 댓글은 같은 ID 로 조회하면 `type: event` 로 남는다. CLI 는 `type` 이 `comment` 가 아니면 쓰기 전에 종료 코드 3 으로 멈춘다.
-- 공개 API 방식에서는 쓰지 않는다. 공식 문서에 없는 쓰기 경로라 [ADR-062](../../adr/062-undocumented-endpoint-policy.md) 가 막는다. 웹 방식의 쓰기 허용은 [ADR-081](../../adr/081-web-session-auth.md) 을 따른다.
+- 공개 API 방식에서는 쓰지 않는다. 공식 문서에 없는 쓰기 경로라 `CLAUDE.md` 「공식 문서에 없는 endpoint」 정책이 막는다. 웹 방식의 쓰기 허용은 [ADR-081](../../adr/081-web-session-auth.md) 을 따른다.
 
 ## 요청 변환과 지원 범위
 

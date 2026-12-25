@@ -28,6 +28,8 @@ export function normalizeTagColor(input: string | undefined): string {
   return stripped.toLowerCase();
 }
 
+// 이름은 한 번에 하나만 받는다. API 가 단건이라 여러 개를 받으면 중간 실패 때 어디까지 만들었는지 따로 알려야 한다.
+// 색은 필수가 아니다. 필수면 자동화 스크립트가 매번 색을 골라야 한다.
 export const projectTagsCreateCommand = new Command("create")
   .description("프로젝트 태그 생성")
   .argument("<project>", "프로젝트 코드 또는 ID")

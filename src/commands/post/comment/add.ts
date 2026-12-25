@@ -50,7 +50,9 @@ export const commentAddCommand = new Command("add")
       bodyContent = await openInEditor("");
     }
 
-    // --body, --body-file, $EDITOR 어느 경로든 API 호출 전에 빈 본문을 거부한다 (ADR-068)
+    // --body, --body-file, $EDITOR 어느 경로든 API 호출 전에 빈 본문을 거부한다(`--mention`·`--link-task` 합성 전).
+    // 진단용으로 `--body-file /dev/null` 을 주자 빈 댓글이 등록되어 지워야 했다. 빈 댓글을 만드는 옵션은 두지 않는다.
+    // `$EDITOR` 경로도 종료 코드 3 이다.
     if (!bodyContent.trim()) {
       throw new DoorayCliError(
         "댓글 본문이 비어 있습니다. 빈 댓글은 등록하지 않습니다.",

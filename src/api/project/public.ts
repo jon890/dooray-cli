@@ -56,6 +56,9 @@ export function createProjectPublic(http: PublicHttp): ProjectClient {
       }
     },
 
+    // 공식 문서의 태그 경로는 생성, 목록, 단건 조회, `PUT tag-groups/{id}`(mandatory·selectOne) 넷뿐이다.
+    // 태그 수정·삭제와 그룹 이름 변경은 없다. 문서에 없는 `PUT`·`DELETE .../tags/{id}` 는 동작을 확인하지 않았다.
+    // 삭제가 안 되면 시험용 태그가 상용 프로젝트에 남는다. 단건 조회는 목록이 같은 필드를 주므로 구현하지 않는다.
     async createProjectTag(projectId: string, body: CreateTagRequest): Promise<CreateTagApiResponse> {
       try {
         return await http.api
