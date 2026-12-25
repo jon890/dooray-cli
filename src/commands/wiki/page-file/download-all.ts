@@ -66,7 +66,7 @@ export const wikiPageFileDownloadAllCommand = new Command("download-all")
     for (const f of allFiles) {
       try {
         const { buffer, fileName } = await client.downloadWikiPageFile(wikiId, pageId, f.id, f.name);
-        // 클라이언트가 이미 basename·NFC 로 정리한 이름이다 (ADR-067)
+        // 클라이언트가 이미 정리한 저장 이름이다. decodeURIComponent 나 basename 을 다시 적용하지 않는다.
         const safeName = fileName;
         const outputPath = join(opts.output, safeName);
         await writeFile(outputPath, Buffer.from(buffer));
@@ -83,7 +83,6 @@ export const wikiPageFileDownloadAllCommand = new Command("download-all")
       }
     }
 
-    // ADR-031: --json / --quiet / plain 최종 출력
     emitDownloadAllResult(globalOpts, { count: allFiles.length, succeeded, failed });
 
     // 부분 실패 시 exit 1 (process.exit 대신 exitCode — 비동기 flush 보장)

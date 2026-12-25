@@ -61,7 +61,6 @@ export const downloadCommentFileCommand = new Command("download")
       );
       stopSpinner(true, "다운로드 완료");
 
-      // ADR-031: --json / --quiet / plain 3 모드 분기
       emitDownloadResult(globalOpts, { outputPath, fileName: basename(outputPath), size: buffer.byteLength });
     } catch (e) {
       stopSpinner(false);

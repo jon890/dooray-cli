@@ -1,5 +1,6 @@
-// 단일 파일 다운로드의 저장 경로 결정 (ADR-067).
-// 디렉터리 옵션(-o/--output, --out)과 --output-file 을 함께 주면 --output-file 이 이긴다.
+// 단일 파일 다운로드의 저장 경로 결정. `--output-file` 은 파일 하나를 받는 명령에만 두고 download-all 에는 두지 않는다.
+// 디렉터리 옵션의 뜻을 파일 경로로 바꾸지 않고 옵션을 따로 둔다. 바꾸면 기존 호출이 깨진다.
+// 디렉터리 옵션(-o/--output, --out)과 --output-file 을 함께 주면 --output-file 이 이긴다. 같은 이름의 파일은 덮어쓴다.
 import type { Command } from "commander";
 import { mkdir, stat, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";

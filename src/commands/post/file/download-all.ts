@@ -1,3 +1,11 @@
+/**
+ * 첨부 목록과 본문에 삽입된 파일을 기본으로 함께 받는다.
+ * 본문에 이미지를 붙여 넣은 업무(결함 재현 화면 등)는 첨부 목록이 비어 있어, 목록만 보면 파일이 있는데도
+ * `첨부파일이 없습니다` 로 끝나고 증거를 모으는 자동화는 놓친 사실도 모른다.
+ * 사용자는 첨부와 본문 파일을 구별하지 않고 그 업무의 파일을 다 받으려 한다. 그래서 `--include-inline` 선택 옵션이나
+ * 별도 명령으로 나누지 않고, 본문을 빼는 쪽에 `--no-inline` 을 둔다.
+ * `--no-inline` 은 제외한 본문 참조 수를 알리지 않는다. 세려면 본문을 받아야 해 옵션이 아끼는 왕복이 되살아난다.
+ */
 import { Command } from "commander";
 import { writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -33,7 +41,7 @@ export const fileDownloadAllCommand = new Command("download-all")
     });
     const res = await client.getPostFiles(projectId, postId);
 
-    // ADR-057: 첨부 목록과 본문의 /files/<id> 참조를 합쳐 대상으로 삼는다.
+    // 첨부 목록과 본문의 /files/<id> 참조를 합쳐 대상으로 삼는다.
     // --no-inline 을 준 호출에는 상세 조회 왕복을 더하지 않는다.
     const targets: { id: string; name?: string }[] = res.result.map((f) => ({
       id: f.id,
@@ -84,7 +92,7 @@ export const fileDownloadAllCommand = new Command("download-all")
     for (const file of targets) {
       try {
         const { buffer, fileName } = await client.downloadPostFile(projectId, postId, file.id, file.name);
-        // 클라이언트가 이미 basename·NFC 로 정리한 이름이다 (ADR-067)
+        // 클라이언트가 이미 정리한 저장 이름이다. decodeURIComponent 나 basename 을 다시 적용하지 않는다.
         const safeName = fileName;
         const outputPath = join(opts.output, safeName);
         await writeFile(outputPath, Buffer.from(buffer));
@@ -102,7 +110,6 @@ export const fileDownloadAllCommand = new Command("download-all")
       }
     }
 
-    // ADR-031: --json / --quiet / plain 최종 출력
     emitDownloadAllResult(globalOpts, { count: targets.length, succeeded, failed });
 
     // 부분 실패 시 exit 1 (process.exit 대신 exitCode — 비동기 flush 보장)

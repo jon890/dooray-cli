@@ -72,6 +72,8 @@ export const fileUploadCommand = new Command("upload")
     const res = await client.uploadPostFile(projectId, postId, filePath);
     stopSpinner(true, "업로드 완료");
 
+    // `--json` 은 서버 응답 원형이다. 업무 파일 업로드는 `{ "id": ... }` 하나만 내려주고(Issue #173, 2026-09),
+    // 위키 업로드는 여러 필드를 준다. 필드를 맞추려고 업로드 뒤에 목록을 다시 조회하지 않는다.
     if (globalOpts.json) {
       printJson(res.result);
     } else if (globalOpts.quiet) {

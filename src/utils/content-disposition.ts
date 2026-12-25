@@ -1,5 +1,21 @@
-// Content-Disposition 헤더에서 저장 파일명을 뽑는 순수 함수 모음 (ADR-067).
-// Node fetch 는 헤더 바이트를 Latin-1 로 읽으므로, 서버가 UTF-8 바이트를 그대로 실으면 mojibake 가 된다.
+// 첨부 다운로드의 저장 이름을 정하는 순수 함수 모음이다. 업무·댓글·위키 첨부가 여기 한 곳을 쓴다.
+// 다운로드 메서드가 돌려주는 fileName 은 이미 정리된 이름이라, 호출자는 decodeURIComponent 나 basename 을 다시 적용하지 않는다.
+//
+// Node fetch(undici)는 헤더 바이트를 Latin-1 로 읽으므로, 서버가 UTF-8 바이트를 그대로 실으면 mojibake 가 된다
+// (로컬 서버로 재현해 확인했다). 업무 첨부는 이름이 깨진 채 저장됐고, 위키는 NFD 자모가 encoded-word 로 실려 와
+// 디코딩 없이 파일명으로 쓰면 `ENAMETOOLONG` 이 났다.
+//
+// 디코딩 순서:
+// 1. `filename*`(RFC 5987)을 먼저 쓴다. 없거나 풀지 못하면 `filename` 을 읽는다. 따옴표 안의 `;` 는 이름의 일부다.
+// 2. `filename` 은 RFC 2047 encoded-word 를 풀고(인접한 단어 사이 공백은 버린다) 퍼센트 인코딩을 푼다.
+// 3. 모든 문자가 Latin-1 범위이고 되돌린 바이트가 유효한 UTF-8 일 때만 mojibake 를 복원한다.
+//    무조건 되돌리면 진짜 Latin-1 이름(`café`)이 깨진다.
+// 4. NFC 로 정규화하고 경로와 제어 문자를 뗀다.
+//
+// 풀지 못했거나(모르는 문자셋의 encoded-word 등) 255 바이트를 넘으면 목록의 name → `<fileId>.<ext>` → `<fileId>` 로 대체한다.
+// 목록의 name 도 같은 검사를 거친다.
+// 항상 목록 name 을 쓰지 않는다. 다운로드마다 목록 조회가 늘고, 댓글 첨부는 업무 첨부 목록에 없을 수 있다.
+// 그래서 목록은 디코딩에 실패했을 때만 조회하고, 호출자가 이미 가진 name(download-all)은 넘겨받아 조회를 없앤다.
 import { basename } from "node:path";
 
 // 파일 시스템 한 이름의 바이트 상한 (APFS·ext4 공통)

@@ -76,7 +76,7 @@ export const fileDownloadCommand = new Command("download")
       });
       const { buffer, fileName } = await client.downloadPostFile(projectId, postId, fileId);
 
-      // 클라이언트가 이미 basename·NFC 로 정리한 이름이다 (ADR-067)
+      // 클라이언트가 이미 정리한 저장 이름이다. decodeURIComponent 나 basename 을 다시 적용하지 않는다.
       const safeName = fileName;
       const outputPath = await saveDownload(
         {
@@ -91,7 +91,6 @@ export const fileDownloadCommand = new Command("download")
       );
       stopSpinner(true, "다운로드 완료");
 
-      // ADR-031: --json / --quiet / plain 3 모드 분기
       emitDownloadResult(globalOpts, { outputPath, fileName: basename(outputPath), size: buffer.byteLength });
     } catch (e) {
       stopSpinner(false);

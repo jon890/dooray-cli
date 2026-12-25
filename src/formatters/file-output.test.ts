@@ -140,7 +140,7 @@ describe("emitDeleteResult", () => {
     expect(writes.join("")).toContain("삭제");
   });
 
-  // wiki page delete 처럼 jsonKey/message 를 override 하는 호출부 (ADR-032)
+  // wiki page delete 처럼 jsonKey/message 를 override 하는 호출부
   const pageDeleteFixture: DeleteResult = {
     id: "page1",
     jsonKey: "pageId",
