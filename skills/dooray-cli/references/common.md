@@ -197,7 +197,7 @@ CLI 는 헤더 값에 맞춰 호출 간격을 조절하고, 429 를 받으면 �
 업무 하나를 본문, 댓글 목록, 첨부 목록, 첨부 내려받기까지 읽으면 평균 12.8회를 호출했다(2026년 한 서비스의 운영 로그 실측).
 초당 5회 기준으로 업무 하나에 약 2.6초가 든다. 많은 업무를 읽는 자동화는 이 값으로 걸릴 시간을 어림한다.
 
-설계 배경은 [호출 제한 대응 기록](https://github.com/jon890/dooray-cli/blob/main/docs/adr/039-rate-limit-token-bucket.md)과 [일괄 조회 명령 기록](https://github.com/jon890/dooray-cli/blob/main/docs/adr/087-bulk-read-commands.md)에 있다.
+설계 배경은 [호출 제한 대응 기록](https://github.com/jon890/dooray-cli/blob/main/docs/adr/039-rate-limit-token-bucket.md)과 [대량 조회 코드의 주석](https://github.com/jon890/dooray-cli/blob/main/src/utils/bulk-budget.ts)에 있다.
 
 ---
 
