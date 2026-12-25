@@ -1,7 +1,7 @@
 /**
  * `~/.dooray/config.json` 의 설정이다. 환경 변수로 대신 넣는 경로는 없다.
  *
- * 비밀 필드는 `secret-store.ts` 의 `SECRET_FIELDS` 다. macOS 에서는 파일이 아니라 키체인에 둔다 (ADR-069).
+ * 비밀 필드는 `secret-store.ts` 의 `SECRET_FIELDS` 다. macOS 에서는 파일이 아니라 키체인에 둔다.
  */
 export interface Config {
   version: 1;
@@ -27,7 +27,7 @@ export interface Config {
   imapPassword?: string;
   smtpHost?: string;
   smtpPort?: number;
-  /** `feedback --last` 가 쓸 직전 실행 기록을 남길지 (ADR-023) */
+  /** `feedback --last` 가 쓸 직전 실행 기록을 남길지 */
   trackLastRun?: boolean;
 }
 

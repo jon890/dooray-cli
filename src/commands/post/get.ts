@@ -61,7 +61,11 @@ export const postGetCommand = new Command("get")
 /**
  * 출력에 쓸 태그 목록을 정한다.
  *
- * 이름을 붙이지 않는 경우에는 `undefined` 를 돌려주고 포맷터가 응답을 그대로 내게 한다 (ADR-056).
+ * 이름을 붙이지 않는 경우에는 `undefined` 를 돌려주고 포맷터가 응답을 그대로 내게 한다.
+ *
+ * `--json` 에 이름을 늘 더하지 않는다. 외부 도구가 응답 모양에 기대고, 늘 더하면 캐시가 낡아 못 찾은 것과
+ * 목록 조회가 실패한 것을 출력에서 구별할 수 없다. 옵션을 준 호출은 하나라도 못 채우면
+ * `EXIT_API_ERROR` 로 끝내고 어느 태그인지 stderr 에 적는다.
  */
 async function resolveTagNames(
   client: DoorayClient,

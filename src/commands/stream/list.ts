@@ -3,7 +3,11 @@
  *
  * 옵션을 읽어 `feed.ts` 의 `fetchStreams` 를 부르고 결과를 표·JSON·quiet 로 낸다.
  * 서버가 주는 범위와 커서·원소 읽기 규칙은 `feed.ts` 의 머리말을 본다.
- * 웹 응답에만 있는 변경 기록은 `--with-changes` 를 줄 때만 내고, 아니면 뺀 건수를 끝에 알린다(ADR-083).
+ * 웹 응답에만 있는 변경 기록은 `--with-changes` 를 줄 때만 내고, 아니면 뺀 건수를 끝에 알린다.
+ * `--json` 을 읽는 스킬과 스크립트는 공개 API 원소만 기대해서다. 표에만 늘 보이게 하지 않는 것은 표와 `--json` 의 건수가 달라지기 때문이다.
+ *
+ * 2026-11-02 에 외부 자동화(fos-skills 의 보드 알림함)가 두레이 알림을 5분마다 읽으려고 이 명령을 부르기로 했고,
+ * 명령 계약은 그쪽이 정했다. 옵션, `--json` 원소 모양, 429 의 종료 코드 6 을 바꾸면 그쪽이 깨질 수 있다.
  */
 
 import { Command } from "commander";
@@ -84,7 +88,7 @@ export function resolveSinceMs(value: string, now: number = Date.now()): number 
 }
 
 /**
- * 웹 `calendar`·`project` 원소의 행위자 이름을 사람마다 한 번 찾는다. 표에만 쓰고 원소에는 더하지 않는다(ADR-083).
+ * 웹 `calendar`·`project` 원소의 행위자 이름을 사람마다 한 번 찾는다. 표에만 쓰고 원소에는 더하지 않는다. `--json` 원소는 웹 응답 그대로여야 한다.
  * 웹 응답의 멤버 이름을 먼저 보고, 없는 사람만 멤버 상세로 찾는다. 찾지 못하면 id 를 이름 자리에 쓰고 한 번 경고한다.
  */
 async function resolveSourceNames(client: DoorayClient, items: StreamItem[]): Promise<Map<string, string>> {

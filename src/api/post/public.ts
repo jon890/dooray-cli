@@ -11,6 +11,7 @@ import { EXIT_PARAM_ERROR } from "@/utils/exit-codes.js";
 import { fallbackFileName, parseContentDispositionFileName } from "@/utils/content-disposition.js";
 import { fileStatusExitCode, toDoorayCliError } from "@/api/public/http.js";
 
+// 목록 조회의 필터·기간·정렬 실측과 대량 수집 때의 주의(그룹 담당, 본문 부재, 빈 결과)는 docs/api/post-list.md 에 있다.
 function joinIds(ids: string[] | undefined): string | undefined {
   return ids && ids.length > 0 ? ids.join(",") : undefined;
 }
@@ -181,7 +182,7 @@ export function createPostPublic(http: PublicHttp): PostClient {
         }
       },
 
-      // 공식 API 에 리액션 경로가 없고, 공개 API 방식의 비공식 쓰기는 ADR-062 가 막는다.
+      // 공식 API 에 리액션 경로가 없고, 공개 API 방식의 비공식 쓰기는 `CLAUDE.md` 의 정책이 막는다.
       async addPostCommentReaction(): Promise<DoorayApiUnitResponse> {
         throw new DoorayCliError(REACTION_WEB_ONLY_MESSAGE, EXIT_PARAM_ERROR);
       },
@@ -212,7 +213,7 @@ export function createPostPublic(http: PublicHttp): PostClient {
         }
       },
 
-      // fileName 은 ADR-067 규칙으로 푼 안전한 저장 이름이다. knownName 은 호출자가 이미 가진 목록의 name 이다.
+      // fileName 은 `utils/content-disposition.ts` 규칙으로 푼 안전한 저장 이름이다. knownName 은 호출자가 이미 가진 목록의 name 이다.
       async downloadPostFile(
         projectId: string,
         postId: string,

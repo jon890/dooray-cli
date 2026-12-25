@@ -23,7 +23,7 @@ vi.mock("../cache/store.js", () => ({
 }));
 
 /**
- * 공용 캐시에서 못 찾으면 resolveProject 가 private 목록을 받으러 간다 (ADR-054).
+ * 공용 캐시에서 못 찾으면 resolveProject 가 private 목록을 받으러 간다.
  * 그래서 빈 client 로는 TypeError 가 나므로 getProjects 를 가진 mock 을 넘긴다.
  */
 function mockClient(privateProjects: { id: string; code: string }[] = []): DoorayApiClient {
@@ -71,7 +71,7 @@ describe("resolveProject", () => {
         expect(err.message).toContain("프로젝트를 찾을 수 없습니다: nonexistent-code");
         expect(err.message).not.toContain("ADR");
         expect(err.message).not.toContain("member=me");
-        // CLI 가 private 목록을 스스로 받으므로 사람에게 캐시 갱신을 시키지 않는다 (ADR-054)
+        // CLI 가 private 목록을 스스로 받으므로 사람에게 캐시 갱신을 시키지 않는다
         expect(err.message).not.toContain("dooray project list --type private");
         expect(err.message).toContain("15자리 이상 숫자");
         return true;

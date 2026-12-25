@@ -66,7 +66,7 @@ program.addCommand(calendarCommand);
 program.addCommand(feedbackCommand);
 program.addCommand(driveCommand);
 
-// ADR-058: 등록이 끝난 뒤 명령 나무 전체에 오류 안내 후크를 건다.
+// 등록이 끝난 뒤 명령 나무 전체에 오류 안내 후크를 건다. commander 의 출력 설정은 하위 명령으로 전파되지 않는다.
 attachUsageHint(program, "");
 
 program.parseAsync().catch(async (err) => {

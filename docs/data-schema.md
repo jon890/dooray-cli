@@ -12,7 +12,7 @@
 
 캐시는 이렇게 다룬다.
 
-- 종류가 다른 값은 다른 파일에 담고, 프로젝트마다 다른 목록은 프로젝트별 파일로 나눈다([ADR-010](adr/010-cache-file-split.md)).
+- 종류가 다른 값은 다른 파일에 담고, 프로젝트마다 다른 목록은 프로젝트별 파일로 나눈다([캐시 저장소](../src/cache/store.ts) 의 `CACHE_DIR` 주석).
 - 캐시되는 대상을 바꾸는 호출은 `src/services/` 를 거쳐 그 캐시 파일을 지운다([ADR-042](adr/042-cache-invalidation-on-mutation.md)).
 - 계정이나 접속 환경이 바뀌면 캐시 전체를 지운다. 새 설정 키가 여기에 해당하면 [판정 코드](../src/services/config.ts)에 더한다.
 

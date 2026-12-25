@@ -39,7 +39,7 @@ export const uploadCommentFileCommand = new Command("upload")
     });
 
     // Step 0: 댓글 본문 형식을 먼저 판정한다. 업로드 뒤에 거절하면 어디에도
-    // 참조되지 않는 파일이 업무에 남는다 (ADR-055).
+    // 참조되지 않는 파일이 업무에 남는다.
     startSpinner("댓글 조회 중...");
     let commentRes: Awaited<ReturnType<typeof client.getPostComment>>;
     try {
@@ -55,7 +55,7 @@ export const uploadCommentFileCommand = new Command("upload")
     const check = checkMarkupSupport(bodyMimeType, "file-reference");
     if (!check.supported) throw new DoorayCliError(check.message, EXIT_PARAM_ERROR);
 
-    // 일반 파일 링크는 `dooray://<orgId>/files/<id>` 로 넣는다 (ADR-024, Issue #272).
+    // 일반 파일 링크는 `dooray://<orgId>/files/<id>` 로 넣는다 (`body/comment-files.ts` 머리 주석, Issue #272).
     // 업로드 뒤에 실패하면 파일만 남으므로 조직 ID 도 업로드 전에 얻는다.
     const { orgId } = await ensureMe(client);
 

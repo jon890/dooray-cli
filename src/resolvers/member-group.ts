@@ -16,7 +16,10 @@ export async function fetchAllMemberGroups(client: ProjectClient, projectId: str
   const size = RESOLVER_FETCH_PAGE_SIZE;
   while (true) {
     const res = await client.getProjectMemberGroups(projectId, { page, size });
-    // ADR-028: Dooray API 가 nested array (`result: [[g1, g2]]`) 로 반환 — flatten 필수
+    // Dooray API 가 nested array (`result: [[g1, g2]]`) 로 반환 — flatten 필수.
+    // 공식 문서는 평면 배열이지만 2026-05-22 실측에서 모든 프로젝트가 중첩 배열이었다. 그대로 돌면
+    // `g.id`·`g.code` 가 모두 undefined 가 되어 빈 객체가 캐시되고, `project groups` 가 빈 표를 내며
+    // 모든 그룹 매칭이 실패한다. "code 가 일부 그룹에만 없다" 로 보였던 증상의 원인이 이것이었다.
     // 1 레벨만 평면화. 평면 응답에도 안전 (이미 평면이면 flat() 무동작 — 멱등).
     // `MemberGroupListResponse.result` 가 union (`MemberGroup[] | MemberGroup[][]`) 이라
     // `.flat()` 시그니처가 양쪽 case 자동 흡수 — 단언 불요.
@@ -64,6 +67,9 @@ export async function resolveMemberGroup(
     }
     // 참조·담당 그룹은 다른 프로젝트의 그룹도 서버가 받는다. 목록에 없는 ID 는 그대로 넘기고
     // 서버가 거부하면 API 오류로 알린다. 본문 멘션은 code 가 있어야 하므로 이 완화를 쓰지 않는다.
+    // 허용하면 `@프로젝트/` 처럼 code 가 빈 문구가 된다. 다른 프로젝트의 그룹 목록을 따로 조회하지 않는 것은
+    // 어느 프로젝트인지 사용자가 알려야 하고 호출이 늘기 때문이다. 오타 난 ID 는 서버가 거절하고,
+    // `--dry-run` 의 code 칸은 빈 값이다.
     if (options.allowUnlistedId) {
       return { id: input, code: "" };
     }
@@ -75,12 +81,12 @@ export async function resolveMemberGroup(
   }
 
   // 2. code 매칭 흐름 (기존)
-  // code 가 없는 그룹은 매칭 불가 — 사전 필터. Dooray API 응답 mismatch, ADR-028.
+  // code 가 없는 그룹은 매칭 불가 — 사전 필터. 그룹에는 공식 문서에도 실제 응답에도 `name` 이 없어
+  // 대신 찾을 키가 없다. 상세 조회의 `members[].name` 은 그룹 이름이 아니라 구성원 이름이다.
   const valid = groups.filter(hasValidCode);
   const skipped = groups.length - valid.length;
   if (skipped > 0) {
     process.stderr.write(
-      // code 누락 그룹 제외 근거는 ADR-028 이다.
       `⚠  ${skipped}개 그룹에 code 가 없어 매칭에서 제외했습니다.\n` +
       `   id 직접 입력 (15+자리 numeric) 또는 UI 수동 cc / \`--cc <member>\` 우회 가능.\n`,
     );

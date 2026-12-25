@@ -1,5 +1,5 @@
 /**
- * config 의 비밀 필드를 OS 비밀 저장소에 두는 경계다 (ADR-069). 필드 목록은 SECRET_FIELDS 다.
+ * config 의 비밀 필드를 OS 비밀 저장소에 두는 경계다. 필드 목록은 SECRET_FIELDS 다.
  *
  * 지금은 macOS 로그인 키체인 하나만 있다. 다른 OS 는 `getSecretStore` 가 `null` 을 돌려주고,
  * `store.ts` 는 그때 예전처럼 config.json 에 평문으로 저장한다.
@@ -7,6 +7,22 @@
  *
  * 키체인은 네이티브 모듈 없이 `/usr/bin/security` 를 띄워 다룬다.
  * 비밀값이 argv 와 오류 메시지에 들어가지 않게 하는 것이 이 파일의 가장 중요한 불변식이다.
+ *
+ * macOS 에서 더미 값으로 실측한 동작:
+ * - `add-generic-password ... -w` 를 값 없이 주면 tty 가 붙은 프로세스에서는 stdin 이 아니라
+ *   `/dev/tty` 를 읽으려고 멈춘다. `-w <값>` 은 실행 중에 `ps` 로 보인다.
+ * - `security -i` 의 stdin 으로 명령 한 줄을 넘기면 tty 가 있어도 멈추지 않는다.
+ *   큰따옴표 안에서 `\` 와 `"` 만 이스케이프하면 `a b"c\d$e'f` 가 그대로 복원됐다.
+ * - `find-generic-password -w` 는 출력할 수 없는 바이트가 있는 값을 hex 로 낸다.
+ * - 항목이 없으면 `find`·`delete` 모두 종료 코드 44 다. `-i` 모드도 안의 명령의 코드를 그대로 돌려준다
+ *   (알 수 없는 명령은 1). 그래서 `-i` 로 넘긴 저장의 실패도 종료 코드로 판정한다.
+ * - `-i` 로 만든 항목은 따로 띄운 `security` 가 확인 창 없이 읽고 덮어쓰고 지운다
+ *   (다섯 단계 모두 0.1초 안에 종료 코드 0). 그러므로 `security` 를 띄울 수 있는 같은 사용자의
+ *   프로세스는 모두 읽을 수 있다고 본다. `-T` 로 접근 목록을 좁히지 않는 이유는 이 CLI 도 같은
+ *   `security` 로 읽어서다(좁혔을 때의 동작은 실측하지 않았다).
+ *
+ * `security` 실행에는 시간 제한이 없다. GUI 세션의 잠금 해제·접근 확인 창에 아무도 응답하지 않으면
+ * 명령이 끝나지 않는다.
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -64,6 +80,9 @@ export function assertStorableSecret(name: SecretField, value: string): void {
  * 경로를 그대로 넣지 않고 해시하는 이유는 공백·따옴표·한글이 든 경로가
  * `security -i` 명령 줄에서 어떻게 인용·인코딩되는지 확인하지 않았기 때문이다. 해시는 ASCII 다.
  * 경로는 `path.resolve` 로만 정규화하고 심볼릭 링크는 풀지 않는다.
+ *
+ * 기본 경로의 account 를 필드 이름 그대로 두는 것은 이미 키체인으로 옮긴 항목과 호환하기 위해서다.
+ * 바꾸면 저장해 둔 비밀값을 읽지 못한다.
  */
 export function keychainAccount(field: SecretField, configPath: string): string {
   const resolved = resolve(configPath);

@@ -94,7 +94,6 @@ export const wikiPageFileDeleteCommand = new Command("delete")
       await client.deleteWikiPageFile(wikiId, pageId, fileId);
       stopSpinner(true, "삭제 완료");
 
-      // ADR-031: --json / --quiet / plain 3 모드 분기
       emitDeleteResult(globalOpts, { id: fileId });
     } catch (e) {
       stopSpinner(false);

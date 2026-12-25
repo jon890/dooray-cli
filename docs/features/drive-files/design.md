@@ -87,7 +87,7 @@ resolver 는 경고를 직접 쓰지 않고 무시한 입력의 목록을 결과
 | `moveFile(driveId, fileId, destinationId)` | move. `"trash"` 를 받는다 | 같은 경로 |
 | `deleteFile(driveId, fileId)` | DELETE | DELETE |
 
-공개 API 의 307 업로드와 다운로드는 `PublicHttp.requestFileServer` 와 `followDownloadRedirect` 를 그대로 쓴다([ADR-074](../../adr/074-file-redirect-hardening.md)). 업로드 본문은 `uploadBlob` 으로 만들어 MIME 형식을 붙인다(실측에서 형식 없이 올리면 `application/octet-stream` 으로 저장됐다).
+공개 API 의 307 업로드와 다운로드는 `PublicHttp.requestFileServer` 와 `followDownloadRedirect` 를 그대로 쓴다([ADR-074](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/074-file-redirect-hardening.md)). 업로드 본문은 `uploadBlob` 으로 만들어 MIME 형식을 붙인다(실측에서 형식 없이 올리면 `application/octet-stream` 으로 저장됐다).
 웹은 `WebHttp.upload` 와 `requestBytes` 를 쓴다. 두 경로는 테넌트 웹 주소 아래라 기존 출처 검사를 그대로 통과한다.
 
 ### 같은 이름 판정
@@ -156,14 +156,14 @@ resolver 는 경고를 직접 쓰지 않고 무시한 입력의 목록을 결과
 
 ### 삭제 순서
 
-[ADR-036](../../adr/036-delete-confirmation-policy.md) 의 「non-TTY 이고 `-y` 가 없으면 식별자 해석을 포함한 API 접근 전에 종료 코드 3」 을 지킨다.
+[ADR-036](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/036-delete-confirmation-policy.md) 의 「non-TTY 이고 `-y` 가 없으면 식별자 해석을 포함한 API 접근 전에 종료 코드 3」 을 지킨다.
 
 1. `-y` 가 없고 TTY 가 아니면 설정 조회 전에 종료 코드 3.
 2. 대상 해석, 메타 조회(이름, 종류, 휴지통 여부), 폴더면 목록 첫 페이지(`size=1`)의 `totalCount`. 공개 API에서 드라이브를 지정하지 않은 영구 삭제는 첫 메타에서 `driveId` 를 찾은 뒤 드라이브를 지정해 메타를 다시 읽는다.
 3. `-y` 가 없으면 확인. 문구는 휴지통과 영구를 구분하고 폴더면 「폴더와 그 안의 모든 항목(바로 아래 N개)」 을 보인다. `-y` 면 확인만 건너뛰고 2 는 그대로 한다(영구 삭제의 휴지통 판정에 메타가 필요하다).
 4. 기본은 휴지통 이동. `--permanent` 면 메타의 `parentFile.path` 가 `trash` 가 아닐 때 먼저 휴지통에 보내고 영구 삭제한다. 휴지통에 간 폴더의 하위 항목을 직접 가리키면 그 항목의 `parentFile.path` 는 휴지통이 아니므로 휴지통 이동부터 한다.
 
-`drive delete` 는 되돌릴 수 있는 휴지통 이동에도 이 확인을 건다. [ADR-036](../../adr/036-delete-confirmation-policy.md) 의 적용 범위(되돌릴 수 없는 여섯 명령)를 넓히는 선택이고 이유는 [ADR-086](../../adr/086-drive-files.md) 이 갖는다.
+`drive delete` 는 되돌릴 수 있는 휴지통 이동에도 이 확인을 건다. [ADR-036](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/036-delete-confirmation-policy.md) 의 적용 범위(되돌릴 수 없는 여섯 명령)를 넓히는 선택이고 이유는 [ADR-086](../../adr/086-drive-files.md) 이 갖는다.
 
 ### 오류 변환
 
@@ -214,4 +214,4 @@ resolver 는 경고를 직접 쓰지 않고 무시한 입력의 목록을 결과
 | DECISION2 | 드라이브 id 를 얻는 방법 | 프로젝트 id 로 공개 API 는 프로젝트 조회, 웹은 `/v2/wapi/drives/{projectId}` | 작성자 | 개인 드라이브도 프로젝트 id 를 가져 한 경로로 풀린다. `drives?projectId=` 는 실측에서 무시됐다 |
 | DECISION3 | 웹 방식에서 드라이브 지정 없는 파일 id | 드라이브 지정을 요구한다. 없으면 API 를 부르기 전에 종료 코드 3 으로 안내한다. API 키 방식은 파일 id 만으로 된다 | 사용자 2026-12-01 | 웹 경로에 파일 id 만으로 드라이브를 찾는 경로가 없고, 드라이브를 차례로 조회하면 호출 수가 드라이브 수만큼 는다([스펙 DECISION27](spec.md)) |
 | DECISION4 | 새 api 영역 | `api/drive/` 와 `commands/drive/` | 작성자 | [ADR-082](../../adr/082-code-structure.md) 의 영역 규칙 |
-| DECISION5 | 웹 경로 사용 근거 | [ADR-081](../../adr/081-web-session-auth.md) 의 웹 방식 범위 안이다. 공식 문서에 없는 쓰기 경로지만 세션 인증 경로라 [ADR-062](../../adr/062-undocumented-endpoint-policy.md) 의 API 키 정책이 아니라 [ADR-081](../../adr/081-web-session-auth.md) 의 예외를 따른다 | 작성자 | 스펙 DECISION8 |
+| DECISION5 | 웹 경로 사용 근거 | [ADR-081](../../adr/081-web-session-auth.md) 의 웹 방식 범위 안이다. 공식 문서에 없는 쓰기 경로지만 세션 인증 경로라 [ADR-062](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/062-undocumented-endpoint-policy.md) 의 API 키 정책이 아니라 [ADR-081](../../adr/081-web-session-auth.md) 의 예외를 따른다 | 작성자 | 스펙 DECISION8 |

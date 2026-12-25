@@ -92,7 +92,7 @@ export function isNodeError(err: unknown): err is NodeJS.ErrnoException {
 }
 
 /**
- * `apiKeyOptional` 은 config.json 을 읽을 때 OS 와 무관하게 켠다 (ADR-069).
+ * `apiKeyOptional` 은 config.json 을 읽을 때 OS 와 무관하게 켠다.
  * macOS 에서 키체인으로 옮긴 파일에는 `apiKey` 가 없고, 그 파일이 다른 OS 로 동기화될 수도 있다.
  * 없으면 `getConfig` 가 빈 문자열로 채워 「설정 미완료」 로 안내한다. 문자열이 아닌 값은 여전히 손상이다.
  * `isConfig` 는 `Config` 타입 가드라 `apiKey` 를 요구한다.

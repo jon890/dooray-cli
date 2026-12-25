@@ -29,7 +29,7 @@ export function configReadErrorMessage(
 }
 
 /**
- * 비밀 필드를 필드마다 채운다 (ADR-069).
+ * 비밀 필드를 필드마다 채운다.
  *
  * 파일에 비어 있지 않은 값이 있으면 그 값을 쓰고 키체인은 읽지 않는다.
  * 새 CLI 는 저장할 때마다 파일에서 비밀 필드를 빼므로, 파일에 남은 평문은
@@ -59,7 +59,7 @@ async function fillSecrets(
 }
 
 /**
- * 키체인에 접근하지 못하면 `unreadable` 로 돌려준다 (ADR-069).
+ * 키체인에 접근하지 못하면 `unreadable` 로 돌려준다.
  * 설정은 있는데 지금 읽을 수 없는 상태라는 뜻이 파일 권한 오류와 같다.
  */
 export async function getConfig({ sessionOnly = false } = {}): Promise<ConfigReadResult> {

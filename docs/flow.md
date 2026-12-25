@@ -67,7 +67,7 @@ flowchart TD
     class W,X,S,Y write
 ```
 
-- 프로젝트나 멤버 자리에 15자리 이상 숫자를 주면 식별자로 보고 이름 해석을 건너뛴다 ([ADR-030](adr/030-resolveproject-numeric-fallback.md)).
+- 프로젝트나 멤버 자리에 15자리 이상 숫자를 주면 식별자로 보고 이름 해석을 건너뛴다.
 - 무엇이 어느 캐시를 지우는지는 [ADR-042](adr/042-cache-invalidation-on-mutation.md) 와 `src/services/` 가 갖는다. TTL 은 `src/cache/types.ts` 가 갖는다.
 - `cache clear` 와 `cache refresh` 는 API 를 부르지 않는다. 다음 조회가 다시 채운다.
 
@@ -98,7 +98,7 @@ flowchart TD
 ```
 
 - `$EDITOR` 가 없거나 편집기가 0 이 아닌 코드로 끝나면 종료 코드 3이다 (`src/editor/index.ts`).
-- "보낼 내용이 없다" 의 뜻과 종료 코드는 명령마다 다르다. 바뀌지 않았으면 그냥 끝내는 명령도 있고, 빈 본문을 종료 코드 3으로 거부하는 명령도 있다 ([ADR-068](adr/068-comment-add-rejects-empty-body.md)).
+- "보낼 내용이 없다" 의 뜻과 종료 코드는 명령마다 다르다. 바뀌지 않았으면 그냥 끝내는 명령도 있고, 빈 본문을 종료 코드 3으로 거부하는 명령도 있다.
 - 어떤 옵션이 편집기를 건너뛰는지는 [본문 형식](../skills/dooray-cli/SKILL.md)과 각 명령 파일이 갖는다.
 - `create` 계열은 편집기를 열지 않는다.
 - `post edit`, `post replace`, `wiki page replace`, `post comment edit` 은 기존 첨부 참조가 사라지면 쓰기 전에 확인한다 (`src/body/attachment-check.ts`). `wiki page edit` 은 확인하지 않는다.
@@ -129,9 +129,9 @@ flowchart TD
     class X failure
 ```
 
-- 삭제 명령은 `src/utils/delete-confirmation.ts` 의 같은 함수를 쓴다. 정책은 [ADR-036](adr/036-delete-confirmation-policy.md) 이 갖는다.
+- 삭제 명령은 `src/utils/delete-confirmation.ts` 의 같은 함수를 쓴다. 정책은 그 파일의 주석이 갖는다.
 - 확인 문구에 대상 이름이나 시각을 보이는 명령은 TTY 확인 단계 안에서 대상을 먼저 조회한다.
-- 메일 답장 발송 전 확인은 삭제와 다른 규약이다 ([ADR-060](adr/060-mail-reply-confirmation-policy.md)).
+- 메일 답장 발송 전 확인은 삭제와 다른 규약이다 (`src/commands/mail/reply.ts` 머리 주석).
 
 ## 상세 설계
 
@@ -161,8 +161,8 @@ flowchart TD
 | --- | --- |
 | 종료 코드 | `src/utils/exit-codes.ts` |
 | 호출 한도와 429 재시도 | [ADR-039](adr/039-rate-limit-token-bucket.md) |
-| 대량 조회의 호출 상한 | [ADR-087](adr/087-bulk-read-commands.md) |
-| 첨부 파일의 307 redirect | [ADR-015](adr/015-file-attachment-307-redirect.md), [ADR-074](adr/074-file-redirect-hardening.md) |
+| 대량 조회의 호출 상한 | [대량 조회 예산](../src/utils/bulk-budget.ts)의 주석 |
+| 첨부 파일의 307 redirect | `src/api/file-redirect.ts` 머리 주석 |
 | `--json` 출력의 모양 | [CLAUDE.md](../CLAUDE.md) 의 명령 공통 규약 |
 
 <!-- 문서 양식: flow -->

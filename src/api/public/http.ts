@@ -127,10 +127,10 @@ export class PublicHttp {
   }
 
   /**
-   * 첨부 API 의 307 이 가리키는 파일 서버에 인증 헤더를 실어 요청한다 (ADR-015, ADR-074).
+   * 첨부 API 의 307 이 가리키는 파일 서버에 인증 헤더를 실어 요청한다. 조건과 이유는 `api/file-redirect.ts` 머리 주석에 있다.
    * API 주소와 같은 도메인의 https 주소가 아니면 인증 헤더를 보내지 않고 멈춘다. 파일 서버가 또 redirect 하면 따라가지 않는다.
    * 응답 시간 제한은 본문이 없는 다운로드에만 건다. 업로드는 본문 전송이 끝나야 헤더가 와서 제한이 곧 전송 시간 제한이 된다.
-   * notFoundMessage 는 파일 서버의 404 가 본문 없이 와서 호출자가 고칠 곳을 알려야 할 때 준다 (ADR-072).
+   * notFoundMessage 는 파일 서버의 404 가 본문 없이 와서 호출자가 고칠 곳을 알려야 할 때 준다.
    */
   async requestFileServer(
     location: string | null,
@@ -162,7 +162,7 @@ export class PublicHttp {
     return res;
   }
 
-  /** 다운로드 경로는 항상 307 이다 (ADR-015). 다른 status 면 파일 서버를 부르지 않고 실패한다. */
+  /** 다운로드 경로는 항상 307 이다. 다른 status 면 파일 서버를 부르지 않고 실패한다. */
   async followDownloadRedirect(res: Response, label: string, notFoundMessage?: string, acceptedStatuses?: readonly number[]): Promise<Response> {
     if (res.status !== 307) {
       throw new DoorayCliError(

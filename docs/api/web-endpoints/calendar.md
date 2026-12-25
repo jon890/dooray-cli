@@ -80,7 +80,7 @@ HTTP 200 이어도 `header.isSuccessful` 이 `false` 인 오류가 있다. 웹 H
 
 ## 소속 조회(fetchBusyHours)
 
-공식 `POST /calendar/v1/fetch-busy-hours` 는 `member get --with-org` 이 멤버의 소속 회사·부서·직책을 얻으려고 빌려 쓴다([ADR-079](../../adr/079-member-get-with-org.md)). 바쁨 시간 자체는 쓰지 않는다.
+공식 `POST /calendar/v1/fetch-busy-hours` 는 `member get --with-org` 이 멤버의 소속 회사·부서·직책을 얻으려고 빌려 쓴다(근거와 실측은 `src/resolvers/member-organization.ts`). 바쁨 시간 자체는 쓰지 않는다.
 웹의 `POST /v2/wapi/freebusy/fetch` 는 `requestType` 쿼리 값과 요청 본문이 공식과 다르다(웹 화면은 `organizationMemberIdList`·`timeMin`·`timeMax`·`responseType` 을 보낸다). `requestType` 값을 알아내지 못해(`all`, `day` 는 404) 응답을 실측하지 못했다.
 웹 응답의 멤버 참조(`references.organizationMemberMap`)에는 `department`, `position`, `corporate`, `defaultOrganizationId` 가 문자열·id 로 있다. 부서 id 는 없다. 이 값으로 소속을 채울 수 있는지는 미실측이다.
 그래서 `member get --with-org` 는 웹 방식에서 지원하지 않는 것으로 둔다. 실측 뒤 지원하려면 member 영역의 지원 목록(`src/commands/web-support/member.ts`)을 한 줄 고쳐야 한다.

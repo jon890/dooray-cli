@@ -25,6 +25,12 @@ export const BODY_MIME_TYPES = [MARKDOWN_MIME, HTML_MIME];
  * 빈 문자열을 폴백으로 넘기는 이유는, 그대로 채택하면 `mimeType: ""` 이
  * 요청에 실려 나가기 때문이다. 타입상 `mimeType` 은 필수 `string` 이라
  * 이 폴백이 발동하는 것은 응답이 타입 선언과 어긋났다는 뜻이다.
+ *
+ * 기존 글을 수정하는 경로는 형식을 보존한다. markdown 으로 고정해 보내면 `text/html` 문서의
+ * 표 서식이 깨지고 CLI 안에서 되돌릴 수 없다(`docs/api/body-format.md`).
+ * 보존만으로는 모자란다. CLI 는 새 본문의 형식을 알 수 없어 `--mime-type` 으로 말할 수단을 둔다.
+ * 값은 `--json` 의 `body.mimeType` 을 그대로 옮겨 쓰도록 API 값을 받고 짧은 별칭을 두지 않는다.
+ * 새로 만드는 경로는 `text/x-markdown` 고정이다.
  */
 export function resolveBodyMimeType(
   existing: string | undefined,
@@ -67,7 +73,9 @@ export interface TextInputBehavior {
   /**
    * 파일과 stdin 으로 받은 값에서 UTF-8 BOM 과 끝 줄바꿈 하나를 뗀다. 인자로 받은 값은 손대지 않는다.
    * 정확 일치로 찾는 입력(`replace` 의 old/new)에 쓴다. 에디터와 `echo` 가 붙인 끝 줄바꿈 때문에
-   * 뜻과 다르게 일치하거나 0건이 되는 것을 막는다 (ADR-065).
+   * 뜻과 다르게 일치하거나 0건이 되는 것을 막는다. 끝 줄바꿈까지 일치시키려면 인자로 준다.
+   * `--body`/`--body-file` 은 본문 전체를 그대로 보내므로 켜지 않는다. `post create`·`wiki page create`·
+   * `mail send` 의 본문이 조용히 달라지면 안 된다.
    */
   stripFileArtifacts?: boolean;
   /** 없는 파일을 raw ENOENT 대신 `EXIT_PARAM_ERROR` 로 알린다. */

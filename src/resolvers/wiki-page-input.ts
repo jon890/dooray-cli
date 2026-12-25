@@ -71,7 +71,9 @@ export async function resolveWikiPageInput(
     return parsed;
   }
 
-  // 3. --id — project 가 있으면 그것으로 wikiId 해석, 없으면 page-only endpoint 로 wikiId 를 얻는다 (ADR-045)
+  // 3. --id — project 가 있으면 그것으로 wikiId 해석, 없으면 page-only endpoint 로 wikiId 를 얻는다.
+  // 없는 쪽은 호출이 한 번 늘어난다. 권한이 없는 pageId 는 그 호출의 4xx 로 드러나 사전 검증을 두지 않는다.
+  // 반환형에 wikiId 를 비워 두고 호출부에 해석을 넘기지 않는다. 대부분의 호출부가 wikiId 를 요구한다.
   if (idOpt) {
     // projectArg 를 fallback 으로 두지 않는다. 위 가드가 --id 와 positional 동시 사용을
     // 이미 EXIT_PARAM_ERROR 로 막으므로 이 지점의 projectArg 는 항상 undefined 다.

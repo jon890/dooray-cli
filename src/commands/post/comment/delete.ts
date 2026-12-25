@@ -45,7 +45,6 @@ export const commentDeleteCommand = new Command("delete")
     await client.deletePostComment(projectId, postId, commentId);
     stopSpinner(true, "댓글 삭제 완료");
 
-    // ADR-031: --json / --quiet / plain 3 모드 분기
     emitDeleteResult(globalOpts, {
       id: commentId,
       jsonKey: "commentId",

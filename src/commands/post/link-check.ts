@@ -1,7 +1,12 @@
 /**
- * post create·edit 와 post comment add·edit 가 본문을 보내기 전에 거치는 업무 링크 검사 (ADR-085).
+ * post create·edit 와 post comment add·edit 가 본문을 보내기 전에 거치는 업무 링크 검사.
  *
  * 옵션 등록과 결과 출력만 여기 둔다. 판정은 `resolvers/link-check.ts` 가 맡는다.
+ *
+ * 에이전트가 본문을 직접 조립하며 대괄호가 든 제목, 웹 주소 링크, 다른 업무의 postId 를 되풀이해 넣었고
+ * 스킬 문서에 규칙을 적어도 반복됐다. 경고만 하고 보내지 않는 것은, 깨진 링크가 이미 등록된 뒤가 되고
+ * 에이전트가 stderr 경고를 흘려 읽기 때문이다. 종료 코드를 일반 입력 오류(3)와 나눈 것은
+ * 본문만 고쳐 다시 보내면 되는 경우를 호출자가 구별하게 하려는 것이다.
  */
 
 import type { Command } from "commander";
@@ -41,7 +46,7 @@ export async function runLinkCheck(
   mimeType: string = MARKDOWN_MIME,
   knownPosts: readonly TaskLinkInput[] = [],
 ): Promise<string> {
-  // text/html 본문은 마크다운 링크를 쓰지 않는다 (ADR-055).
+  // text/html 본문은 마크다운 링크를 쓰지 않는다.
   if (opts.linkCheck === false || mimeType !== MARKDOWN_MIME) return body;
   const tenantName = config.tenantName || undefined;
   if (!hasTaskLinks(body, tenantName)) return body;

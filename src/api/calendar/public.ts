@@ -24,6 +24,8 @@ export function createCalendarPublic(http: PublicHttp): CalendarClient {
      * 경로를 상수로 끼우지 않고 리터럴로 둔다. `pnpm api:inventory` 가 템플릿 보간을 `{id}` 로 바꿔
      * 공식 목록의 `*` 와 대조하지 못하게 된다.
      * 기간은 50일까지만 받고 넘으면 400 이 온다(실측).
+     * 종일 일정은 날짜 단위로 견줘, `timeMax` 가 다음 날 00:00 이면 그 다음 날의 종일 일정도 온다.
+     * 실측값과 확인하지 못한 것은 `docs/api/calendar.md` 에 있다.
      *
      * `timeMin` 하나만 주면 무시되므로 부르는 쪽이 항상 둘 다 채운다.
      * `size` 와 `page` 는 먹지 않아 페이징 수단이 없고, 범위를 좁히는 것이 유일한 조절 수단이다.
@@ -67,7 +69,11 @@ export function createCalendarPublic(http: PublicHttp): CalendarClient {
       }
     },
 
-    /** 빈 값이 아닌 필드만 반영한다(공식 문서). 성공 응답의 `result` 는 `null` 이다. */
+    /**
+     * 빈 값이 아닌 필드만 반영한다(공식 문서). 성공 응답의 `result` 는 `null` 이다.
+     * 다만 `users`·`personalSettings`·`recurrenceRule` 은 객체 통째로 바뀐다(실측).
+     * 같은 사람을 `to` 와 `cc` 에 함께 넣으면 `cc` 에서 빠진다(실측, 본인으로만 확인).
+     */
     async updateCalendarEvent(
       calendarId: string,
       eventId: string,
@@ -106,6 +112,7 @@ export function createCalendarPublic(http: PublicHttp): CalendarClient {
      * 멤버별 바쁨 시간. 응답의 `member` 에 소속 회사·부서·직책이 함께 온다.
      *
      * `member get` 응답에는 부서와 직책이 없고 회사도 id 뿐이라, 이름은 이 endpoint 로만 얻는다.
+     * 멤버 검색에 나오지 않는 멤버(퇴사자로 보인다)는 500 이 온다(실측).
      * 공식 문서상 기간은 7일 미만, 멤버는 한 번에 20명까지다.
      */
     async fetchBusyHours(request: BusyHoursRequest): Promise<BusyHoursResponse> {

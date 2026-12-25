@@ -1,3 +1,13 @@
+/**
+ * post 하위 명령의 업무 입력(`<project> <번호>`, `--id`, `--url`, URL positional)을 해석한다.
+ *
+ * - 업무는 내부 ID 대신 화면에 보이는 업무 번호(postNumber)로 받는다. 사용자가 UI 를 보고 바로 칠 수 있고,
+ *   API 의 `postNumber` 필터로 postId 를 얻을 수 있다.
+ * - positional 에 온 postId 는 자동으로 받지 않고 `--id` 를 안내한다. 15자리 경계는 임의값이라
+ *   ID 체계가 바뀌면 자동 인식이 조용히 틀린다. `--id` 를 명시하는 경로는 영향받지 않는다.
+ * - 입력 방식을 둘 이상 섞으면 한쪽을 조용히 고르지 않고 에러로 끝낸다.
+ * - 인자 개수로 sub-id(`<comment-id>`, `<file-id>`)의 뜻을 추측하지 않는다. 실수가 모호한 에러가 된다.
+ */
 import type { PostClient } from "@/api/post/types.js";
 import type { ProjectClient } from "@/api/project/types.js";
 import { resolveProject } from "./project.js";
@@ -12,7 +22,7 @@ export type PostInputTokenType = "postId" | "postNumber" | "url" | "project";
 /**
  * 입력 토큰을 형태로 분류. 추론을 '명시화' 하는 단일 분류기.
  * - url:        http(s):// 로 시작
- * - postId:     15자리 이상 numeric (Dooray postId 는 19자리, ADR-030 의 15+ 기준과 일관)
+ * - postId:     15자리 이상 numeric (Dooray postId 는 19자리, 프로젝트·멤버 ID 판정의 15+ 기준과 일관)
  * - postNumber: 1~14자리 numeric (업무 번호 #N)
  * - project:    그 외 (프로젝트 코드 등 비숫자)
  */
@@ -32,7 +42,7 @@ export interface PostInputArgs {
   useProjectCache?: boolean;
   /**
    * 실행된 인자 배열 (`process.argv.slice(2)`).
-   * 주어지면 안내 오류가 실행한 명령을 고쳐 만든 완성 명령 한 줄을 보여준다 (ADR-044).
+   * 주어지면 안내 오류가 실행한 명령을 고쳐 만든 완성 명령 한 줄을 보여준다.
    */
   argv?: string[];
 }
@@ -190,7 +200,7 @@ export async function resolvePostInput(
     const numType = classifyPostInputToken(postNumberArg);
     if (numType === "postId") {
       const lead = `"${postNumberArg}" 는 내부 ID(postId)로 보입니다.\n`;
-      // argv 가 없는 호출은 기존 문구를 그대로 쓴다 (ADR-044 — 완성 명령은 argv 가 있을 때만).
+      // argv 가 없는 호출은 기존 문구를 그대로 쓴다. 완성 명령은 argv 가 있을 때만 만든다.
       if (!argv || argv.length === 0) {
         throw new DoorayCliError(
           lead +

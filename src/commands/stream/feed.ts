@@ -74,7 +74,7 @@ export function streamItemAuthor(item: StreamItem): string {
 }
 
 /**
- * 웹 `calendar`·`project` 카드의 행위자 id. 이름은 응답에 없어 명령이 멤버 조회로 채운다(ADR-083).
+ * 웹 `calendar`·`project` 카드의 행위자 id. 이름은 응답에 없어 명령이 멤버 조회로 채운다.
  * 공개 API `project` 원소는 `source` 대신 `actor` 를 가지므로 undefined 다.
  */
 export function streamChangeSourceId(item: StreamItem): string | undefined {
@@ -121,7 +121,7 @@ function joinActions(actions: unknown[], one: (action: unknown) => string): stri
 }
 
 /**
- * 변경 기록 원소의 요약(ADR-083). 변경 기록이 아니면 undefined.
+ * 변경 기록 원소의 요약. 표에만 쓰고 원소에는 넣지 않는다. 변경 기록이 아니면 undefined.
  * 공개 API `project` 원소(`actor`·`action`)와 댓글 `event`(`body` 있음)는 변경 기록이 아니다.
  */
 function changeSummary(item: StreamItem, model: Record<string, unknown>): string | undefined {
@@ -185,7 +185,7 @@ export interface FetchStreamsOptions {
   read?: boolean;
   sinceMs?: number;
   all?: boolean;
-  /** 웹 변경 기록을 `items` 에 함께 담는다(ADR-083). 클라이언트에 그대로 넘긴다. */
+  /** 웹 변경 기록을 `items` 에 함께 담는다. 클라이언트에 그대로 넘긴다. */
   withChanges?: boolean;
 }
 

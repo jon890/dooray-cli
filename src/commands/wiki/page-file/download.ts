@@ -82,7 +82,7 @@ export const wikiPageFileDownloadCommand = new Command("download")
     startSpinner("파일 다운로드 중...");
     try {
       const { buffer, fileName } = await client.downloadWikiPageFile(wikiId, pageId, fileId);
-      // 클라이언트가 이미 basename·NFC 로 정리한 이름이다 (ADR-067)
+      // 클라이언트가 이미 정리한 저장 이름이다. decodeURIComponent 나 basename 을 다시 적용하지 않는다.
       const safeName = fileName;
       const outputPath = await saveDownload(
         {
@@ -97,7 +97,6 @@ export const wikiPageFileDownloadCommand = new Command("download")
       );
       stopSpinner(true, `다운로드 완료: ${outputPath}`);
 
-      // ADR-031: --json / --quiet / plain 3 모드 분기
       emitDownloadResult(globalOpts, { outputPath, fileName: basename(outputPath), size: buffer.byteLength });
     } catch (e) {
       stopSpinner(false);

@@ -9,6 +9,8 @@ import { DoorayCliError } from "../../utils/errors.js";
 import { EXIT_PARAM_ERROR } from "../../utils/exit-codes.js";
 import type { OutputOptions } from "../../formatters/table.js";
 
+// `--json` 은 트리로 중첩하지 않고 `wiki pages --json` 과 같은 flat 배열(`parentPageId` 포함)을 낸다.
+// 파싱하는 자동화가 두 명령을 같게 다루게 한다. 트리는 text 출력에만 쓴다.
 export const wikiTreeCommand = new Command("tree")
   .description("위키 페이지 계층 트리 조회")
   .argument("<project>", "프로젝트 코드 또는 ID")

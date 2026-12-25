@@ -8,7 +8,7 @@ import { DoorayApiClient } from "./client.js";
 import { PublicHttp } from "./public/http.js";
 import { createPublicClient } from "./public/index.js";
 
-// 첨부 다운로드·업로드가 307 을 따라갈 때 인증 헤더를 어디로 보내는지 확인한다 (ADR-074).
+// 첨부 다운로드·업로드가 307 을 따라갈 때 인증 헤더를 어디로 보내는지 확인한다.
 const BASE = "https://api.dooray.com";
 // 업로드에 넘길 실제 파일. pathname 은 퍼센트 인코딩돼 공백·한글 경로나 Windows 에서 열리지 않는다.
 const THIS_FILE = fileURLToPath(import.meta.url);

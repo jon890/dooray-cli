@@ -25,6 +25,8 @@ export const SCAN = ["README.md", "skills/", "docs/", "CLAUDE.md", ".claude/", "
 export const OPTIONAL_SCAN = ["tasks/"];
 
 // 공개 도메인. 이 목록 밖의 도메인은 사내 도메인일 수 있다고 본다.
+// 호스트 전체가 일치해야 허용한다. 하위 도메인을 자동 허용하면 임의 tenant 도 통과하므로
+// 공개 서비스와 가상 예시 호스트를 하나씩 올린다. 새 예시 호스트를 쓰려면 여기에 먼저 더한다.
 export const OK_DOMAINS = [
   "anthropic.com",
   "api.dooray.co.kr",
@@ -38,7 +40,7 @@ export const OK_DOMAINS = [
   "dooray.com",
   "example.com",
   "example.dooray.com",
-  // 첨부 파일 서버. file-api.dooray.com 은 실측했고, 나머지는 같은 모양이라고 가정한 공개 주소다 (ADR-074).
+  // 첨부 파일 서버. file-api.dooray.com 은 실측했고, 나머지는 같은 모양이라고 가정한 공개 주소다 (`src/api/file-redirect.ts` 머리 주석).
   "file-api.dooray.co.kr",
   "file-api.dooray.com",
   "file-api.gov-dooray.co.kr",

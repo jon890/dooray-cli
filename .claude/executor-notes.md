@@ -15,7 +15,7 @@ critic 의 `REVISE` 가 오는 중에 이전 plan 으로 실행하면 한 cycle 
 
 1. [CLAUDE.md](../CLAUDE.md): 코드 컨벤션, 빌드 명령, 개인 식별 정보 규칙을 확인한다.
 2. [docs/pitfalls/INDEX.md](../docs/pitfalls/INDEX.md): 라우터 표에서 `code-review` 행이 가리키는 디렉터리 중 이번 phase 와 관련된 파일만 읽는다.
-3. [docs/adr/INDEX.md](../docs/adr/INDEX.md): 새 endpoint, 캐시, resolver 를 다루는 phase 라면 해당 영역 ADR 을 확인한다.
+3. 새 endpoint, 캐시, resolver 를 다루는 phase 라면 해당 코드의 머리 주석과 `docs/api/` 를 확인한다. 기술·구조 선택의 이유는 [docs/adr/INDEX.md](../docs/adr/INDEX.md) 에서 찾는다.
 
 pitfalls 는 파일이 많으므로 전부 읽지 않는다.
 라우터가 지시하는 파일만 읽는다.

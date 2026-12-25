@@ -90,7 +90,8 @@ export const wikiPageFileUploadCommand = new Command("upload")
       const res = await client.uploadWikiPageFile(wikiId, pageId, filePath, fileType);
       stopSpinner(true, "업로드 완료");
 
-      // ADR-031: --json / --quiet / plain 3 모드 분기
+      // inline_image 는 `--json` 에 `markdownSnippet` 을 더하고 `--quiet` 은 id 만 낸다 (Issue #81).
+      // plain 과 같은 문자열을 쓴다. 본문에는 자동으로 넣지 않고 사용자가 직접 넣는다.
       if (globalOpts.json) {
         const payload =
           fileType === "inline_image"

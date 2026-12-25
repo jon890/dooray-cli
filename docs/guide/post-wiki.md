@@ -70,6 +70,7 @@ dooray post get <project> 42 --json --with-tag-names
 | `--to` | 담당자 |
 | `--cc` | 참조자 |
 
+- `--to` 는 담당자를 그룹으로 지정한 업무를 잡지 못해요. 그룹 담당까지 보려면 `--to` 없이 받은 `--json` 목록에서 `users.to[].member` 와 `users.to[].group.members[]` 를 함께 확인해요.
 - 옵션마다 한 명만 받아요. `me`, 멤버 id, 이메일, 프로젝트 멤버 이름 중 하나로 줘요.
 - 같은 옵션을 두 번 주면 조회하기 전에 오류로 끝나요. 여러 사람을 보려면 한 사람씩 조회해서 합쳐요.
 - 값 앞뒤의 공백은 지우고 해석해요. 빈 값이나 공백뿐인 값은 조회하기 전에 오류로 끝나요.
@@ -166,6 +167,7 @@ dooray post replace <project> 42 --old "v1.2" --new "v1.3" --all --dry-run
 
 내부 동작은 이래요. 현재 본문을 읽어서 바꾼 뒤 전체를 다시 보내요.
 그 사이에 다른 사람이 같은 본문을 고치면 그 수정을 덮어써요.
+여럿이 동시에 편집하는 글은 웹에서 고치는 편이 안전해요.
 stdin 과 파일 입력의 세부 규칙은 [자세히](#replace-입력-규칙)에 있어요.
 
 ### 참조자와 담당자만 바꾸기
@@ -264,6 +266,7 @@ dooray post comment file upload <project> <number> <comment-id> <path>
 - 웹에서 내려받을 수 있게 웹 편집기와 같은 형태로 넣어요. 예전 버전이 넣은 `[이름](/files/<id>)` 링크도 `comment file list` 와 `delete` 가 찾아요.
 - 웹에서 올린 첨부와 CLI 로 올린 파일은 `comment file list` 에 함께 나오고 `출처` 열로 구분해요.
 - CLI 로 올린 파일은 댓글의 첨부 카드가 아니라 본문 링크로 보여요.
+- `comment file delete` 는 업무의 첨부 파일 자체를 지워요. 같은 파일을 참조하는 다른 댓글의 링크는 깨져요.
 
 본문 형식에 따라 멈추는 경우가 있어요.
 
@@ -279,7 +282,7 @@ dooray post file download-all <project> 42 -o ./files
 dooray post file download-all <project> 42 -o ./files --no-inline
 ```
 
-- 첨부 목록의 파일과 본문에 삽입된 파일을 함께 받아요.
+- 첨부 목록의 파일과 본문에 삽입된 파일을 함께 받아요. 본문에 삽입된 파일은 그 업무의 첨부만 받아요.
 - 본문에 이미지를 붙여 넣기만 한 업무는 첨부 목록이 비어 있어도 그 이미지를 받아요.
 - 본문 쪽을 빼려면 `--no-inline` 을 줘요.
 

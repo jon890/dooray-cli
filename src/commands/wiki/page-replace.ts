@@ -2,7 +2,9 @@
  * `wiki page replace` — 위키 페이지 본문에서 문자열 하나를 찾아 바꾼다.
  *
  * 현재 본문을 GET 해 치환한 뒤 `PUT .../content` 로 본문만 보낸다. 제목은 건드리지 않고
- * 본문 형식은 기존 값을 보존한다. 치환으로 첨부·인라인 이미지 참조가 사라지면 `post replace` 와 같게 확인을 받는다. 별도 명령으로 둔 이유와 왕복의 한계는 ADR-065 가 소유한다.
+ * 본문 형식은 기존 값을 보존한다. 치환으로 첨부·인라인 이미지 참조가 사라지면 `post replace` 와 같게 확인을 받는다.
+ * 이 확인은 `wiki page edit` 에는 아직 없다. `replace` 는 일부만 고친다고 여겨 확인 없이 쓰기 쉬워 먼저 넣었다.
+ * 별도 명령으로 둔 이유와 왕복의 한계는 `body/body-replace.ts` 의 머리 주석에 있다.
  */
 import { Command } from "commander";
 import { getConfigOrThrow } from "../../config/store.js";
@@ -23,8 +25,8 @@ import type { WikiPageDetail } from "@/api/wiki/types.js";
 
 /**
  * 첨부 누락 검사에 넘길 목록. 인라인 이미지는 본문 참조의 id 가 `attachFileId` 였어서 그 값도 함께 넣는다.
- * `attachFileId` 는 공식 문서 응답에 없는 필드라(실측으로만 확인) 없으면 `id` 만으로 확인한다.
- * 일반 첨부의 본문 참조 형태는 실측하지 못해 `id` 와 `attachFileId` 를 모두 후보로 둔다 (ADR-065).
+ * `attachFileId` 는 공식 문서 안에서 서술이 갈려(`api/wiki/types.ts`) 없으면 `id` 만으로 확인한다.
+ * 일반 첨부의 본문 참조 형태는 실측하지 못해 `id` 와 `attachFileId` 를 모두 후보로 둔다.
  */
 function wikiAttachments(page: WikiPageDetail): { id: string; name: string }[] {
   const out: { id: string; name: string }[] = [];

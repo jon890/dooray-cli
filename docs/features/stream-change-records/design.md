@@ -71,7 +71,7 @@
 
 ## 실패와 일관성
 
-- 읽기 전용 명령이라 트랜잭션과 재시도 변경은 없다. 429 와 응답 오류 처리는 [ADR-078](../../adr/078-stream-list.md) 그대로다.
+- 읽기 전용 명령이라 트랜잭션과 재시도 변경은 없다. 429 와 응답 오류 처리는 [ADR-078](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/078-stream-list.md) 그대로다.
 - 옵션이 없는 호출에 새 실패 경로를 만들지 않는다. 변경 기록 변환에서 맵 항목이 없거나 모양이 맞지 않으면 `unknown` 으로 세고 넘어간다. 시각 필드는 시각 문자열일 때만 옮긴다.
 - 한 페이지가 공개 API 종류 없이 변경 기록만으로 이루어지면, 옵션이 없을 때 `result` 가 빈다. 지금처럼 웹 구현이 다음 커서로 이어 받고, 이어 받으며 모은 `changes` 와 `unknown` 을 합쳐 돌려준다. `--with-changes` 를 줘도 같은 페이지에서 이어 받아 두 호출이 같은 페이지 범위를 본다(PR 리뷰 반영).
 - `fetchStreams` 는 빈 `result` 로 끝내기 전에 그 응답의 `changes` 와 `unknown` 을 먼저 센다.
@@ -95,7 +95,7 @@ fixture 의 id 와 이름은 가짜 값으로 쓰고 `node scripts/check-pii.mjs
 [plan 오버레이](../../../.claude/plan-overlay.md) 「신규 ADR 동반 변경」 행을 따른다.
 
 - `docs/adr/083-web-only-stream-elements.md` 와 `docs/adr/INDEX.md` 한 줄
-- `CLAUDE.md` 「명령 공통 규약」 출력 줄에 [ADR-083](../../adr/083-web-only-stream-elements.md) 예외 한 줄, `docs/code-architecture.md` 「출력 원칙」 에 같은 한 줄(이 절은 그 뒤 없어졌고 원본은 `CLAUDE.md` 다)
+- `CLAUDE.md` 「명령 공통 규약」 출력 줄에 [ADR-083](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/083-web-only-stream-elements.md) 예외 한 줄, `docs/code-architecture.md` 「출력 원칙」 에 같은 한 줄(이 절은 그 뒤 없어졌고 원본은 `CLAUDE.md` 다)
 - `docs/api/web-endpoints/stream.md`: 변경 기록 절, 「캘린더 공유 알림」 정정(스펙 DECISION10)
 - `docs/flow.md` 의 `stream list` 절: 입력에 `--with-changes`, 출력 뒤 건수 안내(흐름 문서는 이제 여러 기능이 함께 지나는 큰 흐름과 상세 설계 링크만 담는다)
 - `docs/guide/setup.md` 의 웹 방식 차이 표 `stream list` 행
@@ -113,12 +113,12 @@ fixture 의 id 와 이름은 가짜 값으로 쓰고 `node scripts/check-pii.mjs
 | DECISION4 | 맵에 없는 하위 항목과 모양이 맞지 않은 변경 기록 | 카드 종류와 상관없이 `unknown` 으로 세고 넘어간다 | 작성자 | 옵션이 없는 호출에 새 실패 경로를 만들지 않는다. 하위 항목이 변경 기록인지는 맵에서 찾아야 알 수 있어, 업무·위키 하위 항목의 누락도 같은 규칙으로 둔다 |
 | DECISION5 | 공개 API 방식 경고 자리 | `stream list` 명령. 클라이언트 계약은 `withChanges` 를 받기만 한다 | 작성자 | 설정의 인증 방식을 아는 곳이 명령이다. `CLAUDE.md` 「무시되는 옵션」 규약 |
 | DECISION6 | 안내를 내는 자리 | 웹 구현은 건수만 돌려주고 명령이 끝에 한 번 낸다. 지금의 첫 페이지 경고는 없앤다 | 작성자 | 여러 페이지의 건수를 합칠 수 있는 곳이 명령이다. 같은 안내가 두 번 나오지 않는다 |
-| DECISION7 | 이름 조회 실패 | 멤버 id 를 보이고 stderr 로 한 번 경고한다 | 작성자 | 표 표시만의 보강이다. [ADR-056](../../adr/056-json-enrichment-behind-option.md) 의 실패 규칙은 `--json` 에 값을 더하는 옵션에 대한 것이다 |
+| DECISION7 | 이름 조회 실패 | 멤버 id 를 보이고 stderr 로 한 번 경고한다 | 작성자 | 표 표시만의 보강이다. [ADR-056](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/056-json-enrichment-behind-option.md) 의 실패 규칙은 `--json` 에 값을 더하는 옵션에 대한 것이다 |
 | DECISION8 | 첫 페이지가 변경 기록뿐일 때 건수가 어긋나는 것 | 받아들인다 | 작성자 | 기본 한 페이지 모드에서만 생기고, `--since`·`--all` 에서는 맞다 |
 
 ## 결정 기록 연결
 
 | 결정 | 종류 | ADR 또는 필요 없음의 이유 | 현재 규칙의 원본 |
 | --- | --- | --- | --- |
-| 스펙 DECISION2, DECISION6 | architecture | [ADR-083](../../adr/083-web-only-stream-elements.md). [ADR-081](../../adr/081-web-session-auth.md) 의 `--json` 공개 모양 원칙에 대한 `stream list --with-changes` 한정 예외 | 이 설계의 「인터페이스와 데이터」, `CLAUDE.md` 출력 줄 |
+| 스펙 DECISION2, DECISION6 | architecture | [ADR-083](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/083-web-only-stream-elements.md). [ADR-081](../../adr/081-web-session-auth.md) 의 `--json` 공개 모양 원칙에 대한 `stream list --with-changes` 한정 예외 | 이 설계의 「인터페이스와 데이터」, `CLAUDE.md` 출력 줄 |
 | 이 설계의 DECISION1~8 | — | 필요 없음: 이 기능 안의 배치와 기존 규약 적용이다 | 이 설계 |

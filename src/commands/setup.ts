@@ -15,6 +15,9 @@ import { ensureMe } from "../resolvers/me.js";
 import { API_ENDPOINTS, DEFAULTS } from "../config/types.js";
 import type { Config } from "../config/types.js";
 
+// 초기 설정은 npm `postinstall` 이 아니라 명시 명령으로 한다. postinstall 은 CI·Docker 같은 non-TTY 에서
+// 실패하고 npm 이 대화형 postinstall 을 권하지 않는다.
+// 입력은 모두 모은 뒤 마지막에 한 번만 저장한다. 중간에 Ctrl+C 를 눌러도 설정이 반쯤 저장되지 않는다.
 export const setupCommand = new Command("setup")
   .description("대화형 초기 설정 마법사")
   .action(async () => {
@@ -205,7 +208,7 @@ export const setupCommand = new Command("setup")
       config.trackLastRun = trackLastRun;
 
       // setup 은 existing 을 들고 있지만 직접 비교하지 않는다.
-      // 판정 규칙이 두 곳에 생기면 config 키가 늘어날 때 한쪽이 빠진다 (ADR-042).
+      // 판정 규칙이 두 곳에 생기면 config 키가 늘어날 때 한쪽이 빠진다.
       const { cacheCleared } = await replaceConfig(config);
       console.log(
         chalk.green(

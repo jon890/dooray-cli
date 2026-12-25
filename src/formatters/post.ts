@@ -27,7 +27,7 @@ export function formatPostList(
   });
 }
 
-/** 업무 상세 출력에 쓰는 태그 한 건. `name` 은 찾지 못하면 키 자체를 넣지 않는다 (ADR-056) */
+/** 업무 상세 출력에 쓰는 태그 한 건. `name` 은 찾지 못하면 키 자체를 넣지 않는다. 빈 문자열은 이름이 빈 태그와 구별되지 않는다 */
 export interface PostDetailTag {
   id: string;
   name?: string;
@@ -38,7 +38,7 @@ export interface PostDetailTag {
  *
  * `tags` 는 이름을 붙인 태그 목록이다. 포맷터가 API 를 부르지 않도록 밖에서 받는다.
  * `--json` 은 이 인자가 있을 때만 응답의 `tags` 를 그것으로 바꾼다.
- * 없으면 응답을 그대로 낸다 — `--json` 의 raw 유지 기본이다 (ADR-056).
+ * 없으면 응답을 그대로 낸다 — `--json` 의 raw 유지 기본이다.
  */
 export function formatPostDetail(
   post: PostDetail,

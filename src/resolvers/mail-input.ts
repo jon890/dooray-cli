@@ -10,6 +10,9 @@ export type MailTarget =
   | { kind: "uid"; uid: number; mailbox: string }
   | { kind: "mailId"; mailId: string; mailbox: string };
 
+// IMAP UID 는 32비트 부호 없는 정수라, 이 값을 넘는 숫자는 UID 일 수 없어 mail id 로 본다.
+// 비교는 BigInt 로 하고 mail id 는 문자열로 넘긴다. 19자리 id 는 안전 정수 범위를 넘어 Number() 를 거치면 값이 바뀐다.
+// 입력을 UID 로 간주해 서버에 그대로 넘기면 사용자는 입력하지 않은 숫자가 적힌 오류를 받는다.
 const MAIL_UID_MAX = 4294967295n;
 const MAIL_INPUT_HINT =
   "지원 형식:\n" +

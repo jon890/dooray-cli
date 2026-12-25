@@ -42,7 +42,7 @@ v1 은 다음 영역을 다룬다.
 
 API 키를 쓸 수 없으면 웹 로그인 세션으로 연결한다. 비공식 웹 API 를 쓰며 일부 명령만 지원한다([ADR-081](adr/081-web-session-auth.md)).
 
-Dooray 에 쌓인 본인 글로 업무 글 문체 문서를 만드는 `skills/dooray-persona` 도 범위에 든다. CLI 명령이나 npm 패키지에 담지 않고, 저장소를 내려받아 쓰는 스킬이다([ADR-038](adr/038-persona-skill-outside-managed-install.md)).
+Dooray 에 쌓인 본인 글로 업무 글 문체 문서를 만드는 `skills/dooray-persona` 도 범위에 든다. CLI 명령이나 npm 패키지에 담지 않고, 저장소를 내려받아 쓰는 스킬이다([코드 구조](code-architecture.md)).
 
 명령과 옵션은 [README](../README.md), [가이드](guide/), `dooray <명령> --help` 가 원본이다.
 

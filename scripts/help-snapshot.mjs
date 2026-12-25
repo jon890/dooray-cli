@@ -10,7 +10,7 @@
  * `--out` 과 `--check` 는 함께 줄 수 없다.
  * 설정과 캐시를 읽지 않도록 빈 임시 HOME 으로 실행하고 색을 끈다.
  * 줄 폭은 stdout 이 파이프라 Commander 기본 폭 80 으로 고정된다.
- * `node:` 빌트인만 쓴다 (ADR-048).
+ * `node:` 빌트인만 쓴다.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

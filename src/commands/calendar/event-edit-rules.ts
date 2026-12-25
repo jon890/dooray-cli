@@ -47,6 +47,9 @@ export function rejectInstanceId(eventId: string): void {
  * 서버는 `personalSettings` 를 통째로 바꾸고(실측) 상세 응답에는 그 값이 없어 기존 값을 채워 보낼 수 없다.
  * `--alarm` 만 주면 비공개가 공개로, `--private` 만 주면 알림이 모두 지워진다.
  * 일반 일정을 종일로 바꿔도 알림이 지워진다(실측). 기존 일정이 일반인지 모르므로 종일 시각을 주면 알린다.
+ *
+ * 한쪽만 준 수정을 거부하지 않는 것은 공개 일정의 알림만 바꾸는 흔한 수정까지 막기 때문이다.
+ * `--public` 을 더해 `class` 를 항상 실어도 비공개 일정의 알림을 고칠 때 공개로 바뀌는 것은 막지 못한다.
  */
 export function warnPersonalSettingsReset(opts: EventFieldOptions): void {
   const hasAlarm = (opts.alarm ?? []).length > 0;

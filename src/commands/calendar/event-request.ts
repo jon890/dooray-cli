@@ -323,6 +323,8 @@ const RECURRENCE_ECHO_FIELDS = new Set(["frequency", "startedAt", "endedAt", "ti
  * `dropped` 는 이 수정으로 지워질 기존 필드와 그 값이다. 주기가 바뀌어 채우지 않은 필드와,
  * CLI 가 다루지 않아 다시 보낼 수 없는 `count`·`bysetpos` 같은 필드가 들어간다.
  * 값을 함께 두는 것은 수정이 끝난 뒤에도 경고만 보고 지워진 값을 되살릴 수 있게 하려는 것이다.
+ * `count`·`bysetpos` 같은 값을 다시 싣지 않는 것은 서버가 쓰기 요청에서 받아 같은 뜻으로 저장하는지 실측하지 않았기 때문이다.
+ * 스킬 문서에 「먼저 `--dry-run`」 을 적는 것으로 대신하지 않는다. 에이전트가 그 문장을 지켜야만 효과가 있다.
  */
 export function mergeExistingRecurrence(
   rule: CalendarEventRecurrenceRule,

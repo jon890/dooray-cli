@@ -10,6 +10,8 @@ import { sanitizeForTerminal } from "../utils/sanitize.js";
 const MEMBER_ID_RE = /^\d{15,}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// 멤버 캐시는 프로젝트 단위만 둔다. 이름을 채우는 자리에는 늘 projectId 가 있다.
+// 조직 단위 역조회 캐시는 얻는 것에 비해 무효화 부담이 커서 두지 않는다.
 async function fetchAllMembers(
   client: MemberClient,
   projectId: string,
@@ -68,7 +70,7 @@ export async function ensureMembers(
 /**
  * organizationMemberId → 표시명.
  * 1. project 캐시에서 hit하면 해당 name 반환 (캐시 신선도는 resolveMember와 동일)
- * 2. miss 또는 캐시 stale이면 getMemberDetail 직접 호출 (결과 캐시는 안 함 — ADR-021)
+ * 2. miss 또는 캐시 stale이면 getMemberDetail 직접 호출 (결과 캐시는 안 함)
  * 3. API도 실패하면 빈 문자열 반환 (호출자가 fallback 표시)
  *
  * `buildMemberNameMap`은 같은 projectId의 여러 id를 한 번의 ensureMembers로 lookup.
@@ -138,7 +140,7 @@ export async function buildOrganizationMemberNameMap(
  * 어느 쪽에도 매칭 안 되면 null 반환 (=이름 입력 — 호출자가 matchByName 등으로 폴백).
  * id/email 로 매칭됐으나 404·모호이면 여기서 throw (null 반환 아님).
  *
- * messenger `--to` (project 스코프 없어 matchByName 불가) 와 `resolveMember` 가 공유 (ADR-033).
+ * messenger `--to` (project 스코프 없어 matchByName 불가) 와 `resolveMember` 가 공유.
  */
 export async function resolveMemberByIdOrEmail(
   client: MemberClient,

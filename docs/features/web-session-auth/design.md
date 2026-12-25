@@ -44,7 +44,7 @@ PR2~PR4 의 경로는 그 PR 의 plan 이 같은 방법으로 실측해 `docs/ap
 | `src/resolvers/*`, `src/services/tag.ts`, `src/editor/index.ts` | 매개변수 타입을 `DoorayApiClient` 에서 `DoorayClient` 로 바꾼다. 동작은 바꾸지 않는다 |
 | `src/services/config.ts` | 캐시 무효화 판정과 키별 안내 문구 |
 | `src/commands/*` | `new DoorayApiClient(...)` 를 `createClient(config)` 로 바꾼다. `doctor`·`setup`·`config` 는 아래 절대로 고친다 |
-| `docs/api/web-endpoints.md` (새 파일) | 메서드마다 부르는 웹 경로, 쿼리, 실측 날짜, 공식 스키마와 다른 점. [ADR-062](../../adr/062-undocumented-endpoint-policy.md) 조건 2 의 자리다 |
+| `docs/api/web-endpoints.md` (새 파일) | 메서드마다 부르는 웹 경로, 쿼리, 실측 날짜, 공식 스키마와 다른 점. [ADR-062](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/062-undocumented-endpoint-policy.md) 조건 2 의 자리다 |
 
 - 의존 방향은 `commands → api/dooray-client → (api/client | api/web/index → api/<영역>/web → api/web/http)` 다. resolver·services 는 필요한 영역 계약이나 DoorayClient 를 받는다. editor 는 HTTP 클라이언트를 참조하지 않는다.
 - `DoorayApiClient` 는 private 필드가 있어 TypeScript 가 다른 구현을 그 타입으로 받지 않는다. 그래서 인터페이스로 바꾸는 일은 resolver·services 매개변수까지 간다.
@@ -115,7 +115,7 @@ PR2~PR4 의 경로는 그 PR 의 plan 이 같은 방법으로 실측해 `docs/ap
 
 - 어느 메시지에도 요청 URL, 호스트, 쿠키 값을 넣지 않는다. ky 의 `HTTPError`·`TimeoutError` 메시지는 URL 을 담으므로 그대로 쓰지 않는다. 메시지는 `last-run.json` 을 거쳐 `feedback --last` 로 공개 이슈에 들어갈 수 있다(`src/index.ts`).
 - 토큰 버킷과 큰 정수 파서는 공개 클라이언트와 같이 쓴다.
-- 첨부 다운로드·업로드의 307 은 테넌트 웹 origin 또는 공개 API 와 같은 클라우드의 정확한 `https://file-api.<클라우드 도메인>` 만 한 번 허용한다. 다른 하위 호스트·포트·사용자 정보는 거절한다. 새 Cookie 헤더만 붙여 요청하며 연쇄 리다이렉트는 막는다. 공개 클라이언트의 `isTrustedFileHost` 는 바꾸지 않는다. 다운로드의 응답 시간 제한은 [ADR-074](../../adr/074-file-redirect-hardening.md) 를 따른다.
+- 첨부 다운로드·업로드의 307 은 테넌트 웹 origin 또는 공개 API 와 같은 클라우드의 정확한 `https://file-api.<클라우드 도메인>` 만 한 번 허용한다. 다른 하위 호스트·포트·사용자 정보는 거절한다. 새 Cookie 헤더만 붙여 요청하며 연쇄 리다이렉트는 막는다. 공개 클라이언트의 `isTrustedFileHost` 는 바꾸지 않는다. 다운로드의 응답 시간 제한은 [ADR-074](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/074-file-redirect-hardening.md) 를 따른다.
 
 ### 응답 변환
 
@@ -246,7 +246,7 @@ PR2~PR4 의 경로는 그 PR 의 plan 이 같은 방법으로 실측해 `docs/ap
 
 | 결정 | 종류 | ADR 또는 필요 없음의 이유 | 현재 규칙의 원본 |
 | --- | --- | --- | --- |
-| 스펙 DECISION3·5·10·25·26, 이 설계 DECISION1·3·8·9·10 | architecture (areas: security, operations) | [ADR-081](../../adr/081-web-session-auth.md). [ADR-062](../../adr/062-undocumented-endpoint-policy.md) 에 대체된 부분 링크를 단다 | 이 설계, `src/api/dooray-client.ts`, `src/commands/web-support.ts`, `docs/api/web-endpoints.md` |
+| 스펙 DECISION3·5·10·25·26, 이 설계 DECISION1·3·8·9·10 | architecture (areas: security, operations) | [ADR-081](../../adr/081-web-session-auth.md). [ADR-062](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/062-undocumented-endpoint-policy.md) 에 대체된 부분 링크를 단다 | 이 설계, `src/api/dooray-client.ts`, `src/commands/web-support.ts`, `docs/api/web-endpoints.md` |
 | 스펙 DECISION12 | 같은 ADR | [ADR-069](../../adr/069-macos-keychain-secret-store.md) 에 대체된 부분 링크를 단다. [ADR-069](../../adr/069-macos-keychain-secret-store.md) 의 「`apiKey` 가 없으면 `getConfigOrThrow` 가 setup 을 안내한다」 는 웹 방식에서 `isConfigComplete` 로 바뀐다 | `src/config/secret-store.ts` 의 `SECRET_FIELDS`, `src/config/web-auth.ts` |
 
 PR 마다 함께 고칠 문서(그 PR 이 닿는 것만):
@@ -261,4 +261,4 @@ PR 마다 함께 고칠 문서(그 PR 이 닿는 것만):
 
 영역 계약은 PR1 에 모두 둔다(사용자 결정 2026-11-14). project·member 의 web.ts 는 자기 영역 인터페이스 전체를 구현해 누락을 컴파일러가 검사한다. web/index.ts 는 영역별 구현이나 미지원 기본값을 등록하고 공통 Proxy 로 지원하지 않는 메서드를 막는다. then 은 반환하지 않아 Promise 로 오인되지 않는다. 뒤 PR 은 자기 영역 web.ts 와 등록 줄을 더한다. 단일 영역 resolver·service 는 그 영역 계약만 받으며 여러 영역을 함께 쓰는 경로는 DoorayClient 를 유지한다.
 
-공용 첨부 기반(코디네이터 결정 2026-11-14): WebHttp.requestBytes 는 검증한 Response 를, upload 는 FormData 요청의 WebEnvelope 를 돌려준다. WebContext·createWebClient 는 공개 API 주소를 받아 웹 origin 또는 같은 클라우드의 정확한 https file-api 호스트로 첨부 307 을 한 번만 따라간다. 다운로드의 헤더 응답 제한은 [ADR-074](../../adr/074-file-redirect-hardening.md) 의 helper 를 재사용하고 업로드에는 걸지 않는다. 로그인 HTML·로그인 리다이렉트는 2 로 끝내 파일로 반환하지 않는다. 다음 영역의 지원 목록·가이드 절·웹 경로 색인은 PR1 에 빈 등록 자리로 둔다.
+공용 첨부 기반(코디네이터 결정 2026-11-14): WebHttp.requestBytes 는 검증한 Response 를, upload 는 FormData 요청의 WebEnvelope 를 돌려준다. WebContext·createWebClient 는 공개 API 주소를 받아 웹 origin 또는 같은 클라우드의 정확한 https file-api 호스트로 첨부 307 을 한 번만 따라간다. 다운로드의 헤더 응답 제한은 [ADR-074](https://github.com/jon890/dooray-cli/blob/0f9ae7b50c95505b98d15b163c02b14b1632fac2/docs/adr/074-file-redirect-hardening.md) 의 helper 를 재사용하고 업로드에는 걸지 않는다. 로그인 HTML·로그인 리다이렉트는 2 로 끝내 파일로 반환하지 않는다. 다음 영역의 지원 목록·가이드 절·웹 경로 색인은 PR1 에 빈 등록 자리로 둔다.

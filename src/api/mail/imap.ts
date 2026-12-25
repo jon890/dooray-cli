@@ -1,3 +1,11 @@
+/**
+ * Dooray 메일의 IMAP 조회와 보낸메일함 저장. Dooray 에는 메일 API 가 없다.
+ *
+ * 서버 특성:
+ * - `SEARCH SINCE`/`BEFORE` 는 일자 단위로만 동작한다. 시각으로 좁힐 수 없다(`uid-lookup.ts`).
+ * - `SORT` 를 지원하지 않는다. 최신순은 UID 역순으로 만든다.
+ * - `SUBJECT`, `FROM`, `TO`, `UNSEEN`, `SEEN` 검색은 지원한다.
+ */
 import { ImapFlow } from "imapflow";
 import { simpleParser, type Attachment, type ParsedMail } from "mailparser";
 import type { Config } from "@/config/types.js";
@@ -19,7 +27,10 @@ export interface MailMessage {
   body?: string;
 }
 
-// 첨부의 식별자는 parsed.attachments 의 순번(1부터)이다. IMAP 에는 안정적인 첨부 ID 가 없다 (ADR-071).
+// 첨부의 식별자는 parsed.attachments 의 순번(1부터)이다. `mail get` 이 보여 주고 `mail attachment --id` 가 받는다.
+// IMAP 에는 안정적인 첨부 ID 가 없고, 같은 메일은 항상 같은 순서로 파싱되므로 순번이 그 자리를 대신한다.
+// 메일에 첨부가 추가되거나 파싱 결과가 달라지면 같은 순번이 다른 파일을 가리킬 수 있다.
+// MIME part 번호(`2.1`)는 읽기 어렵고 mailparser 가 주지 않아 구조를 직접 훑어야 해서 쓰지 않는다.
 export interface MailAttachmentInfo {
   index: number;
   fileName: string;
@@ -88,8 +99,13 @@ export interface SaveToSentResult {
   reason?: string;
 }
 
-// 발송은 이미 끝난 뒤라 어떤 실패도 던지지 않고 결과로 돌려준다 (ADR-077).
-// 보낸메일함은 이름으로 추측하지 않고 서버가 \Sent 특수 용도로 알린 메일함만 쓴다.
+// SMTP 는 전달만 하고 보낸메일함 저장은 클라이언트가 IMAP APPEND 로 한다.
+// 발송은 이미 끝난 뒤라 어떤 실패도 던지지 않고 결과로 돌려준다. 던지면 호출자가 재시도해 같은 메일이 두 통 간다.
+// 보낸메일함은 이름(`Sent`)으로 추측하지 않고 서버가 \Sent 특수 용도로 알린 메일함만 쓴다.
+// 서버마다 이름이 달라, 틀리면 엉뚱한 메일함을 만들거나 실패한다.
+// imapflow 가 이름으로 추정한 값(specialUseSource: "name")도 인정하지 않는다.
+// 이 동작을 만들 때 Dooray 가 \Sent 를 알리는지는 저장소 기록과 공식 도움말에서 확인하지 못했다(실제 서버에 접속하지 않았다).
+// 알리지 않으면 저장만 건너뛰고 경고가 나오므로 발송 동작은 달라지지 않는다.
 export async function saveToSent(config: Config, raw: Buffer): Promise<SaveToSentResult> {
   let client: ImapFlow;
   try {
