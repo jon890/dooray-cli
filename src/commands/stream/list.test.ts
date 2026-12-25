@@ -69,7 +69,7 @@ function commentEvent(id: string, createdAt: string): StreamItem {
   };
 }
 
-/** 웹 변환이 만든 업무 시스템 기록. `body` 대신 `actions` 가 있다(ADR-083). */
+/** 웹 변환이 만든 업무 시스템 기록. `body` 대신 `actions` 가 있다. */
 function systemEvent(id: string, createdAt: string, actions: unknown[] = []): StreamItem {
   return {
     type: "event",

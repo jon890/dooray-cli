@@ -1,7 +1,9 @@
 /**
  * 스트림 웹 경로(`/v2/wapi/streams`)의 카드를 공식 활동 원소(`{type, <type>: {…}}`)로 바꾼다.
  * 웹 카드는 종류와 id 만 담고 내용은 references 의 맵에 있다. 경로와 변환 근거는 docs/api/web-endpoints/stream.md 가 소유한다.
- * 공개 API 원소 종류에 없는 변경 기록(시스템 기록, 위키 활동, 일정 삭제 알림, 프로젝트 카드)의 모양은 ADR-083 이 정한다.
+ * 공개 API 원소 종류에 없는 변경 기록(시스템 기록, 위키 활동, 일정 삭제 알림, 프로젝트 카드)은 옵션을 줄 때만 `result` 에 담는다.
+ * 기본 출력에 섞으면 원소 종류로 분기하는 소비자가 모르는 원소를 만난다. CLI 가 공통 모양을 새로 만들지 않고 웹 모양을 그대로 쓰며,
+ * 서버에 없는 본문(`body.content`)을 지어내거나 사람 이름을 원소에 채우지 않는다.
  */
 import type { MailIndexEntry, MailIndexPage, StreamClient, StreamItem } from "./types.js";
 import { date, identifier, invalidResponse, pick, row, rows, text, type Row } from "../web/convert.js";
@@ -90,7 +92,7 @@ function creator(ev: Row): Row {
   return { type: text(row(ev.creator).type), member: who(row(ev.creator).member) };
 }
 
-/** 업무·일정의 시스템 기록을 공개 API `event` 모양에 `actions` 를 더하고 `body` 키를 뺀 원소로 바꾼다(ADR-083). 시각이 없으면 `undefined` 다. */
+/** 업무·일정의 시스템 기록을 공개 API `event` 모양에 `actions` 를 더하고 `body` 키를 뺀 원소로 바꾼다. 시각이 없으면 `undefined` 다. */
 function systemEvent(sub: Row, id: string, ev: Row, owner: "postId" | "scheduleId"): StreamItem | undefined {
   const createdAt = optionalTime(ev.createdAt);
   if (createdAt === undefined) return undefined;
@@ -112,7 +114,7 @@ export interface ConvertedStream {
 }
 
 /**
- * 카드 목록을 원소로 바꾼다. 공개 API 원소 종류에 없는 변경 기록은 `withChanges` 면 `items` 에 카드 순서대로, 아니면 `changes` 에 둔다(ADR-083).
+ * 카드 목록을 원소로 바꾼다. 공개 API 원소 종류에 없는 변경 기록은 `withChanges` 면 `items` 에 카드 순서대로, 아니면 `changes` 에 둔다.
  * 모르는 카드 종류, 맵에 없는 하위 항목, 모양이 맞지 않은 변경 기록은 `unknown` 으로 센다.
  * 참조 맵에 없는 카드와 공개 API 종류 원소의 모양 오류는 구조가 바뀐 것이라 멈춘다.
  */
@@ -209,7 +211,7 @@ export function convertStreamCards(cards: Row[], references: Row, withChanges: b
   return { items, changes, publicCount: items.length - changeItems, unknown, memberNames: memberNames(references) };
 }
 
-/** 표에 보일 이름은 원소에 더하지 않고 멤버 이름 캐시로만 내준다(ADR-083). 모양이 맞지 않는 항목은 건너뛴다. */
+/** 표에 보일 이름은 원소에 더하지 않고 멤버 이름 캐시로만 내준다. 원소는 웹 응답 그대로여야 한다. 모양이 맞지 않는 항목은 건너뛴다. */
 function memberNames(references: Row): Map<string, string> {
   const names = new Map<string, string>();
   const source = references.organizationMemberMap;

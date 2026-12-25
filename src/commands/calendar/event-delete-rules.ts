@@ -58,8 +58,12 @@ export async function describeEvent(ctx: DeleteContext, eventId: string): Promis
 /**
  * 반복 일정의 원본 id 에 `this` 범위면 상세를 조회해 반복 일정인지 본다. 반복 일정이면 거부하고, 아니면 조회한 상세를 돌려준다.
  *
- * 원본 id 에 `this` 를 주면 반복 전체가 지워진다(실측). 이 판정은 상세 응답의 `recurrenceRule` 로만 할 수 있어,
- * 조회가 실패하면 삭제도 하지 않고 그 오류로 끝낸다. 회차 id 와 `from-this`·`all` 은 조회하지 않는다.
+ * 원본 id 에 `this` 를 주면 반복 전체가 지워진다(2026-10-20 실측). 확인 문구로만 알리지 않고 거부하는 것은
+ * `-y` 나 에이전트 실행에서는 문구를 읽는 사람이 없고 지운 일정은 되돌릴 수 없어서다.
+ * 이 판정은 상세 응답의 `recurrenceRule` 로만 할 수 있어, 조회가 실패하면 삭제도 하지 않고 그 오류로 끝낸다.
+ * 회차 id 와 `from-this`·`all` 은 조회하지 않는다.
+ * 반복이 아닌 일정의 상세에는 `recurrenceRule` 키가 없어 `!= null` 로 본다. 2026-10-23 에 캘린더 두 곳의 일정 하나씩으로만
+ * 확인했다(Issue #228). 다른 종류가 모두 `null` 인 객체를 주면 지우지 않고 멈추는 쪽으로 틀린다.
  */
 export async function rejectSeriesDeleteByThis(
   ctx: DeleteContext,

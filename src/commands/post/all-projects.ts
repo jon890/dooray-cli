@@ -1,9 +1,17 @@
 /**
  * `post list --all-projects` — 속한 프로젝트 전체의 업무를 같은 필터로 모은다.
  *
- * 공식 API 에 프로젝트를 가로지르는 업무 목록은 없다. 프로젝트마다
- * `GET /project/v1/projects/{id}/posts` 를 부르고, 담당·등록·참조 필터는 그 요청에 실어 페이지 전체를 받지 않는다.
- * 공용 프로젝트와 개인 프로젝트 캐시를 그대로 쓴다.
+ * 공식 API 에 프로젝트를 가로지르는 업무 목록은 없다(`GET /project/v1/posts/{post-id}` 는 한 건이다). 프로젝트마다
+ * `GET /project/v1/projects/{id}/posts`(`size` 최댓값 100)를 부른다. `toMemberIds`·`fromMemberIds`·`ccMemberIds` 와
+ * `postWorkflowClasses`(backlog, registered, working, closed)는 그 요청에 실어, 업무 전체를 받은 뒤 거르지 않는다.
+ * 그룹에만 배정된 업무는 `toMemberIds` 가 놓친다.
+ * `GET /project/v1/projects` 는 `member=me` 이고 type 을 생략하면 public, 개인 프로젝트는 `type=private` 다. 둘 다 캐시를 쓴다.
+ *
+ * 호출 수: 캐시가 따뜻하면 프로젝트 수만큼이다(프로젝트마다 1페이지 20건). 캐시가 없으면 공용 목록 페이지,
+ * 개인 목록 페이지, 내 정보가 더해진다. `--all` 은 프로젝트마다 100건씩 이어 받아 상한에서 멈출 수 있다.
+ * 간격·상한·재시도는 `utils/bulk-budget.ts` 가 갖는다. 프로젝트 목록의 뒤 페이지가 가려지면 일부만 캐시하지 않고 멈춘다(`resolvers/project.ts`).
+ *
+ * 활동 피드(`GET /common/v1/streams`)로 대신하지 않는다. 목록 필터와 정렬이 없고 피드에 없는 업무가 빠진다.
  */
 
 import type { DoorayClient } from "@/api/dooray-client.js";
@@ -134,6 +142,7 @@ export async function collectPostsAcrossProjects(
     await ensureProjects(client, (run) => request.budget.run(run)),
     await ensurePrivateProjects(client, (run) => request.budget.run(run)),
   );
+  // 웹 방식은 여기서 넘긴 프로젝트 코드를 업무 변환에 써, 목록 응답에 코드가 없어도 프로젝트 단건을 다시 받지 않는다.
   client.rememberProjects(projects);
 
   const collected: Post[] = [];
