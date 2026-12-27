@@ -40,7 +40,7 @@
 | getWikiPageComments | GET `…/pages/{pageId}/comments` | `size` | 아래 「댓글」 |
 | getWikiPageComment | GET `…/comments/{commentId}` | 없음 | `content` + `references` |
 | addWikiPageComment | POST `…/comments` | `{ body: { content, mimeType }, attachFileIds: [] }` | 201. `attachFileIds` 를 빼면 500 이다 |
-| updateWikiPageComment | PUT `…/comments/{commentId}` | `{ body: { content, mimeType }, attachFileIds: [] }` | 200, `result: null`. `mimeType`·`attachFileIds` 를 빼면 400 이다 |
+| updateWikiPageComment | PUT `…/comments/{commentId}` | `{ body: { content, mimeType }, attachFileIds: [] }` | 200, `result: null`. `attachFileIds` 를 빼도 200 이고 첨부는 남는다(아래 「댓글」). `mimeType` 을 빼면 400 이다 |
 | deleteWikiPageComment | DELETE `…/comments/{commentId}` | 없음 | 200, `result: null` |
 | uploadWikiPageFile | POST `…/pages/{pageId}/files` | multipart `type`(먼저), `file` | 아래 「첨부」 |
 | downloadWikiPageFile | GET `/page-files/{fileId}` | 없음 | 아래 「첨부」 |
@@ -62,11 +62,16 @@
 - `size=1000` 까지 받았다. 최대치는 확인하지 않았다.
 - 공식의 `page=p`, `size=s`(최신순)는 `size=(p+1)*s` 로 받아 뒤집은 뒤 `p*s` 번째부터 `s` 개를 자르면 얻는다. `totalCount` 는 `result.totalCount` 다.
 - 단건 조회는 공식과 같은 경로이고 `result.content` 다.
-- **첨부는 실측 전이다.** 웹 클라이언트는 추가와 수정에 늘 `attachFileIds: []` 를 보낸다. 조회 응답의 댓글에는 `files` 키가 있지만 항목의 모양을 적은 기록이 없고, 첨부가 있는 댓글을 수정한 기록도 없다. 따라서 수정할 때 기존 첨부가 떨어지는지 모른다. 아래 순서로 본다.
-  1. 프로브 페이지에서 웹 화면으로 일반 파일과 본문 이미지를 붙인 댓글을 만든다. 화면이 보내는 `attachFileIds` 의 값을 적는다.
-  2. 그 댓글을 단건과 목록으로 조회해 `files[]` 항목의 키(`id`, `pageFileId`, `attachFileId` 유무)와 `body.content` 의 파일 표시를 적는다.
-  3. 본문 글자만 바꾸고 `attachFileIds: []` 로 PUT 한 뒤 다시 조회한다. `files[]` 가 남는지, 그 파일을 `/page-files/{fileId}` 로 받을 수 있는지 본다.
-  4. 떨어지면 댓글을 새로 만들어 `files[]` 의 `id` 와 `attachFileId` 를 각각 `attachFileIds` 에 넣고 PUT 해, 어느 값이 연결을 지키는지 본다.
+- **댓글을 수정해도 첨부는 떨어지지 않는다**(2026-12-28 실측). 댓글마다 새로 만들어 본문 글자를 바꾼 뒤, 다시 조회한 `files[]` 와 `/page-files/{fileId}` 다운로드로 확인했다. 그래서 CLI 는 수정할 때 늘 `attachFileIds: []` 를 보내도 된다.
+
+  | 첨부 | PUT 의 `attachFileIds` | 결과 |
+  | --- | --- | --- |
+  | 일반 파일 | `[]`, 칸 없음, `[attachFileId]`, `[files[].id]` | 모두 200, 첨부가 남는다 |
+  | 본문 이미지(고친 본문에도 이미지 표시를 둠) | `[]`, 칸 없음, `[attachFileId]` | 모두 200, 첨부가 남는다 |
+
+- 웹 화면은 파일을 붙인 댓글을 추가할 때 `attachFileIds: ["<attachFileId>"]` 를 보낸다. 업로드 응답의 `attachFileId` 이고 `files[].id` 가 아니다. 수정할 때는 이 칸 없이 `{ wikiId, pageId, commentId, body: { mimeType, content } }` 를 보낸다.
+- 전에는 수정할 때 `attachFileIds` 를 빼면 400 이라고 적었으나 이번에는 200 이었다. 다른 이유는 확인하지 못했다. `mimeType` 을 뺀 경우는 이번에 다시 보지 않았다.
+- 확인하지 않은 것: 수정할 때 새 파일의 id 를 넣으면 첨부가 더해지는지, 본문에서 이미지 표시를 빼면 이미지가 떨어지는지, 공식 API 로 수정할 때의 동작.
 
 ### 첨부
 
