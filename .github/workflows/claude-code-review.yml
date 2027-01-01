@@ -41,6 +41,10 @@ jobs:
         with:
           fetch-depth: 1
 
+      # Claude Action이 리뷰 과정에서 PR 브랜치로 전환해도 워크플로와 같은 리비전의 검사기를 쓴다.
+      - name: 리뷰 결과 검사기 준비
+        run: cp scripts/check-claude-review.mjs "$RUNNER_TEMP/check-claude-review.mjs"
+
       # /review 댓글 트리거는 PR Checks 탭에 자동 등록되지 않으므로
       # PR head SHA 에 Check Run 을 수동 생성하여 PR 과 workflow 연동
       - name: PR 에 Check Run 등록 (issue_comment 트리거 전용)
@@ -142,6 +146,7 @@ jobs:
       # --model opus 는 별칭이라 실제 모델은 action 에 든 Claude Code 가 정한다. 아래 단계가 그 값을 남긴다.
       - name: Claude 코드 리뷰 실행
         id: review
+        continue-on-error: true
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -157,6 +162,17 @@ jobs:
             --model opus
             --allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh api:*),Bash(jq:*),Bash(mktemp:*),Bash(cat:*),Bash(rm:*),Bash(ls:*),Bash(grep:*),Read,Grep,Glob,Agent,Task"
             --disallowedTools "Write,Edit"
+
+      # Codex 요청 댓글은 병합 큐가 현재 HEAD를 다시 읽고 등록한다.
+      # 별도 요청자를 두면 같은 커밋을 중복 요청하거나 봇 댓글이 요청으로 오인될 수 있다.
+      - name: Claude 리뷰 결과 판정
+        id: review-result
+        if: ${{ !cancelled() && (steps.review.outcome == 'success' || steps.review.outcome == 'failure') }}
+        env:
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+          REVIEW_OUTCOME: ${{ steps.review.outcome }}
+          REVIEW_HEAD: ${{ steps.check-create.outputs.head_sha || github.event.pull_request.head.sha }}
+        run: node "$RUNNER_TEMP/check-claude-review.mjs"
 
       # 실행 기록의 init 메시지에서 실제 모델 ID 를 읽어 notice 와 Job Summary 에 남긴다.
       # 리뷰가 실패해도 어떤 모델이었는지 남도록 always 로 돈다. 읽지 못해도 워크플로를 실패시키지 않는다.
@@ -209,16 +225,21 @@ jobs:
             gh api "repos/$REPO/pulls/comments/$id" --method DELETE || true
           done
 
-      # 작업 결과를 /review 댓글에 ✅/❌ reaction 으로 표시 (success/failure 분기, always 실행)
+      # 사용량 소진에는 성공 대신 😕를, 실제 실패에는 👎를 표시한다.
       - name: /review 댓글에 종료 reaction 추가
         if: github.event_name == 'issue_comment' && always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OUTCOME: ${{ job.status }}
+          CLAUDE_QUOTA: ${{ steps.review-result.outputs.quota }}
         run: |
           # job.status: success | failure | cancelled
           if [ "$OUTCOME" = "success" ]; then
-            CONTENT="+1"
+            if [ "$CLAUDE_QUOTA" = "true" ]; then
+              CONTENT="confused"
+            else
+              CONTENT="+1"
+            fi
           else
             CONTENT="-1"
           fi
@@ -227,15 +248,19 @@ jobs:
             --field content="$CONTENT" || true
 
       # PR Checks 탭에서 결과 확인 가능하도록 Check Run 완료 마킹
-      # job.status (success/failure/cancelled) → check-run conclusion 매핑
+      # 사용량 소진으로 끝났으면 neutral, 다른 단계가 실패했다면 failure로 기록한다.
       - name: Check Run 완료 마킹
         if: github.event_name == 'issue_comment' && always() && steps.check-create.outputs.check_id != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OUTCOME: ${{ job.status }}
+          CLAUDE_QUOTA: ${{ steps.review-result.outputs.quota }}
         run: |
           case "$OUTCOME" in
-            success)   CONCLUSION="success" ;;
+            success)
+              CONCLUSION="success"
+              if [ "$CLAUDE_QUOTA" = "true" ]; then CONCLUSION="neutral"; fi
+              ;;
             cancelled) CONCLUSION="cancelled" ;;
             *)         CONCLUSION="failure" ;;
           esac
