@@ -163,8 +163,7 @@ jobs:
             --allowedTools "Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh api:*),Bash(jq:*),Bash(mktemp:*),Bash(cat:*),Bash(rm:*),Bash(ls:*),Bash(grep:*),Read,Grep,Glob,Agent,Task"
             --disallowedTools "Write,Edit"
 
-      # Codex 요청 댓글은 병합 큐가 현재 HEAD를 다시 읽고 등록한다.
-      # 별도 요청자를 두면 같은 커밋을 중복 요청하거나 봇 댓글이 요청으로 오인될 수 있다.
+      # 이 단계는 Claude 결과만 판정한다. 담당자가 최신 커밋의 Codex 리뷰를 확인한다.
       - name: Claude 리뷰 결과 판정
         id: review-result
         if: ${{ !cancelled() && (steps.review.outcome == 'success' || steps.review.outcome == 'failure') }}

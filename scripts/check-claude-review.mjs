@@ -38,8 +38,8 @@ try {
 }
 
 if (status === "quota" && /^[0-9a-f]{40}$/.test(REVIEW_HEAD ?? "")) {
-  const summary = `Claude 사용량 소진으로 \`${REVIEW_HEAD}\` 리뷰를 마치지 못했습니다. Codex 리뷰 요청과 결과 확인은 기존 병합 큐가 담당합니다.`;
-  console.log("::warning title=Claude 사용량 소진::Claude 리뷰를 마치지 못했습니다. Codex 리뷰는 병합 큐에서 확인합니다.");
+  const summary = `Claude 사용량 소진으로 \`${REVIEW_HEAD}\` 리뷰를 마치지 못했습니다. 병합 전에 담당자가 최신 커밋의 Codex 리뷰를 확인합니다. 완료된 리뷰가 없으면 직접 요청합니다.`;
+  console.log("::warning title=Claude 사용량 소진::Claude 리뷰를 마치지 못했습니다. 병합 전에 최신 커밋의 Codex 리뷰를 확인하세요.");
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
   appendFileSync(process.env.GITHUB_OUTPUT, "quota=true\n");
 } else if (status !== "success") {
